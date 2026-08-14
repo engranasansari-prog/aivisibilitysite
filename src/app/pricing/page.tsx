@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { breadcrumbLd, faqPageLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import BillingTiers from "@/components/pricing/BillingTiers";
 import FaqList from "@/components/pricing/FaqList";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/pricing" },
   title: "Pricing",
   description:
     "Transparent, US-based pricing. Start on the platform, add specialists when you're ready. No setup fees. Cancel anytime.",
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
 export default function PricingPage() {
   return (
     <>
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }]), faqPageLd]} />
       <div style={{ padding: "170px 28px 30px", maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
         <Eyebrow>Pricing · USD</Eyebrow>
         <Reveal

@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Citely — AI Visibility Platform
 
-## Getting Started
+Production marketing site for **Citely**, an AI visibility platform and managed
+service: track how often ChatGPT, Gemini, Perplexity, Claude, Copilot and Grok
+mention a business, see why competitors get cited instead, and fix it with AEO,
+GEO, AI SEO and local SEO.
 
-First, run the development server:
+Built with **Next.js 16 (App Router)**, TypeScript and zero UI dependencies.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm run build && npm start   # production build
+npx eslint src && npx tsc --noEmit   # lint + typecheck
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local`. Both are optional for local development.
 
-## Learn More
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin for metadata, canonical tags, sitemap, robots and JSON-LD. Falls back to the Vercel deployment URL. |
+| `LEADS_WEBHOOK_URL` | Where `/api/leads` forwards contact + newsletter submissions (Slack webhook, Zapier/Make, CRM endpoint). Unset = log only. |
 
-To learn more about Next.js, take a look at the following resources:
+## Routes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Route | Notes |
+| --- | --- |
+| `/` | Hero with the live free-scan demo, bento capability grid, process, testimonials |
+| `/platform` | Product dashboard visual and capability cards (anchored sections) |
+| `/how-it-works` | The four disciplines and the engagement process |
+| `/solutions` | Six business-type segments |
+| `/pricing` | Animated monthly/annual toggle, four tiers, FAQ accordion |
+| `/company` | Mission, values, expansion roadmap |
+| `/contact` | Lead form posting to `/api/leads` |
+| `/resources`, `/resources/*` | AI Visibility Guide, GEO vs SEO, Glossary |
+| `/privacy`, `/terms`, `/security` | Legal |
+| `/api/scan` | `POST { domain }` → deterministic demo visibility result |
+| `/api/leads` | `POST { kind, email, … }` → validated, rate-limited lead capture |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## SEO / AEO / GEO
 
-## Deploy on Vercel
+Everything an answer engine needs is generated at build time:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Metadata** — per-page titles, descriptions, canonicals, OpenGraph + Twitter cards
+- **`opengraph-image`** — brand social card rendered by `next/og`
+- **`sitemap.xml`** and **`robots.txt`** — generated from `src/app/sitemap.ts` / `robots.ts`; AI crawlers (GPTBot, ClaudeBot, Google-Extended, PerplexityBot) are explicitly allowed
+- **`llms.txt`** — curated plain-text site summary for AI systems
+- **JSON-LD** — Organization, WebSite, SoftwareApplication + Offers, FAQPage, Service, Article, DefinedTermSet and BreadcrumbList
+- **Answer-first content** — question-led headings with direct answers, so models can excerpt cleanly
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Motion
+
+A small motion layer in `src/components/motion/` (`Reveal`, `Stagger`,
+`Eyebrow`, `Bar`, `CountUp`) drives scroll reveals through one shared
+`IntersectionObserver`. Everything animates transform/opacity only and is fully
+disabled under `prefers-reduced-motion`.
+
+## Deploying to Vercel
+
+1. Push this repo to GitHub.
+2. Import it at [vercel.com/new](https://vercel.com/new) — Next.js is detected automatically, no build config needed.
+3. Set `NEXT_PUBLIC_SITE_URL` (and optionally `LEADS_WEBHOOK_URL`) in **Project → Settings → Environment Variables**.
+4. Deploy. Subsequent pushes to `main` deploy automatically.
+
+## Notes
+
+Testimonials, statistics and the scan results are realistic **placeholders** —
+`/api/scan` returns a deterministic simulated result rather than querying real
+AI assistants. Swap its internals for a real scanning pipeline when one exists;
+the response shape is the contract the UI depends on.

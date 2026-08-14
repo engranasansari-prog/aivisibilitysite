@@ -627,7 +627,7 @@ export default function Home() {
                 Run free scan
               </ScrollTopButton>
               <Link
-                href="/company"
+                href="/contact"
                 className="btn btn-outline btn-outline-strong hov-border30"
                 style={{ padding: "17px 28px", fontWeight: 600, fontSize: 16 }}
               >

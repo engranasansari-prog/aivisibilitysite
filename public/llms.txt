@@ -1,0 +1,34 @@
+# Citely
+
+> Citely is an AI visibility platform and managed service for businesses in the
+> United States (expanding to the EU and Australia). It tracks how often AI
+> assistants — ChatGPT, Google AI Overviews & Gemini, Perplexity, Claude,
+> Microsoft Copilot and Grok — mention and cite a business, explains why
+> competitors get cited instead, and fixes it with AEO (Answer Engine
+> Optimization), GEO (Generative Engine Optimization), AI-ready SEO and local
+> SEO. Hybrid model: self-serve software plus a done-for-you managed service.
+> Transparent USD pricing, free scan, free trial, no credit card required.
+
+Key facts:
+- Product: AI visibility tracking, competitor benchmarking, answer/entity
+  optimization, local AI visibility, alerts & reporting (Slack, email, API).
+- Method: Baseline → Diagnose → Optimize → Amplify → Measure.
+- Plans: Starter $99/mo, Growth $299/mo, Scale $699/mo (20% off annual),
+  Managed custom. Free visibility scan on the homepage.
+- Audience: local & small businesses, e-commerce/DTC, SaaS, mid-market,
+  enterprise, and marketing/SEO agencies (white-label).
+
+## Pages
+
+- [Home](/): free AI visibility scan and product overview
+- [Platform](/platform): the self-serve tracking and optimization software
+- [How it works](/how-it-works): the four disciplines (AI SEO, AEO, GEO, local) and engagement process
+- [Solutions](/solutions): by business type
+- [Pricing](/pricing): plans, and frequently asked questions
+- [Company](/company): mission and expansion roadmap
+
+## Resources
+
+- [The AI Visibility Guide](/resources/ai-visibility-guide): what AI visibility is and how to earn citations
+- [GEO vs SEO](/resources/geo-vs-seo): how generative engine optimization differs from classic SEO
+- [Glossary](/resources/glossary): definitions of AEO, GEO, share of voice, mention rate and related terms

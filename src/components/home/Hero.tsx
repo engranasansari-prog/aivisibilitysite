@@ -69,7 +69,7 @@ export default function Hero() {
             "radial-gradient(ellipse 75% 55% at 50% 0%, #000 35%, transparent 78%)",
         }}
       />
-      {/* aurora glow blob */}
+      {/* aurora glow blobs — the main one pulses, two satellites drift */}
       <div
         aria-hidden="true"
         style={{
@@ -82,7 +82,35 @@ export default function Hero() {
           background:
             "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%)",
           filter: "blur(10px)",
-          animation: "cig-glow 5s ease-in-out infinite",
+          animation: "cig-glow 5s ease-in-out infinite, cig-drift-a 26s ease-in-out infinite",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: -80,
+          right: "-8%",
+          width: 520,
+          height: 420,
+          background:
+            "radial-gradient(ellipse at center, rgba(85,214,245,0.10), transparent 65%)",
+          filter: "blur(14px)",
+          animation: "cig-drift-b 34s ease-in-out infinite",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 140,
+          left: "-10%",
+          width: 480,
+          height: 380,
+          background:
+            "radial-gradient(ellipse at center, rgba(111,227,184,0.08), transparent 65%)",
+          filter: "blur(14px)",
+          animation: "cig-drift-b 40s ease-in-out infinite reverse",
         }}
       />
       <div style={{ position: "relative", maxWidth: 980, margin: "0 auto", textAlign: "center" }}>
@@ -135,8 +163,10 @@ export default function Hero() {
 
       <div
         ref={cardRef}
+        id="scan"
         style={{
           position: "relative",
+          scrollMarginTop: 110,
           maxWidth: 860,
           margin: "48px auto 0",
           background: "rgba(13,14,17,0.75)",

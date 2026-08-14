@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { breadcrumbLd, serviceLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
 import { SOLUTIONS } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/solutions" },
   title: "Solutions",
   description:
     "Built for every kind of business. From the corner shop to the enterprise, if your customers ask AI questions, we make sure you're the answer.",
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
 export default function SolutionsPage() {
   return (
     <>
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Solutions", path: "/solutions" }]), serviceLd]} />
       <div style={{ padding: "170px 28px 50px", maxWidth: 1200, margin: "0 auto" }}>
         <Eyebrow>Solutions</Eyebrow>
         <Reveal

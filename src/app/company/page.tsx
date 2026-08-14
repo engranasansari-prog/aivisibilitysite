@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { breadcrumbLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
 import { VALUES } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/company" },
   title: "Company",
   description:
     "We help businesses stay findable in the age of AI answers. US-based, expanding to EU and Australia.",
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
 export default function CompanyPage() {
   return (
     <>
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Company", path: "/company" }])]} />
       <div style={{ padding: "170px 28px 50px", maxWidth: 960, margin: "0 auto" }}>
         <Eyebrow>Company</Eyebrow>
         <Reveal

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { breadcrumbLd, softwareApplicationLd } from "@/lib/jsonld";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import Bar from "@/components/motion/Bar";
@@ -9,6 +11,7 @@ import Stagger from "@/components/motion/Stagger";
 import { CAPABILITIES, DASHBOARD_MENTION_RATE, DASHBOARD_SHARE_OF_VOICE } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/platform" },
   title: "Platform",
   description:
     "Your command center for AI visibility. See, understand and grow how AI assistants talk about your business — in one clean, fast workspace.",
@@ -32,6 +35,7 @@ const dashLabelStyle: CSSProperties = {
 export default function PlatformPage() {
   return (
     <>
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Platform", path: "/platform" }]), softwareApplicationLd]} />
       <div style={{ padding: "170px 28px 70px", maxWidth: 1200, margin: "0 auto" }}>
         <Eyebrow>Platform</Eyebrow>
         <Reveal
@@ -219,7 +223,16 @@ export default function PlatformPage() {
         }}
       >
         {CAPABILITIES.map((c) => (
-          <div key={c.tag} className="card card-hover">
+          <div
+            key={c.tag}
+            id={
+              { TRACK: "tracking", BENCHMARK: "benchmarking", AEO: "aeo", GEO: "geo", LOCAL: "local", REPORT: "reporting" }[
+                c.tag
+              ]
+            }
+            className="card card-hover"
+            style={{ scrollMarginTop: 110 }}
+          >
             <div
               style={{
                 fontFamily: "var(--font-mono)",

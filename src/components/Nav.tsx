@@ -85,9 +85,9 @@ export default function Nav() {
             ))}
           </nav>
           <div className="nav-right">
-            <a href="#" className="nav-signin">
+            <Link href="/contact" className="nav-signin">
               Sign in
-            </a>
+            </Link>
             <Link href="/pricing" className="nav-cta" ref={ctaRef}>
               Start free trial
             </Link>
@@ -121,9 +121,9 @@ export default function Nav() {
             </Link>
           ))}
           <div className="nav-menu-divider" />
-          <a href="#" className="nav-menu-link">
+          <Link href="/contact" className="nav-menu-link">
             Sign in
-          </a>
+          </Link>
         </nav>
       </div>
     </header>

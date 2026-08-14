@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { FOOTER_COLUMNS } from "@/lib/content";
 import { BRAND } from "@/lib/theme";
 import SparkMark from "./SparkMark";
+import NewsletterForm from "./NewsletterForm";
 
 export default function Footer() {
   return (
@@ -50,6 +52,7 @@ export default function Footer() {
             >
               US-based · Expanding to EU &amp; Australia
             </div>
+            <NewsletterForm />
           </div>
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
@@ -66,10 +69,10 @@ export default function Footer() {
                 {col.title}
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
-                {col.links.map((text) => (
-                  <a key={text} href="#" className="footer-link">
-                    {text}
-                  </a>
+                {col.links.map((l) => (
+                  <Link key={l.text} href={l.href} className="footer-link">
+                    {l.text}
+                  </Link>
                 ))}
               </div>
             </div>
@@ -91,15 +94,15 @@ export default function Footer() {
         >
           <span>© 2026 {BRAND}. All rights reserved.</span>
           <div style={{ display: "flex", gap: 20 }}>
-            <a href="#" className="footer-legal-link">
+            <Link href="/privacy" className="footer-legal-link">
               Privacy
-            </a>
-            <a href="#" className="footer-legal-link">
+            </Link>
+            <Link href="/terms" className="footer-legal-link">
               Terms
-            </a>
-            <a href="#" className="footer-legal-link">
+            </Link>
+            <Link href="/security" className="footer-legal-link">
               Security
-            </a>
+            </Link>
           </div>
         </div>
         <div className="footer-giant" aria-hidden="true">

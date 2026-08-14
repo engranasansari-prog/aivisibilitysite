@@ -1,9 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Hanken_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/theme";
+import { SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import { organizationLd, webSiteLd } from "@/lib/jsonld";
+import JsonLd from "@/components/JsonLd";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import ScrollProgress from "@/components/ScrollProgress";
+import SpotlightEffect from "@/components/SpotlightEffect";
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
@@ -24,21 +29,61 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: `${BRAND} — Be the answer AI gives.`,
+    default: `${BRAND} — ${SITE_TAGLINE} AI Visibility, AEO & GEO`,
     template: `%s · ${BRAND}`,
   },
-  description:
-    "AI visibility, AEO, GEO and local SEO for businesses of every size. Track how often you're cited by ChatGPT, Gemini, Perplexity, Claude and Copilot — and climb the answer.",
+  description: SITE_DESCRIPTION,
+  keywords: [
+    "AI visibility",
+    "AI SEO",
+    "AEO",
+    "answer engine optimization",
+    "GEO",
+    "generative engine optimization",
+    "ChatGPT visibility",
+    "AI citations",
+    "LLM brand monitoring",
+    "local SEO for AI",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: BRAND,
+    url: SITE_URL,
+    title: `${BRAND} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${BRAND} — ${SITE_TAGLINE}`,
+    description: SITE_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
+  },
+  category: "technology",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#08090B",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${bricolage.variable} ${hanken.variable} ${spaceMono.variable}`}>
       <body>
+        <JsonLd data={[organizationLd, webSiteLd]} />
         <div className="grain" aria-hidden="true" />
+        <ScrollProgress />
+        <SpotlightEffect />
         <Nav />
-        <main>{children}</main>
+        <main id="main">{children}</main>
         <Footer />
       </body>
     </html>

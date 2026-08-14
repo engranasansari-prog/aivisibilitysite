@@ -8,29 +8,46 @@ export const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "company", label: "Company", href: "/company" },
 ];
 
-export const FOOTER_COLUMNS = [
+export const FOOTER_COLUMNS: { title: string; links: { text: string; href: string }[] }[] = [
   {
     title: "Platform",
     links: [
-      "Visibility Tracking",
-      "Competitor Benchmarking",
-      "Answer Optimization",
-      "GEO",
-      "Local AI Visibility",
-      "Alerts & Reporting",
+      { text: "Visibility Tracking", href: "/platform#tracking" },
+      { text: "Competitor Benchmarking", href: "/platform#benchmarking" },
+      { text: "Answer Optimization", href: "/platform#aeo" },
+      { text: "GEO", href: "/platform#geo" },
+      { text: "Local AI Visibility", href: "/platform#local" },
+      { text: "Alerts & Reporting", href: "/platform#reporting" },
     ],
   },
   {
     title: "Solutions",
-    links: ["Local Business", "E-commerce", "SaaS & Tech", "Enterprise", "Agencies"],
+    links: [
+      { text: "Local Business", href: "/solutions" },
+      { text: "E-commerce", href: "/solutions" },
+      { text: "SaaS & Tech", href: "/solutions" },
+      { text: "Enterprise", href: "/solutions" },
+      { text: "Agencies", href: "/solutions" },
+    ],
   },
   {
     title: "Company",
-    links: ["About", "How it works", "Pricing", "Careers", "Contact"],
+    links: [
+      { text: "About", href: "/company" },
+      { text: "How it works", href: "/how-it-works" },
+      { text: "Pricing", href: "/pricing" },
+      { text: "Contact", href: "/contact" },
+    ],
   },
   {
     title: "Resources",
-    links: ["AI Visibility Guide", "GEO vs SEO", "Glossary", "Blog", "Free Scan"],
+    links: [
+      { text: "AI Visibility Guide", href: "/resources/ai-visibility-guide" },
+      { text: "GEO vs SEO", href: "/resources/geo-vs-seo" },
+      { text: "Glossary", href: "/resources/glossary" },
+      { text: "All resources", href: "/resources" },
+      { text: "Free Scan", href: "/#scan" },
+    ],
   },
 ];
 
@@ -233,7 +250,7 @@ export const PRICING_TIERS: PricingTier[] = [
     annual: 79,
     tag: "Local & small business",
     cta: "Start free trial",
-    ctaHref: "/",
+    ctaHref: "/#scan",
     featured: false,
     custom: false,
     features: [
@@ -251,7 +268,7 @@ export const PRICING_TIERS: PricingTier[] = [
     annual: 239,
     tag: "Growing & mid-market",
     cta: "Start free trial",
-    ctaHref: "/",
+    ctaHref: "/#scan",
     featured: true,
     custom: false,
     features: [
@@ -271,7 +288,7 @@ export const PRICING_TIERS: PricingTier[] = [
     annual: 559,
     tag: "Multi-location & enterprise",
     cta: "Start free trial",
-    ctaHref: "/",
+    ctaHref: "/#scan",
     featured: false,
     custom: false,
     features: [
@@ -291,7 +308,7 @@ export const PRICING_TIERS: PricingTier[] = [
     subLabel: "Tailored scope",
     tag: "Full-service AI SEO",
     cta: "Book a call",
-    ctaHref: "/company",
+    ctaHref: "/contact",
     featured: false,
     custom: true,
     features: [

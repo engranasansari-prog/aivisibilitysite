@@ -6,15 +6,27 @@ import { SCAN_PLATFORMS } from "@/lib/content";
 
 type ScanPhase = "idle" | "scanning" | "done";
 
+type ScanResult = {
+  score: number;
+  grade: string;
+  mentionCount: number;
+  totalAssistants: number;
+  competitorsAhead: number;
+  results: { name: string; mention: boolean; rank: string | null }[];
+};
+
 /**
- * The hero "free AI visibility scan" — a mocked/simulated demo, exactly like
- * the prototype: idle form → 460ms-interval progress rows → hardcoded 38/100
- * sample result.
+ * The hero "free AI visibility scan": the stepper animation runs client-side
+ * while /api/scan computes a deterministic per-domain demo result; the result
+ * view shows whichever finishes last.
  */
 export default function ScanCard() {
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
+  const [result, setResult] = useState<ScanResult | null>(null);
+  const [error, setError] = useState("");
+  const [placeholder, setPlaceholder] = useState("yourbrand.com");
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -23,29 +35,84 @@ export default function ScanCard() {
     };
   }, []);
 
-  const runScan = (e: React.FormEvent) => {
+  // Typing placeholder: cycles example domains character by character.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const samples = ["yourbrand.com", "acme-dental.com", "shopglow.co", "peakhvac.com"];
+    let sample = 0;
+    let len = samples[0].length;
+    let dir: "hold" | "del" | "type" = "hold";
+    let holdTicks = 24;
+    const t = setInterval(() => {
+      if (dir === "hold") {
+        if (--holdTicks <= 0) dir = "del";
+      } else if (dir === "del") {
+        len -= 1;
+        if (len <= 0) {
+          sample = (sample + 1) % samples.length;
+          dir = "type";
+        }
+      } else {
+        len += 1;
+        if (len >= samples[sample].length) {
+          dir = "hold";
+          holdTicks = 24;
+        }
+      }
+      setPlaceholder(samples[sample].slice(0, Math.max(0, len)) || " ");
+    }, 90);
+    return () => clearInterval(t);
+  }, []);
+
+  // The result appears once the stepper has visited every assistant AND the
+  // API has answered — whichever finishes last flips the phase.
+  const stepRef = useRef(0);
+  const resultRef = useRef<ScanResult | null>(null);
+
+  const runScan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (phase === "scanning") return;
     setPhase("scanning");
     setStep(0);
+    setResult(null);
+    setError("");
+    stepRef.current = 0;
+    resultRef.current = null;
     if (timer.current) clearInterval(timer.current);
     timer.current = setInterval(() => {
-      setStep((s) => {
-        const next = s + 1;
-        if (next >= 5) {
-          if (timer.current) clearInterval(timer.current);
-          setPhase("done");
-          return 5;
-        }
-        return next;
-      });
+      const next = Math.min(5, stepRef.current + 1);
+      stepRef.current = next;
+      setStep(next);
+      if (next >= 5) {
+        if (timer.current) clearInterval(timer.current);
+        if (resultRef.current) setPhase("done");
+      }
     }, 460);
+    try {
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ domain: query || "yourbrand.com" }),
+      });
+      const data = (await res.json()) as ScanResult & { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Scan failed — try again.");
+      resultRef.current = data;
+      setResult(data);
+      if (stepRef.current >= 5) setPhase("done");
+    } catch (err) {
+      if (timer.current) clearInterval(timer.current);
+      setPhase("idle");
+      setStep(0);
+      setError(err instanceof Error ? err.message : "Scan failed — try again.");
+    }
   };
 
   const resetScan = () => {
     if (timer.current) clearInterval(timer.current);
     setPhase("idle");
     setStep(0);
+    setResult(null);
+    setError("");
   };
 
   return (
@@ -95,7 +162,7 @@ export default function ScanCard() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="yourbrand.com"
+              placeholder={placeholder}
               aria-label="Your website"
               style={{
                 flex: 1,
@@ -133,6 +200,11 @@ export default function ScanCard() {
             <span style={{ opacity: 0.4 }}>·</span>
             <span>Instant baseline</span>
           </div>
+          {error && (
+            <p role="alert" style={{ color: "#ff9a8a", fontSize: 13.5, margin: "12px 0 0" }}>
+              {error}
+            </p>
+          )}
         </div>
       )}
 
@@ -184,7 +256,7 @@ export default function ScanCard() {
         </div>
       )}
 
-      {phase === "done" && (
+      {phase === "done" && result && (
         <div style={{ animation: "cig-rise .4s ease both" }}>
           <div
             style={{
@@ -207,7 +279,8 @@ export default function ScanCard() {
                   lineHeight: 1,
                 }}
               >
-                38<span style={{ fontSize: 22 }}>/100</span>
+                {result.score}
+                <span style={{ fontSize: 22 }}>/100</span>
               </span>
               <span
                 style={{
@@ -219,7 +292,7 @@ export default function ScanCard() {
                   marginTop: 6,
                 }}
               >
-                Visibility score · Low
+                Visibility score · {result.grade}
               </span>
             </div>
             <div
@@ -231,13 +304,19 @@ export default function ScanCard() {
                 lineHeight: 1.5,
               }}
             >
-              You’re mentioned by <strong style={{ color: "var(--fg)" }}>2 of 5</strong> assistants
-              — and <strong style={{ color: "var(--fg)" }}>3 competitors</strong> are cited ahead
-              of you. There’s a lot of upside here.
+              You’re mentioned by{" "}
+              <strong style={{ color: "var(--fg)" }}>
+                {result.mentionCount} of {result.totalAssistants}
+              </strong>{" "}
+              assistants — and{" "}
+              <strong style={{ color: "var(--fg)" }}>
+                {result.competitorsAhead} competitors
+              </strong>{" "}
+              are cited ahead of you. There’s a lot of upside here.
             </div>
           </div>
           <div style={{ display: "grid", gap: 8 }}>
-            {SCAN_PLATFORMS.map((p) => (
+            {result.results.map((p) => (
               <div
                 key={p.name}
                 style={{

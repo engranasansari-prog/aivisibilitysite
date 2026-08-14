@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import ArticleShell from "@/components/ArticleShell";
+import { BRAND } from "@/lib/theme";
+
+export const metadata: Metadata = {
+  title: "Security",
+  description: `How ${BRAND} protects customer data: encryption, access control, and responsible disclosure.`,
+  alternates: { canonical: "/security" },
+};
+
+export default function SecurityPage() {
+  return (
+    <ArticleShell
+      eyebrow="Legal"
+      title="Security"
+      lede="Security is a product feature, not a page. Here's how we treat your data."
+    >
+      <h2>In transit and at rest</h2>
+      <p>
+        All traffic to {BRAND} is served over HTTPS/TLS. Customer data is encrypted at rest by
+        our hosting providers.
+      </p>
+
+      <h2>Access control</h2>
+      <ul>
+        <li>Least-privilege access for staff; production access is limited and logged.</li>
+        <li>Enterprise plans support SSO and role-based access.</li>
+      </ul>
+
+      <h2>Data handling</h2>
+      <ul>
+        <li>We store the minimum needed to run your scans and reports.</li>
+        <li>Data deletion requests are honored — see our <a href="/privacy">privacy policy</a>.</li>
+      </ul>
+
+      <h2>Responsible disclosure</h2>
+      <p>
+        Found a vulnerability? Please report it through the <a href="/contact">contact page</a>{" "}
+        with enough detail to reproduce. We respond quickly, act on valid reports, and won’t
+        pursue good-faith research.
+      </p>
+    </ArticleShell>
+  );
+}

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import JsonLd from "@/components/JsonLd";
+import { breadcrumbLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
 import { DISCIPLINES, PROCESS_STEPS } from "@/lib/content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/how-it-works" },
   title: "How it works",
   description:
     "Four disciplines. One visibility engine. AI SEO, AEO, GEO and local SEO working together so your business shows up wherever answers are generated.",
@@ -13,6 +16,7 @@ export const metadata: Metadata = {
 export default function HowItWorksPage() {
   return (
     <>
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "How it works", path: "/how-it-works" }])]} />
       <div style={{ padding: "170px 28px 50px", maxWidth: 1200, margin: "0 auto" }}>
         <Eyebrow>How it works</Eyebrow>
         <Reveal
