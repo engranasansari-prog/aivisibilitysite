@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import Eyebrow from "@/components/motion/Eyebrow";
+import { EASE, prefersReducedMotion } from "@/components/motion/util";
+import { PLATFORM_CHIPS } from "@/lib/content";
+import ScanCard from "./ScanCard";
+
+/**
+ * Home hero with the staggered entrance sequence:
+ * words (100 + i*60ms, blur-to-sharp) → subheadline → scan card → chips.
+ */
+export default function Hero() {
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const subRef = useRef<HTMLParagraphElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const chipsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const words = Array.from(
+      titleRef.current?.querySelectorAll<HTMLSpanElement>("[data-hw]") ?? [],
+    );
+    words.forEach((w, i) => {
+      w.animate(
+        [
+          { opacity: 0, transform: "translateY(18px)", filter: "blur(8px)" },
+          { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
+        ],
+        { duration: 550, delay: 100 + i * 60, easing: EASE, fill: "backwards" },
+      );
+    });
+    const end = 100 + words.length * 60 + 260;
+    subRef.current?.animate(
+      [
+        { opacity: 0, transform: "translateY(16px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 500, delay: end, easing: EASE, fill: "backwards" },
+    );
+    cardRef.current?.animate(
+      [
+        { opacity: 0, transform: "translateY(26px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 600, delay: end + 150, easing: EASE, fill: "backwards" },
+    );
+    chipsRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 500,
+      delay: end + 320,
+      easing: EASE,
+      fill: "backwards",
+    });
+  }, []);
+
+  return (
+    <div style={{ position: "relative", padding: "170px 28px 60px", overflow: "hidden" }}>
+      {/* grid lines with radial mask */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage:
+            "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+          backgroundSize: "72px 72px",
+          maskImage: "radial-gradient(ellipse 75% 55% at 50% 0%, #000 35%, transparent 78%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 75% 55% at 50% 0%, #000 35%, transparent 78%)",
+        }}
+      />
+      {/* aurora glow blob */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: -220,
+          left: "50%",
+          transform: "translateX(-50%)",
+          width: 900,
+          height: 560,
+          background:
+            "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%)",
+          filter: "blur(10px)",
+          animation: "cig-glow 5s ease-in-out infinite",
+        }}
+      />
+      <div style={{ position: "relative", maxWidth: 980, margin: "0 auto", textAlign: "center" }}>
+        <Eyebrow>AI SEO · AEO · GEO · LOCAL</Eyebrow>
+        <h1
+          ref={titleRef}
+          style={{
+            fontFamily: "var(--font-display)",
+            fontWeight: 800,
+            fontSize: "clamp(48px,7.4vw,92px)",
+            lineHeight: 0.97,
+            letterSpacing: "-0.04em",
+            margin: "26px 0 0",
+            textWrap: "balance",
+            color: "var(--fg)",
+          }}
+        >
+          <span data-hw style={{ display: "inline-block" }}>
+            Be
+          </span>{" "}
+          <span data-hw style={{ display: "inline-block" }}>
+            the
+          </span>{" "}
+          <span data-hw className="gradient-text" style={{ display: "inline-block" }}>
+            answer
+          </span>
+          <br />
+          <span data-hw style={{ display: "inline-block" }}>
+            AI
+          </span>{" "}
+          <span data-hw style={{ display: "inline-block" }}>
+            gives.
+          </span>
+        </h1>
+        <p
+          ref={subRef}
+          style={{
+            fontSize: "clamp(17px,1.5vw,20px)",
+            lineHeight: 1.6,
+            color: "var(--muted)",
+            maxWidth: "46ch",
+            margin: "26px auto 0",
+            textWrap: "pretty",
+          }}
+        >
+          When customers ask ChatGPT, Gemini, Perplexity, Claude or Copilot for a recommendation,
+          make sure they hear your name — not your competitor’s.
+        </p>
+      </div>
+
+      <div
+        ref={cardRef}
+        style={{
+          position: "relative",
+          maxWidth: 860,
+          margin: "48px auto 0",
+          background: "rgba(13,14,17,0.75)",
+          backdropFilter: "blur(14px)",
+          WebkitBackdropFilter: "blur(14px)",
+          border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: 24,
+          padding: 28,
+          boxShadow:
+            "0 0 80px -30px color-mix(in srgb, var(--accent) 45%, transparent), 0 40px 90px -50px rgba(0,0,0,0.8)",
+        }}
+      >
+        <ScanCard />
+      </div>
+
+      <div
+        ref={chipsRef}
+        style={{
+          position: "relative",
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: 10,
+          maxWidth: 860,
+          margin: "30px auto 0",
+        }}
+      >
+        {PLATFORM_CHIPS.map((name) => (
+          <span
+            key={name}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              border: "1px solid rgba(255,255,255,0.09)",
+              borderRadius: 999,
+              padding: "9px 16px",
+              fontWeight: 600,
+              fontSize: 13.5,
+              background: "rgba(255,255,255,0.03)",
+              color: "var(--body-muted)",
+            }}
+          >
+            <span
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: "50%",
+                background: "var(--accent)",
+                flex: "none",
+              }}
+            />
+            {name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
