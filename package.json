@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:scan": "node --experimental-strip-types --import ./scripts/ts-resolve-register.mjs scripts/scan-selftest.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

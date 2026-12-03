@@ -1,6 +1,7 @@
 import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport } from "./types";
 import { PROVIDERS, configuredProviders } from "./providers";
-import { analyzeAnswers, brandFromDomain, profileDomain, type RawAnswer } from "./reason";
+import { analyzeAnswers, brandFromDomain, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
+import type { AskResult } from "./providers";
 
 /**
  * Runs a real AI visibility scan: works out what the business is, asks every
@@ -64,7 +65,7 @@ async function pooled<T, R>(items: T[], limit: number, fn: (item: T) => Promise<
   return out;
 }
 
-function scoreFrom(results: AssistantResult[]): number {
+export function scoreFrom(results: AssistantResult[]): number {
   const checked = results.filter((r) => r.status !== "unavailable");
   if (!checked.length) return 0;
   const named = checked.filter((r) => r.status === "cited" || r.status === "mentioned");
@@ -83,7 +84,7 @@ function scoreFrom(results: AssistantResult[]): number {
   return Math.max(0, Math.min(100, Math.round(presence + position)));
 }
 
-const gradeFor = (score: number): ScanReport["grade"] =>
+export const gradeFor = (score: number): ScanReport["grade"] =>
   score < 30 ? "Low" : score < 55 ? "Emerging" : score < 75 ? "Moderate" : "Strong";
 
 /** What we would check, and what we could not, for a domain we cannot scan now. */
@@ -102,6 +103,64 @@ function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
     })),
     reason,
   };
+}
+
+/**
+ * Folds per-question analyses into one result per assistant.
+ *
+ * Exported so it can be tested without five API keys and a live scan: this
+ * is where a brand that *was* named can silently become "absent" if the
+ * grouping is wrong, and that bug would look exactly like a correct result.
+ */
+export function foldResults(
+  providers: { id: string }[],
+  asked: { assistant: AssistantId; question: string; result: AskResult }[],
+  analyses: AnswerAnalysis[],
+): AssistantResult[] {
+  return PROVIDERS.map((p) => {
+    if (!providers.some((c) => c.id === p.id)) {
+      return {
+        id: p.id as AssistantId,
+        name: p.name,
+        status: "unavailable" as const,
+        rank: null,
+        hitRate: 0,
+        evidence: null,
+        competitors: [],
+        note: p.missingNote,
+      };
+    }
+
+    const mine = analyses.filter((a) => a.assistant === p.id);
+    if (!mine.length) {
+      const failure = asked.find((a) => a.assistant === p.id && !a.result.ok);
+      return {
+        id: p.id as AssistantId,
+        name: p.name,
+        status: "unavailable" as const,
+        rank: null,
+        hitRate: 0,
+        evidence: null,
+        competitors: [],
+        note: failure && !failure.result.ok ? failure.result.note : "No answer returned",
+      };
+    }
+
+    const hits = mine.filter((a) => a.mentioned);
+    const ranks = hits.map((h) => h.rank).filter((r): r is number => typeof r === "number");
+    const competitors = Array.from(new Set(mine.flatMap((a) => a.competitors))).slice(0, 5);
+
+    return {
+      id: p.id as AssistantId,
+      name: p.name,
+      status: hits.length === 0 ? "absent" : ranks.length ? "cited" : "mentioned",
+      rank: ranks.length ? Math.min(...ranks) : null,
+      hitRate: hits.length / mine.length,
+      evidence: hits.find((h) => h.evidence)?.evidence ?? null,
+      competitors,
+      note: null,
+    };
+  });
 }
 
 export async function runScan(rawDomain: string): Promise<ScanOutcome> {
@@ -148,52 +207,7 @@ export async function runScan(rawDomain: string): Promise<ScanOutcome> {
 
   const analyses = await analyzeAnswers(profile.brand, answers);
 
-  // Fold per-question analyses into one result per assistant.
-  const results: AssistantResult[] = PROVIDERS.map((p) => {
-    if (!providers.some((c) => c.id === p.id)) {
-      return {
-        id: p.id as AssistantId,
-        name: p.name,
-        status: "unavailable" as const,
-        rank: null,
-        hitRate: 0,
-        evidence: null,
-        competitors: [],
-        note: p.missingNote,
-      };
-    }
-
-    const mine = analyses.filter((a) => a.assistant === p.id);
-    if (!mine.length) {
-      const failure = asked.find((a) => a.assistant === p.id && !a.result.ok);
-      return {
-        id: p.id as AssistantId,
-        name: p.name,
-        status: "unavailable" as const,
-        rank: null,
-        hitRate: 0,
-        evidence: null,
-        competitors: [],
-        note: failure && !failure.result.ok ? failure.result.note : "No answer returned",
-      };
-    }
-
-    const hits = mine.filter((a) => a.mentioned);
-    const ranks = hits.map((h) => h.rank).filter((r): r is number => typeof r === "number");
-    const competitors = Array.from(new Set(mine.flatMap((a) => a.competitors))).slice(0, 5);
-
-    return {
-      id: p.id as AssistantId,
-      name: p.name,
-      status: hits.length === 0 ? "absent" : ranks.length ? "cited" : "mentioned",
-      rank: ranks.length ? Math.min(...ranks) : null,
-      hitRate: hits.length / mine.length,
-      evidence: hits.find((h) => h.evidence)?.evidence ?? null,
-      competitors,
-      note: null,
-    };
-  });
-
+  const results = foldResults(providers, asked, analyses);
   const checked = results.filter((r) => r.status !== "unavailable");
 
   // Every assistant failed (bad key, outage, all unconfigured). Reporting a

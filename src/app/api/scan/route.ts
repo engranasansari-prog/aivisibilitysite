@@ -47,11 +47,22 @@ export async function POST(req: Request) {
   }
 
   const domain = (body as { domain?: unknown })?.domain;
-  const outcome = await runScan(typeof domain === "string" ? domain : "");
-
-  if (isError(outcome)) {
-    return NextResponse.json(outcome, { status: 422 });
+  // The live path reaches five third-party APIs. Any of them can fail in a
+  // way the engine does not anticipate, and an unhandled throw here would
+  // return a 500 with a stack trace — which, on the one endpoint the whole
+  // product rests on, is the worst possible failure mode. A visitor gets a
+  // sentence they can act on instead.
+  try {
+    const outcome = await runScan(typeof domain === "string" ? domain : "");
+    if (isError(outcome)) {
+      return NextResponse.json(outcome, { status: 422 });
+    }
+    return NextResponse.json(outcome);
+  } catch (err) {
+    console.error("[scan] unhandled failure", err);
+    return NextResponse.json(
+      { error: "The scan couldn't complete just now. Please try again in a moment." },
+      { status: 503 },
+    );
   }
-
-  return NextResponse.json(outcome);
 }

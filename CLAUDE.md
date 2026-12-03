@@ -18,6 +18,7 @@ npm run dev                    # http://localhost:3000
 npm run build && npm start     # production build
 npx eslint src                 # lint — must be clean
 npx tsc --noEmit               # types — run AFTER a build (needs generated route types)
+npm run test:scan              # scan-engine self-test — no keys, no network, no cost
 ```
 
 ## Stack and conventions
@@ -99,6 +100,8 @@ video's own first frame, and re-record rather than editing: the badge says
 1. `npx eslint src` clean
 2. `npx next build` succeeds
 3. `npx tsc --noEmit` clean (after the build)
+3b. `npm run test:scan` passes — it covers the fold and scoring on the live
+   path, which no amount of clicking around a keyless deployment will reach
 4. Check desktop **and** 390px mobile — no horizontal overflow
 5. Contrast audit: every text node ≥ 4.5:1 (≥ 3:1 for large), excluding
    `aria-hidden` decoration
