@@ -243,7 +243,7 @@ export default function PlatformPage() {
             >
               {c.tag}
             </div>
-            <h3
+            <h2
               style={{
                 fontFamily: "var(--font-display)",
                 fontWeight: 700,
@@ -254,7 +254,7 @@ export default function PlatformPage() {
               }}
             >
               {c.title}
-            </h3>
+            </h2>
             <p style={{ color: "var(--muted)", fontSize: 15.5, lineHeight: 1.55, margin: 0 }}>
               {c.body}
             </p>

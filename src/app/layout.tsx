@@ -79,6 +79,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${bricolage.variable} ${hanken.variable} ${spaceMono.variable}`}>
       <body>
         <JsonLd data={[organizationLd, webSiteLd]} />
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         <div className="grain" aria-hidden="true" />
         <ScrollProgress />
         <SpotlightEffect />

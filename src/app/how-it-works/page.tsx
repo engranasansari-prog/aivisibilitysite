@@ -77,7 +77,7 @@ export default function HowItWorksPage() {
             >
               {d.abbr}
             </div>
-            <h3
+            <h2
               style={{
                 fontFamily: "var(--font-display)",
                 fontWeight: 700,
@@ -88,7 +88,7 @@ export default function HowItWorksPage() {
               }}
             >
               {d.title}
-            </h3>
+            </h2>
             <p style={{ color: "var(--muted)", fontSize: 16, lineHeight: 1.6, margin: 0 }}>
               {d.body}
             </p>
@@ -143,7 +143,7 @@ export default function HowItWorksPage() {
                 >
                   {p.num}
                 </div>
-                <h4
+                <h3
                   style={{
                     fontFamily: "var(--font-display)",
                     fontWeight: 700,
@@ -153,7 +153,7 @@ export default function HowItWorksPage() {
                   }}
                 >
                   {p.title}
-                </h4>
+                </h3>
                 <p style={{ color: "var(--muted)", fontSize: 14.5, lineHeight: 1.5, margin: 0 }}>
                   {p.body}
                 </p>

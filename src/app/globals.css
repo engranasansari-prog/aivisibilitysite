@@ -1282,3 +1282,43 @@ img {
 .unlocked-note strong {
   color: var(--fg);
 }
+
+/* ---------- accessibility ---------- */
+
+/* Keyboard users land here first and can jump past the nav. */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 200;
+  background: var(--accent);
+  color: #0b0c0d;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 12px 18px;
+  border-radius: 0 0 12px 12px;
+  transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skip-link:focus {
+  top: 0;
+  color: #0b0c0d;
+}
+
+/* Every interactive element gets a visible focus ring, including on dark
+   surfaces where the default ring disappears. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* The scan and lead inputs show focus on the field itself, not just a ring. */
+input:focus-visible,
+textarea:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}

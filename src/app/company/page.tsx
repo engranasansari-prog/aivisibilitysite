@@ -177,7 +177,7 @@ export default function CompanyPage() {
             <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent)" }}>
               [ {v.num} ]
             </div>
-            <h3
+            <h2
               style={{
                 fontFamily: "var(--font-display)",
                 fontWeight: 700,
@@ -187,7 +187,7 @@ export default function CompanyPage() {
               }}
             >
               {v.title}
-            </h3>
+            </h2>
             <p style={{ color: "var(--muted)", fontSize: 15.5, lineHeight: 1.55, margin: 0 }}>
               {v.body}
             </p>
@@ -291,7 +291,7 @@ export default function CompanyPage() {
                   >
                     {col.when}
                   </div>
-                  <h4
+                  <h3
                     style={{
                       fontFamily: "var(--font-display)",
                       fontWeight: 700,
@@ -301,7 +301,7 @@ export default function CompanyPage() {
                     }}
                   >
                     {col.place}
-                  </h4>
+                  </h3>
                   <p style={{ color: "var(--muted)", fontSize: 14.5, lineHeight: 1.5, margin: 0 }}>
                     {col.body}
                   </p>

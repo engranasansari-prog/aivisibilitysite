@@ -78,7 +78,7 @@ export default function SolutionsPage() {
             >
               {s.tag}
             </div>
-            <h3
+            <h2
               style={{
                 fontFamily: "var(--font-display)",
                 fontWeight: 700,
@@ -89,7 +89,7 @@ export default function SolutionsPage() {
               }}
             >
               {s.title}
-            </h3>
+            </h2>
             <p
               style={{
                 color: "var(--muted)",

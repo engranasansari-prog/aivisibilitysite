@@ -181,7 +181,7 @@ export default function BillingTiers() {
               >
                 {t.tag}
               </div>
-              <h3
+              <h2
                 style={{
                   fontFamily: "var(--font-display)",
                   fontWeight: 700,
@@ -192,7 +192,7 @@ export default function BillingTiers() {
                 }}
               >
                 {t.name}
-              </h3>
+              </h2>
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
                 <span
                   data-price

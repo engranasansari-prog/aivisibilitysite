@@ -107,7 +107,7 @@ export default function GlossaryPage() {
       >
         {TERMS.map((t) => (
           <section key={t.term}>
-            <h3>{t.term}</h3>
+            <h2>{t.term}</h2>
             <p>{t.def}</p>
           </section>
         ))}
