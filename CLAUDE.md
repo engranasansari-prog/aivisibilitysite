@@ -80,11 +80,25 @@ should report zero running animations.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical origin. **Set this in Vercel.** Without it, canonicals/sitemap/JSON-LD fall back to a default and SEO degrades. |
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin, e.g. `https://seenvia.ai`. **Set this in Vercel.** Without it, canonicals/sitemap/JSON-LD fall back to a default, and `src/proxy.ts` cannot noindex duplicate deployments. |
 | `LEADS_WEBHOOK_URL` | **Set this.** Where `/api/leads` forwards submissions. Unset = leads land in a log nobody reads. |
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = the scan is labelled a simulation. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `PERPLEXITY_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
 | `SCAN_MAX_QUESTIONS`, `SCAN_DAILY_LIMIT`, `SCAN_CACHE_TTL_MS` | Cost controls. Defaults 3 / 100 / 24h. |
+
+## Several Vercel projects, one repo
+
+This repo is connected to more than one Vercel project (`aivisibilitysite`,
+`-tsrf`, `-su46`, `-uiw4`), so every push publishes the same site to several
+hostnames. **Environment variables are per project** — a key added to one does
+nothing for the others, which is exactly how an API key can look "set" while
+the site reports it missing. Check `/api/health` on the specific hostname you
+care about, and prefer deleting the spares to maintaining four copies.
+
+`src/proxy.ts` limits the damage by serving `X-Robots-Tag: noindex` on any
+host that is not `NEXT_PUBLIC_SITE_URL`, and on every preview build. It is
+opt-in: with that variable unset it does nothing, because noindexing the real
+site would be far worse than one duplicate being crawled.
 
 ## Re-recording the product tour
 
