@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import Ticker from "@/components/home/Ticker";
+import ProductPreview from "@/components/home/ProductPreview";
+import ShiftDiagram from "@/components/home/ShiftDiagram";
 import Bar from "@/components/motion/Bar";
 import CountUp from "@/components/motion/CountUp";
 import Eyebrow from "@/components/motion/Eyebrow";
@@ -71,59 +73,31 @@ export default function Home() {
             Your buyers now ask an assistant before they ever open a browser tab. If the model
             doesn’t know you, recommend you, or cite you — you’re not in the running.
           </Reveal>
-          <Stagger
+          <ShiftDiagram />
+        </div>
+      </div>
+
+      {/* The product itself — shown, not described */}
+      <div style={{ padding: "0 28px 150px" }}>
+        <div style={{ maxWidth: 1060, margin: "0 auto" }}>
+          <Eyebrow>The dashboard</Eyebrow>
+          <Reveal as="h2" style={{ ...h2Style, maxWidth: "19ch", marginBottom: 18 }}>
+            Watch the score climb, assistant by assistant.
+          </Reveal>
+          <Reveal
+            as="p"
             style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))",
-              gap: 16,
-              marginTop: 64,
+              fontSize: 18.5,
+              lineHeight: 1.6,
+              color: "var(--muted)",
+              maxWidth: "54ch",
+              margin: "0 0 44px",
             }}
           >
-            {[
-              {
-                stat: "Zero-click",
-                gradient: "linear-gradient(95deg, var(--accent), var(--accent-2))",
-                body: "More journeys start and end inside an AI answer. No tab. No visit. Just a recommendation.",
-              },
-              {
-                stat: "A handful",
-                gradient: "linear-gradient(95deg, var(--accent-2), var(--accent-3))",
-                body: "AI answers cite just a few sources. Page one isn’t enough — you need to be one of the few.",
-              },
-              {
-                stat: "Invisible",
-                gradient: "linear-gradient(95deg, var(--accent-3), var(--accent))",
-                body: "Most businesses have no idea what AI says about them — or their competitors. You can’t fix what you can’t see.",
-              },
-            ].map((c) => (
-              <div key={c.stat} className="card card-hover">
-                <div
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 800,
-                    fontSize: 42,
-                    letterSpacing: "-0.02em",
-                    background: c.gradient,
-                    WebkitBackgroundClip: "text",
-                    backgroundClip: "text",
-                    color: "transparent",
-                  }}
-                >
-                  {c.stat}
-                </div>
-                <p
-                  style={{
-                    color: "var(--muted)",
-                    fontSize: 16,
-                    lineHeight: 1.55,
-                    margin: "12px 0 0",
-                  }}
-                >
-                  {c.body}
-                </p>
-              </div>
-            ))}
-          </Stagger>
+            Every scan is stored, so you see the trend rather than a snapshot — which
+            questions you started winning, and which assistant moved first.
+          </Reveal>
+          <ProductPreview />
         </div>
       </div>
 
