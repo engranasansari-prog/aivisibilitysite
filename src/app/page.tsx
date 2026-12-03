@@ -3,6 +3,7 @@ import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import Ticker from "@/components/home/Ticker";
 import ProductPreview from "@/components/home/ProductPreview";
+import Methodology from "@/components/home/Methodology";
 import ShiftDiagram from "@/components/home/ShiftDiagram";
 import Bar from "@/components/motion/Bar";
 import CountUp from "@/components/motion/CountUp";
@@ -15,7 +16,6 @@ import {
   BENTO_COPY,
   BENTO_TRACKING,
   HOW_IT_WORKS_STEPS,
-  TESTIMONIALS,
 } from "@/lib/content";
 
 const h2Style: CSSProperties = {
@@ -457,80 +457,8 @@ export default function Home() {
         </Stagger>
       </div>
 
-      {/* testimonials */}
-      <div style={{ padding: "0 28px 150px" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <Reveal
-            as="h2"
-            style={{
-              fontFamily: "var(--font-display)",
-              fontWeight: 700,
-              fontSize: "clamp(30px,3.8vw,46px)",
-              lineHeight: 1.04,
-              letterSpacing: "-0.03em",
-              margin: "0 0 44px",
-              maxWidth: "22ch",
-              color: "var(--fg)",
-            }}
-          >
-            Brands are already climbing the answers.
-          </Reveal>
-          <Stagger
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-              gap: 16,
-            }}
-          >
-            {TESTIMONIALS.map((t) => (
-              <div
-                key={t.initials}
-                className="card card-hover-soft"
-                style={{ display: "flex", flexDirection: "column" }}
-              >
-                <p
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 500,
-                    fontSize: 19.5,
-                    lineHeight: 1.42,
-                    letterSpacing: "-0.005em",
-                    margin: "0 0 26px",
-                    flex: 1,
-                    color: "var(--quote)",
-                  }}
-                >
-                  “{t.quote}”
-                </p>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <span
-                    style={{
-                      width: 42,
-                      height: 42,
-                      borderRadius: "50%",
-                      background: "rgba(255,255,255,0.05)",
-                      border: "1px solid color-mix(in srgb, var(--accent) 45%, transparent)",
-                      color: "var(--accent)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontWeight: 700,
-                      fontSize: 14,
-                      flex: "none",
-                    }}
-                  >
-                    {t.initials}
-                  </span>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 15, color: "var(--fg)" }}>{t.name}</div>
-                    <div style={{ color: "var(--muted-2)", fontSize: 13.5 }}>{t.role}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </Stagger>
-        </div>
-      </div>
+      {/* Trust through method, not invented quotes */}
+      <Methodology />
 
       {/* CTA band */}
       <div style={{ padding: "0 28px 150px" }}>

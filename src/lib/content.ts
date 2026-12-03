@@ -325,27 +325,39 @@ export const PRICING_TIERS: PricingTier[] = [
 export const FAQS = [
   {
     q: "What exactly is AI visibility?",
-    a: "It’s how often — and how favorably — AI assistants like ChatGPT, Gemini, Perplexity, Claude and Copilot mention and cite your business when people ask questions in your category.",
+    a: "It’s how often — and how favorably — AI assistants like ChatGPT, Gemini, Perplexity, Claude and Grok mention and cite your business when people ask questions in your category.",
   },
   {
-    q: "How is this different from regular SEO?",
-    a: "Classic SEO gets you ranked in a list of links. AI visibility (AEO + GEO) gets you named inside the answer itself. We do both, because models still lean on the web they crawl.",
+    q: "Can you guarantee I’ll be recommended?",
+    a: "No, and you should be wary of anyone who does. These systems are probabilistic and change weekly. What we can do is raise the odds across every engine, measure the trend honestly, and show you the evidence behind every finding.",
   },
   {
-    q: "Which assistants do you cover?",
-    a: "All the major ones: ChatGPT, Google AI Overviews & Gemini, Perplexity, Claude and Microsoft Copilot — plus new models as they matter.",
-  },
-  {
-    q: "Do I need the software or the service?",
-    a: "Most start on the platform to see where they stand, then add the managed service when they want us to do the work. You can mix and match.",
-  },
-  {
-    q: "Is the pricing really US-based?",
-    a: "Yes — transparent USD pricing with no hidden setup fees. EU and Australia pricing arrives as we expand to those regions.",
+    q: "How is this different from the SEO agency I already pay?",
+    a: "Classic SEO earns you a position in a list of links. We optimize for being named inside the generated answer, which is decided by different signals — retrievability by AI crawlers, answer-shaped content, entity consistency and third-party corroboration. Good SEO helps; it isn’t sufficient on its own.",
   },
   {
     q: "How fast will I see results?",
-    a: "You get a full visibility baseline on day one. Meaningful movement in AI answers typically follows across the first 4–8 weeks as optimizations get picked up.",
+    a: "You get a full baseline on day one. Retrieval-driven engines can reflect on-site fixes within weeks; knowledge the models carry from training shifts more slowly. Most businesses see meaningful movement across the first 4–8 weeks.",
+  },
+  {
+    q: "What if it doesn’t work for my business?",
+    a: "Cancel anytime — no notice period and no cancellation fee. The baseline scan and the diagnosis of what’s holding you back are yours to keep either way.",
+  },
+  {
+    q: "Do I need the software or the managed service?",
+    a: "Most start on the platform to see where they stand, then add the managed service when they want us to do the implementation work. You can mix and match, and move between them.",
+  },
+  {
+    q: "Is my data safe, and do you need access to my site?",
+    a: "A scan needs nothing but your domain — no logins, no code on your site. If you later want us to implement fixes, we’ll agree exactly what access that needs first.",
+  },
+  {
+    q: "Which assistants do you cover?",
+    a: "ChatGPT, Google Gemini and AI Overviews, Perplexity, Claude and Grok. Microsoft Copilot has no public API, so we report it as not measured rather than guessing — and we’ll add engines as they matter.",
+  },
+  {
+    q: "Is the pricing really US-based?",
+    a: "Yes — transparent USD pricing with no setup fees and no minimum term. EU and Australia pricing arrives as we expand into those regions.",
   },
 ];
 

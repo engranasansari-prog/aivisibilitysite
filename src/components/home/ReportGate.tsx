@@ -48,7 +48,24 @@ export default function ReportGate({ domain, score, children }: Props) {
     }
   };
 
-  if (unlocked) return <>{children}</>;
+  if (unlocked) {
+    return (
+      <>
+        <div className="unlocked-note">
+          <span className="unlocked-check" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          <span>
+            Full report unlocked below. We have your details at <strong>{email}</strong> and
+            will follow up once with the three fixes that would move your score most.
+          </span>
+        </div>
+        {children}
+      </>
+    );
+  }
 
   return (
     <div

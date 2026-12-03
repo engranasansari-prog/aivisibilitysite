@@ -98,6 +98,21 @@ export default function BillingTiers() {
           Annual · save 20%
         </button>
         </div>
+        <div className="risk-row">
+          {[
+            "14-day free trial",
+            "No credit card to start",
+            "Cancel anytime, no notice",
+            "No setup fees",
+          ].map((r) => (
+            <span key={r} className="risk-item">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              {r}
+            </span>
+          ))}
+        </div>
       </div>
 
       <Stagger

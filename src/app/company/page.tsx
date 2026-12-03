@@ -108,6 +108,59 @@ export default function CompanyPage() {
         </Reveal>
       </div>
 
+      {/* An honest statement of where we are, in place of borrowed credibility */}
+      <div style={{ padding: "0 28px 60px", maxWidth: 960, margin: "0 auto" }}>
+        <Reveal
+          style={{
+            border: "1px solid color-mix(in srgb, var(--accent) 24%, transparent)",
+            borderRadius: 22,
+            padding: 38,
+            background:
+              "linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), rgba(255,255,255,0.015))",
+          }}
+        >
+          <div
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: "var(--accent)",
+              marginBottom: 14,
+            }}
+          >
+            Where we are today
+          </div>
+          <p
+            style={{
+              color: "var(--body-muted)",
+              fontSize: 17,
+              lineHeight: 1.7,
+              margin: "0 0 16px",
+              maxWidth: "70ch",
+            }}
+          >
+            We&rsquo;re early. SeenVia AI is a new company, and we&rsquo;d rather tell you that
+            than dress up a handful of pilots as a decade of case studies. What we have is a
+            method we can show you in full, a scan that returns evidence you can check line by
+            line, and prices that don&rsquo;t require a conversation with sales to discover.
+          </p>
+          <p
+            style={{
+              color: "var(--body-muted)",
+              fontSize: 17,
+              lineHeight: 1.7,
+              margin: 0,
+              maxWidth: "70ch",
+            }}
+          >
+            If being an early customer is a risk, it&rsquo;s one we try to price and structure
+            fairly: start free, cancel whenever, and keep your baseline either way. When we have
+            results worth quoting, they&rsquo;ll be real ones, with real names attached.
+          </p>
+        </Reveal>
+      </div>
+
       {/* values */}
       <Stagger
         style={{
