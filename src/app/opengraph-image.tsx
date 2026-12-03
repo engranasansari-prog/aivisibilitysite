@@ -56,12 +56,12 @@ export default function OpengraphImage() {
               <path
                 d="M4 5.5 L12 19 L20 5.5"
                 fill="none"
-                stroke="#0B0C0D"
+                stroke="var(--on-accent)"
                 strokeWidth="2.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
-              <circle cx="12" cy="7.5" r="2.8" fill="#0B0C0D" />
+              <circle cx="12" cy="7.5" r="2.8" fill="var(--on-accent)" />
             </svg>
           </div>
           <div style={{ color: "#F2F3EE", fontSize: 52, fontWeight: 800, display: "flex" }}>

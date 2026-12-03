@@ -32,7 +32,7 @@ const bentoTagStyle: CSSProperties = {
   fontFamily: "var(--font-mono)",
   fontSize: 11,
   letterSpacing: "0.14em",
-  color: "var(--accent)",
+  color: "var(--accent-ink)",
 };
 
 export default function Home() {
@@ -78,7 +78,7 @@ export default function Home() {
       </div>
 
       {/* The product itself — shown, not described */}
-      <div style={{ padding: "0 28px 150px" }}>
+      <div className="band band-raise" style={{ padding: "130px 28px 150px" }}>
         <div style={{ maxWidth: 1060, margin: "0 auto" }}>
           <Eyebrow>The dashboard</Eyebrow>
           <Reveal as="h2" style={{ ...h2Style, maxWidth: "19ch", marginBottom: 18 }}>
@@ -209,18 +209,18 @@ export default function Home() {
                             alignItems: "center",
                             padding: "9px 14px",
                             background: "var(--accent)",
-                            color: "#0B0C0D",
+                            color: "var(--on-accent)",
                             borderRadius: 10,
                             fontWeight: 700,
                             fontSize: 14,
-                            boxShadow: "0 4px 20px -6px var(--accent)",
+                            boxShadow: "var(--shadow-sm)",
                           }
                         : {
                             display: "flex",
                             justifyContent: "space-between",
                             alignItems: "center",
                             padding: "9px 14px",
-                            background: "rgba(255,255,255,0.04)",
+                            background: "var(--surface-2)",
                             borderRadius: 10,
                             color: "var(--body-muted)",
                             fontSize: 14,
@@ -275,7 +275,6 @@ export default function Home() {
                     height: 10,
                     borderRadius: "50%",
                     background: "var(--accent)",
-                    boxShadow: "0 0 14px var(--accent)",
                     animation: "cig-pulse 1.8s ease-in-out infinite",
                     flex: "none",
                   }}
@@ -312,7 +311,7 @@ export default function Home() {
       </div>
 
       {/* 003 — How it works */}
-      <div style={{ padding: "0 28px 150px" }}>
+      <div className="band band-sunk" style={{ padding: "130px 28px 150px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <Eyebrow>003 — How it works</Eyebrow>
           <Reveal as="h2" style={{ ...h2Style, margin: "22px 0 60px", maxWidth: "18ch" }}>
@@ -328,10 +327,10 @@ export default function Home() {
             {HOW_IT_WORKS_STEPS.map((step) => (
               <div
                 key={step.num}
-                style={{ borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 22 }}
+                style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 22 }}
               >
                 <div
-                  style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent)" }}
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent-ink)" }}
                 >
                   {step.num}
                 </div>
@@ -356,7 +355,7 @@ export default function Home() {
       </div>
 
       {/* hybrid model */}
-      <div style={{ padding: "0 28px 150px" }}>
+      <div style={{ padding: "130px 28px 150px" }}>
         <Stagger
           style={{
             maxWidth: 1200,
@@ -405,11 +404,11 @@ export default function Home() {
               position: "relative",
               overflow: "hidden",
               background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), rgba(255,255,255,0.02))",
-              border: "1px solid color-mix(in srgb, var(--accent) 35%, transparent)",
+                "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 30%, transparent), var(--surface-1))",
+              border: "1px solid color-mix(in srgb, var(--accent-ink) 28%, transparent)",
               borderRadius: 26,
               padding: 42,
-              boxShadow: "0 0 70px -30px color-mix(in srgb, var(--accent) 50%, transparent)",
+              boxShadow: "var(--shadow-xl)",
             }}
           >
             <div
@@ -418,7 +417,7 @@ export default function Home() {
                 fontSize: 11.5,
                 letterSpacing: "0.16em",
                 textTransform: "uppercase",
-                color: "var(--accent)",
+                color: "var(--accent-ink)",
               }}
             >
               Done-for-you
@@ -449,7 +448,7 @@ export default function Home() {
             <Link
               href="/pricing"
               className="btn btn-primary"
-              style={{ padding: "12px 22px", boxShadow: "0 8px 30px -10px var(--accent)" }}
+              style={{ padding: "12px 22px", boxShadow: "var(--shadow-md)" }}
             >
               Explore managed →
             </Link>
@@ -468,8 +467,8 @@ export default function Home() {
             position: "relative",
             maxWidth: 1200,
             margin: "0 auto",
-            background: "rgba(255,255,255,0.02)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--primary)",
+            border: "1px solid var(--primary)",
             borderRadius: 32,
             textAlign: "center",
             overflow: "hidden",
@@ -485,8 +484,8 @@ export default function Home() {
               width: 800,
               height: 420,
               background:
-                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 20%, transparent), transparent 65%)",
-              filter: "blur(8px)",
+                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 26%, transparent), transparent 66%)",
+              filter: "blur(26px)",
             }}
           />
           <div style={{ position: "relative" }}>
@@ -499,16 +498,16 @@ export default function Home() {
                 lineHeight: 0.99,
                 letterSpacing: "-0.035em",
                 margin: 0,
-                color: "var(--fg)",
+                color: "var(--on-primary)",
               }}
             >
-              See how AI <span className="gradient-text-2">sees you</span>.
+              See how AI <span className="mark-on-ink">sees you</span>.
             </Reveal>
             <p
               style={{
                 fontSize: 18.5,
                 lineHeight: 1.55,
-                color: "var(--muted)",
+                color: "rgba(252,251,248,0.74)",
                 maxWidth: "44ch",
                 margin: "20px auto 34px",
               }}

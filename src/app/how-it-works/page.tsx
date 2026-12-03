@@ -69,10 +69,10 @@ export default function HowItWorksPage() {
                 fontWeight: 700,
                 letterSpacing: "0.08em",
                 background: "var(--accent)",
-                color: "#0B0C0D",
+                color: "var(--on-accent)",
                 padding: "6px 12px",
                 borderRadius: 8,
-                boxShadow: "0 4px 18px -6px var(--accent)",
+                boxShadow: "var(--shadow-sm)",
               }}
             >
               {d.abbr}
@@ -100,8 +100,8 @@ export default function HowItWorksPage() {
         <Reveal
           className="panel-pad"
           style={{
-            background: "rgba(255,255,255,0.02)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--surface-1)",
+            border: "1px solid var(--border-soft)",
             borderRadius: 28,
           }}
         >
@@ -129,7 +129,7 @@ export default function HowItWorksPage() {
               <div
                 key={p.num}
                 style={{
-                  borderTop: "1px solid color-mix(in srgb, var(--accent) 55%, transparent)",
+                  borderTop: "2px solid var(--data-1)",
                   paddingTop: 18,
                 }}
               >
@@ -137,7 +137,7 @@ export default function HowItWorksPage() {
                   style={{
                     fontFamily: "var(--font-mono)",
                     fontSize: 12,
-                    color: "var(--accent)",
+                    color: "var(--accent-ink)",
                     letterSpacing: "0.1em",
                   }}
                 >

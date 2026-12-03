@@ -8,7 +8,7 @@ export default function Footer() {
   return (
     <footer
       style={{
-        borderTop: "1px solid rgba(255,255,255,0.07)",
+        borderTop: "1px solid var(--border)",
         padding: "72px 28px 0",
         background: "var(--bg-alt)",
         overflow: "hidden",
@@ -87,7 +87,7 @@ export default function Footer() {
             gap: 16,
             marginTop: 56,
             paddingTop: 24,
-            borderTop: "1px solid rgba(255,255,255,0.07)",
+            borderTop: "1px solid var(--border)",
             color: "var(--muted-3)",
             fontSize: 13,
           }}

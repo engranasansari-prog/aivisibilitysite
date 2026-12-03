@@ -163,9 +163,11 @@ export default function ScanCard() {
             gap: 9,
             fontFamily: "var(--font-mono)",
             fontSize: 11.5,
-            letterSpacing: "0.16em",
+            letterSpacing: "0.14em",
             textTransform: "uppercase",
             color: "var(--muted)",
+            whiteSpace: "nowrap",
+            minWidth: 0,
           }}
         >
           <span
@@ -174,14 +176,21 @@ export default function ScanCard() {
               height: 7,
               borderRadius: "50%",
               background: "var(--accent)",
-              boxShadow: "0 0 10px var(--accent)",
               animation: "cig-pulse 1.6s ease-in-out infinite",
               flex: "none",
             }}
           />
-          Free AI visibility scan
+          Free visibility scan
         </div>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--muted-3)" }}>
+        <span
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: 11,
+            color: "var(--muted-3)",
+            whiteSpace: "nowrap",
+            flex: "none",
+          }}
+        >
           ~30 sec
         </span>
       </div>
@@ -197,8 +206,8 @@ export default function ScanCard() {
               style={{
                 flex: 1,
                 minWidth: 220,
-                background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.12)",
+                background: "var(--surface-2)",
+                border: "1px solid var(--border-soft)",
                 color: "var(--fg)",
                 borderRadius: 14,
                 padding: "16px 18px",
@@ -217,18 +226,18 @@ export default function ScanCard() {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 18,
+              gap: "6px 18px",
               marginTop: 16,
               flexWrap: "wrap",
               color: "var(--muted-3)",
               fontSize: 13,
             }}
           >
-            <span>No credit card</span>
-            <span style={{ opacity: 0.4 }}>·</span>
-            <span>All 5 major assistants</span>
-            <span style={{ opacity: 0.4 }}>·</span>
-            <span>Instant baseline</span>
+            {["No credit card", "All 5 major assistants", "Instant baseline"].map((t) => (
+              <span key={t} className="trust-item">
+                {t}
+              </span>
+            ))}
           </div>
           {error && (
             <p role="alert" style={{ color: "#ff9a8a", fontSize: 13.5, margin: "12px 0 0" }}>
@@ -255,8 +264,8 @@ export default function ScanCard() {
                   alignItems: "center",
                   justifyContent: "space-between",
                   padding: "12px 14px",
-                  background: "rgba(255,255,255,0.03)",
-                  border: "1px solid rgba(255,255,255,0.07)",
+                  background: "var(--surface-1)",
+                  border: "1px solid var(--border)",
                   borderRadius: 12,
                   opacity: st === "pending" ? 0.45 : 1,
                 }}
@@ -268,8 +277,8 @@ export default function ScanCard() {
                       height: 9,
                       borderRadius: "50%",
                       flex: "none",
-                      background: st === "pending" ? "rgba(255,255,255,0.15)" : "var(--accent)",
-                      ...(st !== "pending" ? { boxShadow: "0 0 10px var(--accent)" } : null),
+                      background: st === "pending" ? "var(--border-soft)" : "var(--accent)",
+                      ...(st !== "pending" ? {} : null),
                       ...(st === "active"
                         ? { animation: "cig-pulse 1s ease-in-out infinite" }
                         : null),
@@ -297,7 +306,7 @@ export default function ScanCard() {
               alignItems: "center",
               flexWrap: "wrap",
               paddingBottom: 20,
-              borderBottom: "1px solid rgba(255,255,255,0.08)",
+              borderBottom: "1px solid var(--border)",
               marginBottom: 18,
             }}
           >
@@ -372,7 +381,7 @@ export default function ScanCard() {
                     justifyContent: "space-between",
                     gap: 12,
                     padding: "11px 14px",
-                    background: "rgba(255,255,255,0.03)",
+                    background: "var(--surface-1)",
                     borderRadius: 11,
                     opacity: p.status === "unavailable" ? 0.55 : 1,
                   }}
@@ -393,7 +402,7 @@ export default function ScanCard() {
                           fontSize: 12.5,
                           marginTop: 4,
                           paddingLeft: 9,
-                          borderLeft: "2px solid color-mix(in srgb, var(--accent) 45%, transparent)",
+                          borderLeft: "2px solid color-mix(in srgb, var(--accent-ink) 34%, transparent)",
                           lineHeight: 1.45,
                         }}
                       >
@@ -416,18 +425,18 @@ export default function ScanCard() {
                       badge.tone === "accent"
                         ? {
                             background: "var(--accent)",
-                            color: "#0B0C0D",
+                            color: "var(--on-accent)",
                             fontSize: 12.5,
                             fontWeight: 700,
                             padding: "5px 11px",
                             borderRadius: 999,
                             whiteSpace: "nowrap",
-                            boxShadow: "0 2px 14px -4px var(--accent)",
+                            boxShadow: "var(--shadow-sm)",
                           }
                         : {
-                            background: "rgba(255,255,255,0.06)",
+                            background: "var(--surface-2)",
                             color: "var(--muted-2)",
-                            border: "1px solid rgba(255,255,255,0.1)",
+                            border: "1px solid var(--border-soft)",
                             fontSize: 12.5,
                             fontWeight: 700,
                             padding: "5px 11px",
@@ -515,9 +524,9 @@ export default function ScanCard() {
               onClick={resetScan}
               className="btn"
               style={{
-                background: "rgba(255,255,255,0.04)",
+                background: "var(--surface-2)",
                 color: "var(--fg)",
-                border: "1px solid rgba(255,255,255,0.14)",
+                border: "1px solid var(--border-soft)",
                 borderRadius: 12,
                 padding: "14px 20px",
                 fontWeight: 600,

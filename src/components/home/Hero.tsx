@@ -54,7 +54,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <div style={{ position: "relative", padding: "190px 28px 90px", overflow: "hidden" }}>
+    <div className="hero-pad" style={{ position: "relative", overflow: "hidden" }}>
       {/* grid lines with radial mask */}
       <div
         aria-hidden="true"
@@ -62,7 +62,7 @@ export default function Hero() {
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)",
+            "linear-gradient(rgba(21,23,28,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(21,23,28,0.045) 1px, transparent 1px)",
           backgroundSize: "72px 72px",
           maskImage: "radial-gradient(ellipse 75% 55% at 50% 0%, #000 35%, transparent 78%)",
           WebkitMaskImage:
@@ -77,11 +77,11 @@ export default function Hero() {
           top: -220,
           left: "50%",
           transform: "translateX(-50%)",
-          width: 900,
-          height: 560,
+          width: 1180,
+          height: 620,
           background:
-            "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 11%, transparent), transparent 68%)",
-          filter: "blur(10px)",
+            "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-soft) 46%, transparent), transparent 68%)",
+          filter: "blur(44px)",
           animation: "cig-glow 5s ease-in-out infinite, cig-drift-a 26s ease-in-out infinite",
         }}
       />
@@ -91,11 +91,11 @@ export default function Hero() {
           position: "absolute",
           top: -80,
           right: "-8%",
-          width: 520,
-          height: 420,
+          width: 620,
+          height: 480,
           background:
-            "radial-gradient(ellipse at center, rgba(85,214,245,0.07), transparent 65%)",
-          filter: "blur(14px)",
+            "radial-gradient(ellipse at center, rgba(94,234,212,0.22), transparent 66%)",
+          filter: "blur(52px)",
           animation: "cig-drift-b 34s ease-in-out infinite",
         }}
       />
@@ -105,11 +105,11 @@ export default function Hero() {
           position: "absolute",
           top: 140,
           left: "-10%",
-          width: 480,
-          height: 380,
+          width: 560,
+          height: 440,
           background:
-            "radial-gradient(ellipse at center, rgba(111,227,184,0.055), transparent 65%)",
-          filter: "blur(14px)",
+            "radial-gradient(ellipse at center, rgba(167,139,250,0.18), transparent 66%)",
+          filter: "blur(52px)",
           animation: "cig-drift-b 40s ease-in-out infinite reverse",
         }}
       />
@@ -169,14 +169,14 @@ export default function Hero() {
           scrollMarginTop: 110,
           maxWidth: 860,
           margin: "48px auto 0",
-          background: "rgba(13,14,17,0.75)",
+          background: "var(--surface-1)",
           backdropFilter: "blur(14px)",
           WebkitBackdropFilter: "blur(14px)",
-          border: "1px solid rgba(255,255,255,0.1)",
+          border: "1px solid var(--border-soft)",
           borderRadius: 24,
           padding: 28,
           boxShadow:
-            "0 0 90px -46px color-mix(in srgb, var(--accent) 34%, transparent), 0 40px 90px -50px rgba(0,0,0,0.75)",
+            "var(--shadow-xl)",
         }}
       >
         <ScanCard />
@@ -201,12 +201,12 @@ export default function Hero() {
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              border: "1px solid rgba(255,255,255,0.09)",
+              border: "1px solid var(--border)",
               borderRadius: 999,
               padding: "9px 16px",
               fontWeight: 600,
               fontSize: 13.5,
-              background: "rgba(255,255,255,0.03)",
+              background: "var(--surface-1)",
               color: "var(--body-muted)",
             }}
           >

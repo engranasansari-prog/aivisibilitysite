@@ -3,6 +3,7 @@ import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
+import AnswerMosaic from "@/components/company/AnswerMosaic";
 import Stagger from "@/components/motion/Stagger";
 import { VALUES } from "@/lib/content";
 
@@ -51,72 +52,20 @@ export default function CompanyPage() {
         </Reveal>
       </div>
 
-      {/* photo placeholder */}
-      <div style={{ padding: "20px 28px 50px", maxWidth: 1200, margin: "0 auto" }}>
-        <Reveal
-          style={{
-            position: "relative",
-            height: "clamp(260px,38vw,440px)",
-            borderRadius: 28,
-            overflow: "hidden",
-            border: "1px solid rgba(255,255,255,0.1)",
-            background: "rgba(255,255,255,0.02)",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              inset: 14,
-              border: "1.5px dashed rgba(255,255,255,0.12)",
-              borderRadius: 18,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 12,
-            }}
-          >
-            <svg
-              width="34"
-              height="34"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#63655D"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="3" width="18" height="18" rx="3" />
-              <circle cx="9" cy="9" r="2" />
-              <path d="m21 15-3.5-3.5L7 22" />
-            </svg>
-            <span
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 12,
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                color: "var(--muted-3)",
-                textAlign: "center",
-                padding: "0 16px",
-              }}
-            >
-              Drop a team or office photo
-            </span>
-          </div>
-        </Reveal>
+      {/* What we actually do, shown — not an empty photo dropzone */}
+      <div style={{ padding: "20px 28px 50px", maxWidth: 1060, margin: "0 auto" }}>
+        <AnswerMosaic />
       </div>
 
       {/* An honest statement of where we are, in place of borrowed credibility */}
       <div style={{ padding: "0 28px 60px", maxWidth: 960, margin: "0 auto" }}>
         <Reveal
           style={{
-            border: "1px solid color-mix(in srgb, var(--accent) 24%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--accent-ink) 22%, transparent)",
             borderRadius: 22,
             padding: 38,
             background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), rgba(255,255,255,0.015))",
+              "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 22%, transparent), var(--surface-1))",
           }}
         >
           <div
@@ -125,7 +74,7 @@ export default function CompanyPage() {
               fontSize: 11,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
-              color: "var(--accent)",
+              color: "var(--accent-ink)",
               marginBottom: 14,
             }}
           >
@@ -174,7 +123,7 @@ export default function CompanyPage() {
       >
         {VALUES.map((v) => (
           <div key={v.num} className="card card-hover">
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent)" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent-ink)" }}>
               [ {v.num} ]
             </div>
             <h2
@@ -201,8 +150,8 @@ export default function CompanyPage() {
           className="panel-pad"
           style={{
             position: "relative",
-            background: "rgba(255,255,255,0.02)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--surface-1)",
+            border: "1px solid var(--border-soft)",
             borderRadius: 28,
             overflow: "hidden",
           }}
@@ -216,7 +165,7 @@ export default function CompanyPage() {
               width: 600,
               height: 400,
               background:
-                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%)",
+                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-soft) 34%, transparent), transparent 65%)",
             }}
           />
           <div style={{ position: "relative" }}>
@@ -226,7 +175,7 @@ export default function CompanyPage() {
                 fontSize: 11.5,
                 letterSpacing: "0.16em",
                 textTransform: "uppercase",
-                color: "var(--accent)",
+                color: "var(--accent-ink)",
                 marginBottom: 14,
               }}
             >
@@ -277,8 +226,8 @@ export default function CompanyPage() {
                   key={col.when}
                   style={{
                     borderTop: col.active
-                      ? "1px solid color-mix(in srgb, var(--accent) 60%, transparent)"
-                      : "1px solid rgba(255,255,255,0.15)",
+                      ? "1px solid color-mix(in srgb, var(--accent-ink) 42%, transparent)"
+                      : "1px solid var(--border-soft)",
                     paddingTop: 18,
                   }}
                 >
@@ -286,7 +235,7 @@ export default function CompanyPage() {
                     style={{
                       fontFamily: "var(--font-mono)",
                       fontSize: 12,
-                      color: col.active ? "var(--accent)" : "var(--muted-2)",
+                      color: col.active ? "var(--accent-ink)" : "var(--muted-2)",
                     }}
                   >
                     {col.when}

@@ -73,9 +73,9 @@ export default function ReportGate({ domain, score, children }: Props) {
         marginTop: 20,
         padding: "26px 24px",
         borderRadius: 18,
-        border: "1px solid color-mix(in srgb, var(--accent) 28%, transparent)",
+        border: "1px solid color-mix(in srgb, var(--accent-ink) 24%, transparent)",
         background:
-          "linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), rgba(255,255,255,0.015))",
+          "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 26%, transparent), var(--surface-1))",
       }}
     >
       <div
@@ -104,8 +104,8 @@ export default function ReportGate({ domain, score, children }: Props) {
           style={{
             flex: 1,
             minWidth: 210,
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.12)",
+            background: "var(--surface-2)",
+            border: "1px solid var(--border-soft)",
             color: "var(--fg)",
             borderRadius: 13,
             padding: "14px 16px",

@@ -1,33 +1,83 @@
 :root {
-  /* A deep blue-leaning ink rather than flat black — it gives the lime
-     somewhere to sit without the whole page feeling like a terminal. */
-  --bg: #0a0b11;
-  --bg-alt: #0c0d14;
-  --bg-raise: #10121a;
-  --fg: #f4f5f0;
-  --muted: #a2a4a0;
-  --muted-2: #8d8f8c;
-  --muted-3: #6b6d6c;
-  --body-muted: #bcbeb8;
-  --quote: #e8e9e4;
-  --border: rgba(255, 255, 255, 0.07);
-  --border-soft: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.13);
-  --card-bg: rgba(255, 255, 255, 0.022);
-  --card-bg-2: rgba(255, 255, 255, 0.035);
+  /* ── Ground ──────────────────────────────────────────────────────────
+     A warm off-white rather than pure white. Pure #fff on a large page
+     reads clinical and shows every seam; a few degrees of warmth reads
+     as paper, which is what "premium but approachable" is made of. */
+  --bg: #f7f5f0;
+  --bg-alt: #efece4;
+  /* The raised band is *near* white, not card white. If it were #fff the
+     white cards sitting on it would vanish into it; this way the band reads
+     as brighter than the paper and the cards still lift off the band. */
+  --bg-raise: #fdfcfa;
 
-  /* Spacing scale — the "expensive" feeling is mostly air. */
+  /* Cards sit *above* the ground as pure white — the inverse of the dark
+     build, where they sat below it as a lighter film. */
+  --surface-1: #ffffff;
+  --surface-2: #f6f4ee;
+  --card-bg: #ffffff;
+  --card-bg-2: #f6f4ee;
+
+  /* ── Ink ─────────────────────────────────────────────────────────────
+     Near-black with a blue lean, never pure #000, which vibrates on warm
+     grounds. Each step below stays above 4.5:1 on --bg. */
+  --fg: #15171c;
+  --body-muted: #3d424b;
+  --quote: #24272e;
+  --muted: #5b6069;
+  --muted-2: #62676f;
+  --muted-3: #5f646c;
+
+  --border: rgba(21, 23, 28, 0.1);
+  --border-soft: rgba(21, 23, 28, 0.14);
+  --border-strong: rgba(21, 23, 28, 0.22);
+
+  /* ── Brand ───────────────────────────────────────────────────────────
+     The lime survives the move to light, but its job changes. On dark it
+     was the loudest thing on the page; on light it is unreadable as text
+     and cheap as a button fill. So it becomes what it always should have
+     been for this product: a highlighter. Brand names get marked, exactly
+     as they do when an assistant names you.
+
+     Actions take the ink instead — black buttons on warm paper is the most
+     reliably premium pairing there is, and it clears contrast easily. */
+  --accent: #c8ff4d;
+  --accent-soft: #e9ffb0;
+  --accent-ink: #3f6212;
+  --accent-2: #0f766e;
+  --accent-3: #1d4ed8;
+
+  --primary: #15171c;
+  --on-primary: #fcfbf8;
+  --on-accent: #15171c;
+
+  /* ── Data ────────────────────────────────────────────────────────────
+     Charts are graphite, not green. A lime bar on white is invisible
+     (~1.3:1), and a lime-to-teal ramp just reads muddy. So every series
+     is a step of ink, and the lime is spent on one thing only: the row
+     that is *you*. The chart then tells the product's story by itself —
+     here is everyone, here is where you sit. */
+  --data-1: #15171c;
+  --data-2: #454b55;
+  --data-3: #767c86;
+  --data-4: #a8adb5;
+  --data-track: rgba(21, 23, 28, 0.07);
+  --data-you: #c8ff4d;
+
+  /* ── Rhythm ──────────────────────────────────────────────────────── */
   --space-section: 150px;
   --space-section-sm: 104px;
-  --accent: #c6ff4a;
-  --accent-2: #6fe3b8;
-  --accent-3: #55d6f5;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --shadow-sm: 0 1px 2px rgba(21, 23, 28, 0.05), 0 1px 3px rgba(21, 23, 28, 0.04);
+  --shadow-md: 0 4px 12px -2px rgba(21, 23, 28, 0.07), 0 2px 6px -2px rgba(21, 23, 28, 0.05);
+  --shadow-lg: 0 18px 40px -12px rgba(21, 23, 28, 0.13), 0 6px 16px -8px rgba(21, 23, 28, 0.08);
+  --shadow-xl: 0 32px 70px -20px rgba(21, 23, 28, 0.18), 0 10px 24px -12px rgba(21, 23, 28, 0.1);
 
   --font-display: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
   --font-body: var(--font-hanken), "Hanken Grotesk", sans-serif;
   --font-mono: var(--font-space-mono), "Space Mono", monospace;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 * {
@@ -45,10 +95,12 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(1200px 700px at 50% -5%, rgba(198, 255, 74, 0.045), transparent 70%),
-    linear-gradient(180deg, #0b0c13 0%, var(--bg) 42%, #090a0f 100%);
-  background-attachment: fixed;
+  /* Flat, not gradient. A page-long gradient pinned to the viewport
+     (`background-attachment: fixed`) tints the top of the *screen* at every
+     scroll position, which is why the whole site read faintly green. The
+     ground is now one honest colour; tone comes from section bands and from
+     the hero's own light, which belongs to the hero. */
+  background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -63,7 +115,7 @@ a {
 }
 
 a:hover {
-  color: var(--accent);
+  color: var(--accent-2);
 }
 
 button {
@@ -86,7 +138,7 @@ img {
 
 ::selection {
   background: var(--accent);
-  color: #0b0c0d;
+  color: var(--on-accent);
 }
 
 .grain {
@@ -94,7 +146,7 @@ img {
   inset: 0;
   z-index: 90;
   pointer-events: none;
-  opacity: 0.035;
+  opacity: 0.018;
   background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22160%22 height=%22160%22 filter=%22url(%23n)%22 opacity=%220.6%22/%3E%3C/svg%3E');
 }
 
@@ -161,6 +213,15 @@ img {
   }
 }
 
+@keyframes mark-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @keyframes cig-shimmer {
   0%,
   100% {
@@ -215,42 +276,42 @@ img {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
+  background: var(--accent-ink);
   flex: none;
 }
 
-.gradient-text {
-  background: linear-gradient(
-    95deg,
-    var(--accent) 10%,
-    var(--accent-2) 40%,
-    var(--accent-3) 60%,
-    var(--accent) 90%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: cig-shimmer 7s ease-in-out infinite;
+/* The signature mark: a highlighter stroke behind the word, drawn on.
+   This is the product's own idea — getting your name marked in an answer —
+   and it reads far better on paper than gradient text ever could. */
+.gradient-text,
+.gradient-text-2 {
+  position: relative;
+  color: var(--fg);
 }
 
-.gradient-text-2 {
-  background: linear-gradient(95deg, var(--accent) 15%, var(--accent-3) 55%, var(--accent) 95%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: cig-shimmer 7s ease-in-out infinite;
+.gradient-text::before,
+.gradient-text-2::before {
+  content: "";
+  position: absolute;
+  left: -0.09em;
+  right: -0.09em;
+  bottom: 0.06em;
+  height: 0.38em;
+  background: var(--accent);
+  border-radius: 0.08em;
+  z-index: -1;
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: mark-sweep 0.8s var(--ease) 0.5s forwards;
 }
 
 .card {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
+  background: var(--surface-1);
   border: 1px solid var(--border);
   border-radius: 24px;
   padding: 38px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  box-shadow: var(--shadow-sm);
   transition:
     border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
@@ -268,7 +329,7 @@ img {
   transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   background: radial-gradient(
     340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    color-mix(in srgb, var(--accent) 7%, transparent),
+    color-mix(in srgb, var(--accent-soft) 26%, transparent),
     transparent 65%
   );
 }
@@ -278,11 +339,9 @@ img {
 }
 
 .card-hover:hover {
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
-  transform: translateY(-3px);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.06) inset,
-    0 18px 50px -24px color-mix(in srgb, var(--accent) 30%, transparent);
+  border-color: var(--border-soft);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
 }
 
 .btn {
@@ -305,13 +364,14 @@ img {
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: #0b0c0d;
-  box-shadow: 0 8px 32px -10px var(--accent);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-md);
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
 }
 
 .btn-secondary {
@@ -322,8 +382,9 @@ img {
 }
 
 .btn-secondary:hover {
-  border-color: var(--border-soft);
-  color: var(--accent);
+  border-color: var(--border-strong);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-sm);
 }
 
 .section {
@@ -360,13 +421,13 @@ img {
   justify-content: space-between;
   gap: 18px;
   width: 100%;
-  background: rgba(10, 11, 13, 0.62);
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--border);
   border-radius: 999px;
   padding: 9px 10px 9px 20px;
-  box-shadow: 0 14px 44px -14px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--shadow-md);
 }
 
 .nav-center {
@@ -399,7 +460,7 @@ img {
 }
 
 .nav-link.active {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--border);
   color: var(--fg);
 }
 
@@ -422,20 +483,22 @@ img {
 .nav-cta {
   display: inline-block;
   background: var(--accent);
-  color: #0b0c0d;
+  color: var(--on-accent);
   border: none;
   border-radius: 999px;
   padding: 10px 18px;
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
-  box-shadow: 0 6px 24px -8px var(--accent);
+  box-shadow: var(--shadow-sm);
   will-change: transform;
   white-space: nowrap;
 }
 
 .nav-cta:hover {
-  color: #0b0c0d;
+  /* stays ink on lime — --on-primary here would be white on lime */
+  color: var(--on-accent);
+  box-shadow: var(--shadow-md);
 }
 
 .nav-burger {
@@ -445,8 +508,8 @@ img {
   width: 38px;
   height: 38px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
   color: var(--fg);
   cursor: pointer;
   flex: none;
@@ -460,13 +523,13 @@ img {
   right: 0;
   flex-direction: column;
   gap: 2px;
-  background: rgba(10, 11, 13, 0.97);
+  background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--border);
   border-radius: 22px;
   padding: 10px;
-  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
+  box-shadow: var(--shadow-xl);
 }
 
 .nav-menu-link {
@@ -483,13 +546,13 @@ img {
 }
 
 .nav-menu-link.active {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--border);
   color: var(--fg);
 }
 
 .nav-menu-divider {
   height: 1px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--border);
   margin: 8px 6px;
 }
 
@@ -511,11 +574,42 @@ img {
   }
 }
 
+/* Below ~520px the pill cannot hold the wordmark and the trial button at
+   once without wrapping the brand onto two lines, which looks broken. The
+   button moves into the menu, where it is the last and loudest item. */
+@media (max-width: 520px) {
+  .nav-cta {
+    display: none;
+  }
+
+  .nav-pill {
+    padding: 8px 8px 8px 16px;
+  }
+}
+
+.nav-menu-cta {
+  display: none;
+  text-align: center;
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: 12px;
+  padding: 13px 16px;
+  font-weight: 700;
+  font-size: 15px;
+  margin-top: 4px;
+}
+
+@media (max-width: 520px) {
+  .nav-menu-cta {
+    display: block;
+  }
+}
+
 /* ---------- buttons (hover-safe variants) ---------- */
 
 .btn-outline {
-  background: var(--card-bg-2);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--surface-1);
+  border: 1.5px solid var(--border-soft);
   color: var(--fg);
 }
 
@@ -524,12 +618,12 @@ img {
 }
 
 .hov-accent:hover {
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
-  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent-ink) 34%, transparent);
+  color: var(--accent-ink);
 }
 
 .hov-border30:hover {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--border-strong);
 }
 
 .hov-lift-1:hover {
@@ -541,29 +635,32 @@ img {
 }
 
 .tier-cta-plain {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surface-1);
+  border: 1.5px solid var(--border-strong);
   color: var(--fg);
 }
 
 .tier-cta-plain:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--surface-1);
+  border-color: var(--primary);
   color: var(--fg);
+  box-shadow: var(--shadow-md);
 }
 
 /* ---------- card hover variants ---------- */
 
 .card-hover-soft:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--border-strong);
   transform: translateY(-4px);
-  box-shadow: 0 14px 40px -18px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-lg);
 }
 
 .card-hover-line:hover {
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: var(--border-strong);
 }
 
 .card-hover-accent35:hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-color: color-mix(in srgb, var(--accent-ink) 28%, transparent);
 }
 
 /* ---------- ticker ---------- */
@@ -697,7 +794,7 @@ img {
 }
 
 .prose li::marker {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .prose strong {
@@ -705,24 +802,41 @@ img {
 }
 
 .prose a {
-  color: var(--accent);
+  color: var(--accent-2);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--accent-2) 40%, transparent);
   text-underline-offset: 3px;
 }
 
 .prose a:hover {
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--accent-2);
 }
 
+/* The answer-first block. It has to be the most liftable thing on the page
+   for an assistant and the first thing a reader's eye lands on, but a solid
+   fill of the accent at this size shouts. A wash with the highlighter kept
+   as a marker down the edge does both jobs without raising its voice. */
 .prose .answer-box {
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
-  border-radius: 16px;
-  padding: 22px 24px;
+  position: relative;
+  background: color-mix(in srgb, var(--accent-soft) 46%, var(--surface-1));
+  border: 1px solid color-mix(in srgb, var(--accent-ink) 16%, transparent);
+  border-left: none;
+  border-radius: 0 16px 16px 0;
+  padding: 22px 26px;
   margin: 0 0 26px;
   color: var(--quote);
   font-size: 17.5px;
+}
+
+.prose .answer-box::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent);
+  border-radius: 4px 0 0 4px;
 }
 
 .prose table {
@@ -804,7 +918,7 @@ img {
   text-align: center;
   text-transform: uppercase;
   color: transparent;
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.1);
+  -webkit-text-stroke: 1px rgba(21, 23, 28, 0.13);
   margin-top: 40px;
   transform: translateY(18%);
   user-select: none;
@@ -814,7 +928,7 @@ img {
 /* The "AI" rides as a filled accent against the outlined wordmark. */
 .footer-giant-ai {
   -webkit-text-stroke: 0;
-  color: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
   margin-left: 0.08em;
 }
 
@@ -858,20 +972,17 @@ img {
 }
 
 .link-quiet:hover {
-  color: var(--accent);
+  color: var(--fg);
 }
 
 /* ---------- product preview ---------- */
 
 .product-window {
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border);
   border-radius: 20px;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--bg-raise), rgba(255, 255, 255, 0.015));
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.05) inset,
-    0 40px 90px -56px rgba(0, 0, 0, 0.9),
-    0 0 90px -60px color-mix(in srgb, var(--accent) 40%, transparent);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-xl);
 }
 
 .product-chrome {
@@ -880,14 +991,14 @@ img {
   gap: 7px;
   padding: 13px 18px;
   border-bottom: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--surface-1);
 }
 
 .product-chrome .dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.13);
+  background: var(--border-strong);
   flex: none;
 }
 
@@ -912,12 +1023,22 @@ img {
 }
 
 .product-live i {
+  position: relative;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 9px var(--accent);
-  animation: cig-pulse 2s ease-in-out infinite;
+  background: var(--accent-ink);
+  flex: none;
+}
+
+.product-live i::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-ink);
+  opacity: 0.55;
+  animation: sv-ping 2.4s var(--ease) infinite;
 }
 
 .product-body {
@@ -1016,7 +1137,7 @@ img {
 .product-track {
   height: 7px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--data-track);
   overflow: hidden;
 }
 
@@ -1024,7 +1145,7 @@ img {
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--data-2);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1082,7 +1203,7 @@ img {
 
 .shift-panel-now {
   border-color: color-mix(in srgb, var(--accent) 26%, transparent);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), rgba(255, 255, 255, 0.015));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 22%, transparent), var(--surface-1));
 }
 
 .shift-tag {
@@ -1094,7 +1215,7 @@ img {
 }
 
 .shift-tag-now {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .shift-links {
@@ -1113,21 +1234,21 @@ img {
 .shift-link-title {
   height: 7px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.13);
+  background: rgba(21,23,28,0.16);
   display: block;
 }
 
 .shift-link-url {
   height: 5px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(21,23,28,0.08);
   display: block;
 }
 
 .shift-answer {
   border-radius: 14px;
   border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--surface-1);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -1142,7 +1263,7 @@ img {
 }
 
 .shift-mark {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--accent);
   color: var(--fg);
   border-radius: 5px;
   padding: 1px 5px;
@@ -1185,8 +1306,8 @@ img {
 /* ---------- article extras ---------- */
 
 .callout {
-  border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  background: rgba(255, 255, 255, 0.022);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
   border-radius: 0 14px 14px 0;
   padding: 18px 22px;
   margin: 0 0 24px;
@@ -1197,7 +1318,7 @@ img {
   font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink);
   margin-bottom: 7px;
 }
 
@@ -1248,7 +1369,7 @@ img {
 }
 
 .risk-item svg {
-  color: var(--accent);
+  color: var(--accent-ink);
   flex: none;
 }
 
@@ -1259,7 +1380,7 @@ img {
   margin-top: 20px;
   padding: 15px 18px;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 60%, transparent);
   background: color-mix(in srgb, var(--accent) 6%, transparent);
   color: var(--body-muted);
   font-size: 14.5px;
@@ -1274,7 +1395,7 @@ img {
   height: 20px;
   border-radius: 50%;
   background: var(--accent);
-  color: #0b0c0d;
+  color: var(--on-accent);
   flex: none;
   margin-top: 1px;
 }
@@ -1291,8 +1412,8 @@ img {
   top: -100px;
   left: 16px;
   z-index: 200;
-  background: var(--accent);
-  color: #0b0c0d;
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 700;
   font-size: 14px;
   padding: 12px 18px;
@@ -1302,7 +1423,7 @@ img {
 
 .skip-link:focus {
   top: 0;
-  color: #0b0c0d;
+  color: var(--on-primary);
 }
 
 /* Every interactive element gets a visible focus ring, including on dark
@@ -1312,7 +1433,7 @@ button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-2);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -1321,4 +1442,652 @@ textarea:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MOTION & TEXTURE LAYER
+
+   Everything below is interaction and atmosphere rather than layout. It is
+   the difference between a page that is correct and a page that feels made.
+   Three rules hold throughout: only `transform`, `opacity`, `filter` and
+   `box-shadow` are animated, nothing runs longer than it takes to read, and
+   every single effect here is switched off under `prefers-reduced-motion`
+   by the global guard near the top of this file.
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ---------- paper grain ----------------------------------------------
+   The one thing that separates "warm off-white" from "paper" is that paper
+   is not perfectly smooth. A single tile of fractal noise at 3.5% opacity
+   is invisible as texture and unmistakable as feel. It is drawn once, sits
+   above the washes and below every pixel of content, and never repaints. */
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- link underlines ------------------------------------------
+   A link that only changes colour on hover gives the pointer nothing to
+   aim at. A rule that draws itself from the left does, and it costs one
+   background-size transition. */
+
+.nav-link {
+  background-image: linear-gradient(var(--data-1), var(--data-1));
+}
+
+.footer-link,
+.footer-legal-link,
+.link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 calc(100% + 1px);
+  transition:
+    background-size 0.34s var(--ease),
+    color 0.2s var(--ease);
+}
+
+.footer-link:hover,
+.footer-legal-link:hover,
+.link-draw:hover {
+  background-size: 100% 1px;
+}
+
+/* ---------- buttons ---------------------------------------------------
+   A sheen that crosses the face once on hover. It reads as the surface
+   catching the light rather than as an animation, which is the point. */
+
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 62%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.65s var(--ease);
+}
+
+.btn:hover::after {
+  transform: translateX(130%);
+}
+
+.btn-secondary::after {
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(21, 23, 28, 0.06) 50%,
+    transparent 62%
+  );
+}
+
+.btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ---------- cards -----------------------------------------------------
+   On the dark build a card could only announce itself by changing its
+   border. On paper it can do what a real card does: pick itself up. */
+
+.card,
+.card-hover,
+.card-hover-soft,
+.card-hover-line {
+  transition:
+    transform 0.4s var(--ease),
+    box-shadow 0.4s var(--ease),
+    border-color 0.4s var(--ease),
+    background 0.4s var(--ease);
+  will-change: transform;
+}
+
+.card-hover:hover {
+  transform: translateY(-6px);
+}
+
+/* The eyebrow on a hovered card steps forward with it. */
+.card-hover .eyebrow,
+.card-hover [data-card-tag] {
+  transition: transform 0.4s var(--ease);
+}
+
+.card-hover:hover .eyebrow,
+.card-hover:hover [data-card-tag] {
+  transform: translateX(3px);
+}
+
+/* ---------- ambient ---------------------------------------------------
+   Two things on the page are alive at rest: the status dot, which should
+   look like it is watching, and the highlighter, which sweeps when its
+   heading arrives. Nothing else moves unless the visitor does. */
+
+.live-dot {
+  position: relative;
+}
+
+.live-dot::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0.5;
+  animation: sv-ping 2.4s var(--ease) infinite;
+}
+
+@keyframes sv-ping {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* ---------- the marker ------------------------------------------------
+   The brand gesture: a highlighter stroke swept under the word that
+   matters, the same way an assistant naming you would be marked in a
+   transcript. Used on the hero on load, and on any heading in view. */
+
+.mark-sweep {
+  position: relative;
+  color: var(--fg);
+}
+
+.mark-sweep::before {
+  content: "";
+  position: absolute;
+  left: -0.09em;
+  right: -0.09em;
+  bottom: 0.06em;
+  height: 0.38em;
+  background: var(--accent);
+  border-radius: 0.08em;
+  z-index: -1;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.8s var(--ease);
+}
+
+.mark-sweep.swept::before {
+  transform: scaleX(1);
+}
+
+/* ---------- section rule ---------------------------------------------
+   A hairline that draws itself across a section heading as it arrives,
+   so the page has a beat between blocks instead of just more air. */
+
+.rule-draw {
+  height: 1px;
+  background: var(--border-soft);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1.1s var(--ease);
+}
+
+.rule-draw.shown {
+  transform: scaleX(1);
+}
+
+/* ---------- reduced motion -------------------------------------------
+   The global guard above collapses durations, but a few effects here are
+   defined by their resting state rather than their duration, so they are
+   neutralised explicitly. */
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    opacity: 0.025;
+  }
+
+  .live-dot::before,
+  .product-live i::after {
+    display: none;
+  }
+
+  .btn::after {
+    display: none;
+  }
+
+  .mark-sweep::before,
+  .rule-draw {
+    transform: scaleX(1);
+  }
+
+  .card-hover:hover,
+  .card-hover-soft:hover,
+  .btn-primary:hover,
+  .btn:active {
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SECTION BANDS
+
+   With a flat ground, rhythm has to come from somewhere. Alternating a
+   section between the paper, a raised white and a sunk warm grey gives the
+   page a pulse as you scroll, and tells the eye where one idea ends and
+   the next begins without drawing a single divider line.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.band {
+  position: relative;
+}
+
+.band-raise {
+  background: var(--bg-raise);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.band-sunk {
+  background: var(--bg-alt);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- the inverted close -----------------------------------------
+   One block on the whole site is dark: the closing ask. Because everything
+   above it is paper, the inversion reads as emphasis rather than as a
+   theme — and it is the only place the lime can be loud without being
+   unreadable, since here it sits on ink instead of under it. */
+
+.mark-on-ink {
+  position: relative;
+  color: var(--accent);
+}
+
+.cta-band .btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.cta-band .btn-primary:hover {
+  background: #d4ff6e;
+}
+
+.cta-band .btn::after {
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 62%
+  );
+}
+
+.cta-band .link-quiet {
+  color: rgba(252, 251, 248, 0.72);
+}
+
+.cta-band .link-quiet:hover {
+  color: var(--accent);
+}
+
+/* The scan card's reassurance row. Separators are markers on the items
+   themselves, so a wrap can never leave a lone "·" starting a line. */
+.trust-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The separator belongs to the item *before* it, so a wrap can never put a
+   lone "·" at the start of a line. */
+.trust-item:not(:last-child)::after {
+  content: "·";
+  opacity: 0.4;
+  margin-left: 18px;
+}
+
+/* ---------- hero rhythm ----------------------------------------------
+   The desktop hero needs air above the headline; a phone does not — there
+   the same padding just pushes the scan field, the one thing we want
+   someone to touch, below the fold. */
+.hero-pad {
+  padding: 190px 28px 90px;
+}
+
+@media (max-width: 760px) {
+  .hero-pad {
+    padding: 142px 22px 64px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-pad {
+    padding: 124px 20px 56px;
+  }
+}
+
+/* ---------- nav on scroll --------------------------------------------- */
+
+.nav-pill {
+  transition:
+    padding 0.3s var(--ease),
+    background 0.3s var(--ease),
+    box-shadow 0.3s var(--ease),
+    border-color 0.3s var(--ease);
+}
+
+.nav-pill.scrolled {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: var(--border-soft);
+  box-shadow: var(--shadow-lg);
+  padding: 7px 8px 7px 18px;
+}
+
+@media (max-width: 520px) {
+  .nav-pill.scrolled {
+    padding: 6px 6px 6px 14px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ARTICLE LAYOUT
+
+   A 2,000-word guide set in a 900px column leaves half the screen empty on
+   a desktop. That space goes to a sticky rail: where you are in the piece,
+   and the one action the piece is meant to lead to. It collapses away under
+   1100px, where the column is the whole screen anyway.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.article-head {
+  padding: 170px 28px 40px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.article-layout {
+  padding: 10px 28px 90px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.article-layout > div:first-child {
+  max-width: 860px;
+}
+
+.article-layout.has-aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 64px;
+  align-items: start;
+}
+
+.article-aside {
+  position: sticky;
+  top: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 1100px) {
+  .article-layout.has-aside {
+    display: block;
+  }
+
+  .article-aside {
+    display: none;
+  }
+
+  .article-head {
+    padding: 150px 24px 36px;
+  }
+}
+
+/* ---------- table of contents ---------- */
+
+.toc {
+  border-left: 1px solid var(--border);
+  padding-left: 18px;
+}
+
+.toc-title {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-3);
+  margin-bottom: 14px;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toc-link {
+  position: relative;
+  display: block;
+  padding: 6px 0 6px 2px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted-2);
+  transition:
+    color 0.25s var(--ease),
+    transform 0.25s var(--ease);
+}
+
+.toc-link::before {
+  content: "";
+  position: absolute;
+  left: -19px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--data-1);
+  border-radius: 2px;
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform 0.3s var(--ease);
+}
+
+.toc-link:hover {
+  color: var(--fg);
+  transform: translateX(2px);
+}
+
+.toc-link.active {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.toc-link.active::before {
+  transform: scaleY(1);
+}
+
+/* ---------- the rail's call to action ---------- */
+
+.aside-cta {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.aside-cta-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16.5px;
+  letter-spacing: -0.01em;
+  margin: 0 0 6px;
+  color: var(--fg);
+}
+
+.aside-cta-body {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted-2);
+  margin: 0 0 14px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ANSWER MOSAIC  (company page hero visual)
+   ══════════════════════════════════════════════════════════════════════ */
+
+.mosaic {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface-1);
+  box-shadow: var(--shadow-lg);
+  padding: 34px 38px 38px;
+  overflow: hidden;
+}
+
+.mosaic::before {
+  content: "";
+  position: absolute;
+  top: -180px;
+  right: -120px;
+  width: 520px;
+  height: 420px;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent-soft) 54%, transparent),
+    transparent 68%
+  );
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.mosaic-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-bottom: 20px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mosaic-q {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(20px, 2.4vw, 27px);
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.mosaic-note {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-3);
+}
+
+.mosaic-rows {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.mosaic-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 18px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.mosaic-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.mosaic-assistant {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-3);
+}
+
+.mosaic-answer {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--body-muted);
+}
+
+/* The brand is marked in every answer — the whole product in one gesture. */
+.mosaic-brand {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+/* The mark is painted by DOM order, not by a negative z-index: nothing in
+   this subtree establishes a stacking context, so `z-index: -1` would drop
+   the stroke behind the card's own white background and vanish. An absolute
+   mark followed by positioned text gives the same result everywhere. */
+.mosaic-mark {
+  position: absolute;
+  left: -0.14em;
+  right: -0.14em;
+  /* offsets are measured from the inline-block's line box, not the glyphs,
+     so the stroke is nudged up to sit across the text rather than under it */
+  bottom: 0.26em;
+  height: 0.8em;
+  background: var(--accent);
+  border-radius: 0.12em;
+  transform-origin: left center;
+}
+
+.mosaic-brand-text {
+  position: relative;
+}
+
+@media (max-width: 720px) {
+  .mosaic {
+    padding: 26px 22px 28px;
+  }
+
+  .mosaic-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding: 13px 0;
+  }
+
+  .mosaic-answer {
+    font-size: 15.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-mark {
+    transform: scaleX(1);
+  }
 }

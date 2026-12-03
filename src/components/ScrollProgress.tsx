@@ -44,7 +44,6 @@ export default function ScrollProgress() {
         transformOrigin: "left center",
         transform: "scaleX(0)",
         background: "linear-gradient(90deg, var(--accent), var(--accent-3))",
-        boxShadow: "0 0 10px var(--accent)",
         pointerEvents: "none",
       }}
     />

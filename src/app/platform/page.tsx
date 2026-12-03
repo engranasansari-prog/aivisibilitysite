@@ -18,8 +18,8 @@ export const metadata: Metadata = {
 };
 
 const dashCardStyle: CSSProperties = {
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.08)",
+  background: "var(--surface-1)",
+  border: "1px solid var(--border)",
   borderRadius: 18,
   padding: 26,
 };
@@ -75,13 +75,13 @@ export default function PlatformPage() {
           style={{
             maxWidth: 1200,
             margin: "0 auto",
-            background: "rgba(13,14,17,0.8)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--surface-2)",
+            border: "1px solid var(--border)",
             borderRadius: 28,
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
             gap: 16,
-            boxShadow: "0 0 90px -40px color-mix(in srgb, var(--accent) 40%, transparent)",
+            boxShadow: "var(--shadow-xl)",
           }}
         >
           <div
@@ -118,10 +118,8 @@ export default function PlatformPage() {
                 fontWeight: 800,
                 fontSize: 52,
                 lineHeight: 1.1,
-                background: "linear-gradient(95deg, var(--accent), var(--accent-2))",
-                WebkitBackgroundClip: "text",
-                backgroundClip: "text",
-                color: "transparent",
+                color: "var(--data-1)",
+                letterSpacing: "-0.03em",
               }}
             >
               <CountUp value={71} />
@@ -171,11 +169,11 @@ export default function PlatformPage() {
                           alignItems: "center",
                           padding: "9px 12px",
                           background: "var(--accent)",
-                          color: "#0B0C0D",
+                          color: "var(--on-accent)",
                           borderRadius: 10,
                           fontWeight: 700,
                           fontSize: 14,
-                          boxShadow: "0 4px 20px -6px var(--accent)",
+                          boxShadow: "var(--shadow-sm)",
                         }
                       : row.muted
                         ? {
@@ -191,7 +189,7 @@ export default function PlatformPage() {
                             justifyContent: "space-between",
                             alignItems: "center",
                             padding: "9px 12px",
-                            background: "rgba(255,255,255,0.04)",
+                            background: "var(--surface-2)",
                             borderRadius: 10,
                             color: "var(--body-muted)",
                             fontSize: 14,
@@ -238,7 +236,7 @@ export default function PlatformPage() {
                 fontFamily: "var(--font-mono)",
                 fontSize: 11,
                 letterSpacing: "0.14em",
-                color: "var(--accent)",
+                color: "var(--accent-ink)",
               }}
             >
               {c.tag}
@@ -270,8 +268,8 @@ export default function PlatformPage() {
             position: "relative",
             maxWidth: 1200,
             margin: "0 auto",
-            background: "rgba(255,255,255,0.02)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--surface-1)",
+            border: "1px solid var(--border-soft)",
             borderRadius: 32,
             textAlign: "center",
             overflow: "hidden",
@@ -287,7 +285,7 @@ export default function PlatformPage() {
               width: 700,
               height: 380,
               background:
-                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 18%, transparent), transparent 65%)",
+                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-soft) 42%, transparent), transparent 65%)",
             }}
           />
           <div style={{ position: "relative" }}>
@@ -311,7 +309,7 @@ export default function PlatformPage() {
                 marginTop: 28,
                 padding: "17px 32px",
                 fontSize: 16,
-                boxShadow: "0 10px 40px -12px var(--accent)",
+                boxShadow: "var(--shadow-lg)",
               }}
             >
               Start free trial →

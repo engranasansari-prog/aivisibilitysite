@@ -68,29 +68,44 @@ export default function ProductPreview() {
           <div>
             <div className="product-label">Visibility score</div>
             <div className="product-figure">
-              <span className="grad2">{shown ? 71 : 28}</span>
+              <span>{shown ? 71 : 28}</span>
               <span className="product-outof">/100</span>
             </div>
             <div className="product-delta">▲ 43 points in 6 months</div>
           </div>
           <svg
             className="product-chart"
-            viewBox={`0 0 ${W} ${H}`}
+            /* padded so the end marker is not clipped by the viewBox edge */
+            viewBox={`-4 -10 ${W + 12} ${H + 14}`}
             preserveAspectRatio="none"
             aria-label="Visibility score rising from 28 to 71 over six months"
             role="img"
           >
             <defs>
               <linearGradient id="sv-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                <stop offset="0%" stopColor="var(--data-1)" stopOpacity="0.14" />
+                <stop offset="100%" stopColor="var(--data-1)" stopOpacity="0" />
               </linearGradient>
             </defs>
+            {/* Gridlines first: without a floor and a couple of rules the
+                area fill reads as a stray grey rectangle rather than a chart. */}
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <line
+                key={f}
+                x1="0"
+                x2={W}
+                y1={H * f}
+                y2={H * f}
+                stroke="var(--border)"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
             <path d={area} fill="url(#sv-fill)" className={shown ? "area shown" : "area"} />
             <path
               d={line}
               fill="none"
-              stroke="var(--accent)"
+              stroke="var(--data-1)"
               strokeWidth="2.5"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -99,8 +114,10 @@ export default function ProductPreview() {
             <circle
               cx={lastX}
               cy={lastY}
-              r="4.5"
-              fill="var(--accent)"
+              r="5.5"
+              fill="var(--data-you)"
+              stroke="var(--data-1)"
+              strokeWidth="2"
               className={shown ? "tip shown" : "tip"}
             />
           </svg>

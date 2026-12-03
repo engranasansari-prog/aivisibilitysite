@@ -77,7 +77,7 @@ export default function Methodology() {
                 style={{
                   fontFamily: "var(--font-mono)",
                   fontSize: 12.5,
-                  color: "var(--accent)",
+                  color: "var(--accent-ink)",
                   letterSpacing: "0.1em",
                 }}
               >
@@ -108,7 +108,7 @@ export default function Methodology() {
             padding: "26px 28px",
             borderRadius: 18,
             border: "1px solid var(--border)",
-            background: "rgba(255,255,255,0.018)",
+            background: "var(--surface-1)",
           }}
         >
           <div

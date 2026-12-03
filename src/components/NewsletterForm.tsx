@@ -32,7 +32,7 @@ export default function NewsletterForm() {
 
   if (state === "done") {
     return (
-      <p style={{ color: "var(--accent)", fontSize: 14, fontWeight: 600, margin: "20px 0 0" }}>
+      <p style={{ color: "var(--accent-ink)", fontSize: 14, fontWeight: 600, margin: "20px 0 0" }}>
         You’re on the list — welcome aboard.
       </p>
     );
@@ -63,8 +63,8 @@ export default function NewsletterForm() {
           style={{
             flex: 1,
             minWidth: 180,
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.12)",
+            background: "var(--surface-2)",
+            border: "1px solid var(--border-soft)",
             color: "var(--fg)",
             borderRadius: 11,
             padding: "11px 14px",

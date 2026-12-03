@@ -91,7 +91,7 @@ export default function ResourcesPage() {
                 fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.12em",
-                color: "var(--accent)",
+                color: "var(--accent-ink)",
                 marginBottom: 14,
               }}
             >
@@ -120,7 +120,7 @@ export default function ResourcesPage() {
             >
               {r.body}
             </p>
-            <span style={{ fontWeight: 600, fontSize: 14.5, color: "var(--accent)" }}>
+            <span style={{ fontWeight: 600, fontSize: 14.5, color: "var(--accent-ink)" }}>
               Read →
             </span>
           </Link>

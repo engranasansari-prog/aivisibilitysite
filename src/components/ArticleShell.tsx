@@ -13,13 +13,23 @@ type ArticleShellProps = {
   cta?: { label: string; href: Route };
   /** Small line under the lede, e.g. "HOW-TO · 7 min read". */
   meta?: string;
+  /** Sticky right rail (table of contents, CTA). Desktop only. */
+  aside?: ReactNode;
 };
 
 /** Shared layout for resource guides and legal pages. */
-export default function ArticleShell({ eyebrow, title, lede, children, cta, meta }: ArticleShellProps) {
+export default function ArticleShell({
+  eyebrow,
+  title,
+  lede,
+  children,
+  cta,
+  meta,
+  aside,
+}: ArticleShellProps) {
   return (
     <>
-      <div style={{ padding: "170px 28px 40px", maxWidth: 900, margin: "0 auto" }}>
+      <div className="article-head">
         <Eyebrow>{eyebrow}</Eyebrow>
         <Reveal
           as="h1"
@@ -50,19 +60,22 @@ export default function ArticleShell({ eyebrow, title, lede, children, cta, meta
         </Reveal>
         {meta && <div className="article-meta">{meta}</div>}
       </div>
-      <div style={{ padding: "10px 28px 90px", maxWidth: 900, margin: "0 auto" }}>
-        <article className="prose">{children}</article>
-        {cta && (
-          <div style={{ marginTop: 48 }}>
-            <Link
-              href={cta.href}
-              className="btn btn-primary hov-lift-2"
-              style={{ padding: "15px 28px", fontSize: 15.5 }}
-            >
-              {cta.label}
-            </Link>
-          </div>
-        )}
+      <div className={aside ? "article-layout has-aside" : "article-layout"}>
+        <div>
+          <article className="prose">{children}</article>
+          {cta && (
+            <div style={{ marginTop: 48 }}>
+              <Link
+                href={cta.href}
+                className="btn btn-primary hov-lift-2"
+                style={{ padding: "15px 28px", fontSize: 15.5 }}
+              >
+                {cta.label}
+              </Link>
+            </div>
+          )}
+        </div>
+        {aside && <div className="article-aside">{aside}</div>}
       </div>
     </>
   );

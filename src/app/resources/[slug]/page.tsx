@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ArticleBody from "@/components/ArticleBody";
+import ArticleBody, { headingId } from "@/components/ArticleBody";
 import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
 import Stagger from "@/components/motion/Stagger";
+import TableOfContents from "@/components/TableOfContents";
 import { ARTICLES, getArticle, relatedArticles } from "@/content";
 import { articleLd, breadcrumbLd } from "@/lib/jsonld";
 
@@ -36,6 +37,15 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
   if (!article) notFound();
 
   const related = relatedArticles(article);
+
+  // The rail is built from the article's own H2s, so it can never drift out
+  // of step with the body the way a hand-maintained list would.
+  const toc = article.blocks
+    .filter((b): b is Extract<typeof b, { t: "h2" }> => b.t === "h2")
+    .map((b) => ({ id: headingId(b.text), text: b.text }));
+  if (article.faqs.length) {
+    toc.push({ id: "frequently-asked-questions", text: "Frequently asked questions" });
+  }
 
   return (
     <>
@@ -69,6 +79,25 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
         title={article.title}
         lede={article.lede}
         meta={`${article.tag} · ${article.readMinutes} min read`}
+        aside={
+          <>
+            <TableOfContents items={toc} />
+            <div className="aside-cta">
+              <p className="aside-cta-title">See where you stand</p>
+              <p className="aside-cta-body">
+                Run a free scan and find out which assistants already name you — and which
+                name a competitor instead.
+              </p>
+              <Link
+                href="/#scan"
+                className="btn btn-primary"
+                style={{ padding: "11px 18px", fontSize: 14, width: "100%" }}
+              >
+                Run free scan
+              </Link>
+            </div>
+          </>
+        }
       >
         <ArticleBody blocks={article.blocks} />
 
@@ -111,7 +140,7 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
                     fontFamily: "var(--font-mono)",
                     fontSize: 10.5,
                     letterSpacing: "0.14em",
-                    color: "var(--accent)",
+                    color: "var(--accent-ink)",
                   }}
                 >
                   {r.tag}

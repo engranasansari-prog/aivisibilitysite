@@ -13,6 +13,17 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const ctaRef = useRef<HTMLAnchorElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  // The pill tightens and takes a heavier shadow once the page has moved.
+  // It is a small thing, but it is the difference between a bar that is
+  // pinned to the page and one that is floating over it.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Close the mobile menu on navigation (state derived during render).
   if (menuPath !== pathname) {
@@ -29,8 +40,7 @@ export default function Nav() {
       const dx = Math.max(-5, Math.min(5, (ev.clientX - r.left - r.width / 2) * 0.22));
       const dy = Math.max(-4, Math.min(4, (ev.clientY - r.top - r.height / 2) * 0.35));
       m.style.transform = `translate(${dx}px,${dy}px)`;
-      m.style.boxShadow =
-        "0 6px 34px -6px var(--accent), 0 0 20px -4px var(--accent)";
+      m.style.boxShadow = "var(--shadow-lg)";
     };
     const onLeave = () => {
       try {
@@ -58,7 +68,7 @@ export default function Nav() {
   return (
     <header className="site-header">
       <div className="nav-wrap">
-        <div className="nav-pill">
+        <div className={scrolled ? "nav-pill scrolled" : "nav-pill"}>
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10 }} aria-label={`${BRAND} home`}>
             <SparkMark />
             <span
@@ -68,6 +78,7 @@ export default function Nav() {
                 fontSize: 18,
                 letterSpacing: "-0.02em",
                 color: "var(--fg)",
+                whiteSpace: "nowrap",
               }}
             >
               {BRAND}
@@ -123,6 +134,9 @@ export default function Nav() {
           <div className="nav-menu-divider" />
           <Link href="/contact" className="nav-menu-link">
             Sign in
+          </Link>
+          <Link href="/pricing" className="nav-menu-cta">
+            Start free trial
           </Link>
         </nav>
       </div>

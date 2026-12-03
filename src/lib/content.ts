@@ -91,29 +91,6 @@ export const PLATFORM_CHIPS = [
   "Meta AI",
 ];
 
-export const TESTIMONIALS = [
-  {
-    quote:
-      "We went from invisible to the first brand ChatGPT names in our category. It paid for itself inside a month.",
-    initials: "MR",
-    name: "Maya R.",
-    role: "Head of Growth, DTC skincare",
-  },
-  {
-    quote: "Finally a team that actually understands AEO and GEO instead of recycling old SEO advice at us.",
-    initials: "DL",
-    name: "David L.",
-    role: "Founder, B2B SaaS",
-  },
-  {
-    quote:
-      "Our clinics now show up for “near me” questions across every assistant. A genuine game-changer for local.",
-    initials: "PN",
-    name: "Priya N.",
-    role: "Marketing Director, multi-location dental",
-  },
-];
-
 export const CAPABILITIES = [
   {
     tag: "TRACK",

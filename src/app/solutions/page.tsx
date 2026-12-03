@@ -72,7 +72,7 @@ export default function SolutionsPage() {
                 fontSize: 11,
                 fontWeight: 700,
                 letterSpacing: "0.12em",
-                color: "var(--accent)",
+                color: "var(--accent-ink)",
                 marginBottom: 14,
               }}
             >
@@ -109,7 +109,7 @@ export default function SolutionsPage() {
                 fontSize: 14.5,
                 fontWeight: 600,
                 color: "var(--fg)",
-                borderTop: "1px solid rgba(255,255,255,0.08)",
+                borderTop: "1px solid var(--border)",
                 paddingTop: 16,
               }}
             >
@@ -119,7 +119,6 @@ export default function SolutionsPage() {
                   height: 6,
                   borderRadius: "50%",
                   background: "var(--accent)",
-                  boxShadow: "0 0 10px var(--accent)",
                   flex: "none",
                 }}
               />

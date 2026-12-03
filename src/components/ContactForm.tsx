@@ -6,8 +6,8 @@ type State = "idle" | "busy" | "done" | "error";
 
 const fieldStyle: React.CSSProperties = {
   width: "100%",
-  background: "rgba(255,255,255,0.04)",
-  border: "1px solid rgba(255,255,255,0.12)",
+  background: "var(--surface-2)",
+  border: "1px solid var(--border-soft)",
   color: "var(--fg)",
   borderRadius: 13,
   padding: "14px 16px",
@@ -63,7 +63,7 @@ export default function ContactForm() {
       <div
         className="card"
         style={{
-          borderColor: "color-mix(in srgb, var(--accent) 40%, transparent)",
+          borderColor: "color-mix(in srgb, var(--accent-ink) 30%, transparent)",
           textAlign: "center",
           padding: 48,
         }}

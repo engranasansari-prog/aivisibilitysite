@@ -34,7 +34,7 @@ const toggleBtnStyle = (active: boolean): React.CSSProperties => ({
   fontSize: 14,
   cursor: "pointer",
   transition: `color .3s ${EASE}`,
-  color: active ? "#0B0C0D" : "var(--muted)",
+  color: active ? "var(--on-accent)" : "var(--muted)",
 });
 
 export default function BillingTiers() {
@@ -70,8 +70,8 @@ export default function BillingTiers() {
             display: "inline-grid",
             gridTemplateColumns: "1fr 1fr",
             marginTop: 32,
-            background: "rgba(255,255,255,0.04)",
-            border: "1px solid rgba(255,255,255,0.1)",
+            background: "var(--surface-2)",
+            border: "1px solid var(--border-soft)",
             borderRadius: 999,
             padding: 4,
           }}
@@ -86,7 +86,7 @@ export default function BillingTiers() {
             width: "calc(50% - 8px)",
             borderRadius: 999,
             background: "var(--accent)",
-            boxShadow: "0 4px 18px -6px var(--accent)",
+            boxShadow: "var(--shadow-sm)",
             transition: `transform .35s ${EASE}`,
             transform: annual ? "translateX(calc(100% + 8px))" : "translateX(0px)",
           }}
@@ -139,14 +139,14 @@ export default function BillingTiers() {
                 ...(t.featured
                   ? {
                       background:
-                        "linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), rgba(255,255,255,0.02))",
-                      border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)",
+                        "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 30%, transparent), var(--surface-1))",
+                      border: "1px solid color-mix(in srgb, var(--accent-ink) 30%, transparent)",
                       boxShadow:
-                        "0 0 70px -25px color-mix(in srgb, var(--accent) 50%, transparent)",
+                        "var(--shadow-xl)",
                     }
                   : {
                       background: "var(--card-bg)",
-                      border: "1px solid rgba(255,255,255,0.09)",
+                      border: "1px solid var(--border)",
                     }),
               }}
             >
@@ -157,14 +157,14 @@ export default function BillingTiers() {
                     top: -11,
                     left: 32,
                     background: "var(--accent)",
-                    color: "#0B0C0D",
+                    color: "var(--on-accent)",
                     fontSize: 11,
                     fontWeight: 700,
                     letterSpacing: "0.06em",
                     textTransform: "uppercase",
                     padding: "5px 12px",
                     borderRadius: 999,
-                    boxShadow: "0 4px 18px -6px var(--accent)",
+                    boxShadow: "var(--shadow-sm)",
                   }}
                 >
                   Most popular
@@ -176,7 +176,7 @@ export default function BillingTiers() {
                   fontSize: 11,
                   letterSpacing: "0.12em",
                   textTransform: "uppercase",
-                  color: t.featured ? "var(--accent)" : "var(--muted-2)",
+                  color: t.featured ? "var(--accent-ink)" : "var(--muted-2)",
                 }}
               >
                 {t.tag}
@@ -226,7 +226,7 @@ export default function BillingTiers() {
                   padding: "13px 20px",
                   marginBottom: 24,
                   ...(t.featured
-                    ? { boxShadow: "0 8px 30px -10px var(--accent)" }
+                    ? { boxShadow: "var(--shadow-md)" }
                     : null),
                 }}
               >

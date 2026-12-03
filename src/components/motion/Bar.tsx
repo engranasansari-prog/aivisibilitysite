@@ -8,7 +8,7 @@ import { EASE, prefersReducedMotion } from "./util";
 type BarProps = {
   /** Fill width, in percent (0–100). */
   value: number;
-  /** Adds the lime glow shadow the first bento bar has. */
+  /** Marks this bar as the viewer's own brand — the one lime row. */
   glow?: boolean;
   style?: CSSProperties;
 };
@@ -40,16 +40,15 @@ export default function Bar({ value, glow = false, style }: BarProps) {
   }, []);
 
   return (
-    <div style={{ height: 6, background: "rgba(255,255,255,0.07)", borderRadius: 99 }}>
+    <div style={{ height: 6, background: "var(--data-track)", borderRadius: 99 }}>
       <div
         ref={ref}
         style={{
           transformOrigin: "left center",
           height: 6,
           width: `${value}%`,
-          background: "linear-gradient(90deg, var(--accent), var(--accent-2))",
+          background: glow ? "var(--data-you)" : "var(--data-2)",
           borderRadius: 99,
-          ...(glow ? { boxShadow: "0 0 12px -2px var(--accent)" } : null),
           ...style,
         }}
       />

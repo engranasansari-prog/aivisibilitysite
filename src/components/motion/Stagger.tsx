@@ -9,14 +9,25 @@ type StaggerProps = {
   as?: keyof JSX.IntrinsicElements;
   className?: string;
   style?: CSSProperties;
+  /** Gap between each child's start, in ms. Default 90. */
+  step?: number;
   children?: ReactNode;
 };
 
 /**
  * Scroll-triggered stagger (the prototype's [data-stagger]): direct children
- * fade-up 80ms apart, 600ms each, once the container scrolls into view.
+ * rise in sequence once the container scrolls into view.
+ *
+ * The cascade is what makes a grid feel composed rather than dumped - the eye
+ * follows one card to the next instead of taking the whole block at once.
  */
-export default function Stagger({ as = "div", className, style, children }: StaggerProps) {
+export default function Stagger({
+  as = "div",
+  className,
+  style,
+  step = 90,
+  children,
+}: StaggerProps) {
   const ref = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -31,10 +42,10 @@ export default function Stagger({ as = "div", className, style, children }: Stag
         c.style.opacity = "";
         c.animate(
           [
-            { opacity: 0, transform: "translateY(20px)" },
-            { opacity: 1, transform: "translateY(0)" },
+            { opacity: 0, transform: "translate3d(0,26px,0) scale(0.985)" },
+            { opacity: 1, transform: "none" },
           ],
-          { duration: 600, delay: i * 80, easing: EASE, fill: "backwards" },
+          { duration: 720, delay: i * step, easing: EASE, fill: "backwards" },
         );
       });
     });
@@ -44,7 +55,7 @@ export default function Stagger({ as = "div", className, style, children }: Stag
         c.style.opacity = "";
       });
     };
-  }, []);
+  }, [step]);
 
   const Tag = as as "div";
   return (
