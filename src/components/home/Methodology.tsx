@@ -1,5 +1,7 @@
+"use client";
+
+import { useState } from "react";
 import Reveal from "@/components/motion/Reveal";
-import Stagger from "@/components/motion/Stagger";
 
 const STEPS = [
   {
@@ -28,13 +30,20 @@ const STEPS = [
  * Trust through method rather than through quotes.
  *
  * For a company whose product is measurement, showing exactly how the
- * measurement works is stronger proof than any testimonial — and it is
- * proof we can actually stand behind.
+ * measurement works is stronger proof than any testimonial — and it is proof
+ * we can actually stand behind.
+ *
+ * Built as a disclosure list rather than four cards. The four step titles are
+ * always visible, so the whole method is legible in one glance; the detail
+ * opens on demand. As cards it was a thousand pixels of text that a visitor
+ * either read in full or skipped in full, and almost everyone skipped.
  */
 export default function Methodology() {
+  const [open, setOpen] = useState<string | null>("01");
+
   return (
-    <div style={{ padding: "0 28px 150px" }}>
-      <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+    <div style={{ padding: "0 28px 100px" }}>
+      <div style={{ maxWidth: 1060, margin: "0 auto" }}>
         <Reveal
           as="h2"
           style={{
@@ -43,7 +52,7 @@ export default function Methodology() {
             fontSize: "clamp(30px,3.8vw,46px)",
             lineHeight: 1.04,
             letterSpacing: "-0.03em",
-            margin: "0 0 18px",
+            margin: "0 0 16px",
             maxWidth: "20ch",
             color: "var(--fg)",
           }}
@@ -57,86 +66,54 @@ export default function Methodology() {
             lineHeight: 1.6,
             color: "var(--muted)",
             maxWidth: "58ch",
-            margin: "0 0 48px",
+            margin: "0 0 34px",
           }}
         >
           Most visibility tools hand you a number and ask you to trust it. Here is exactly what
           ours does, so you can judge the method rather than the marketing.
         </Reveal>
 
-        <Stagger
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(248px,1fr))",
-            gap: 16,
-          }}
-        >
-          {STEPS.map((s) => (
-            <div key={s.n} className="card card-hover" style={{ padding: 30 }}>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 12.5,
-                  color: "var(--accent-ink)",
-                  letterSpacing: "0.1em",
-                }}
-              >
-                {s.n}
+        <Reveal className="method">
+          {STEPS.map((s) => {
+            const isOpen = open === s.n;
+            return (
+              <div key={s.n} className={isOpen ? "method-row open" : "method-row"}>
+                <h3 className="method-h">
+                  <button
+                    type="button"
+                    className="method-btn"
+                    aria-expanded={isOpen}
+                    aria-controls={`method-${s.n}`}
+                    onClick={() => setOpen(isOpen ? null : s.n)}
+                  >
+                    <span className="method-n">{s.n}</span>
+                    <span className="method-title">{s.title}</span>
+                    <span className="method-chev" aria-hidden="true">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </span>
+                  </button>
+                </h3>
+                <div id={`method-${s.n}`} className="method-panel" hidden={!isOpen}>
+                  <p className="method-body">{s.body}</p>
+                </div>
               </div>
-              <h3
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 700,
-                  fontSize: 19,
-                  margin: "14px 0 9px",
-                  color: "var(--fg)",
-                  lineHeight: 1.3,
-                }}
-              >
-                {s.title}
-              </h3>
-              <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.6, margin: 0 }}>
-                {s.body}
-              </p>
-            </div>
-          ))}
-        </Stagger>
+            );
+          })}
+        </Reveal>
 
-        <Reveal
-          style={{
-            marginTop: 20,
-            padding: "26px 28px",
-            borderRadius: 18,
-            border: "1px solid var(--border)",
-            background: "var(--surface-1)",
-          }}
-        >
-          <div
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 11,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "var(--muted-2)",
-              marginBottom: 10,
-            }}
-          >
-            And what we won&rsquo;t claim
-          </div>
-          <p
-            style={{
-              color: "var(--body-muted)",
-              fontSize: 16,
-              lineHeight: 1.65,
-              margin: 0,
-              maxWidth: "76ch",
-            }}
-          >
+        <Reveal className="method-caveat">
+          <div className="method-caveat-label">And what we won&rsquo;t claim</div>
+          <p className="method-caveat-body">
             We can&rsquo;t guarantee a position in any assistant&rsquo;s answer, and nobody
             honestly can — these systems are probabilistic and they change weekly. We don&rsquo;t
-            plant hidden text or try to trick models; it doesn&rsquo;t hold and it gets you
-            treated as spam. What we do is raise the odds across every engine, measure the trend,
-            and show you the working.
+            plant hidden text or try to trick models; it doesn&rsquo;t hold and it gets you treated
+            as spam. Which assistants we can query right now is published at{" "}
+            <a href="/api/health" className="link-draw">
+              /api/health
+            </a>
+            ; one we cannot reach is reported as unavailable, never estimated.
           </p>
         </Reveal>
       </div>

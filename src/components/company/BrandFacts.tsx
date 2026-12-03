@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
+import ScanStatus from "@/components/ScanStatus";
 
 /**
  * Citable facts about the company, folded in from what used to be a separate
@@ -103,11 +104,7 @@ export default function BrandFacts() {
         listed, which competitors appeared instead, and which sources were cited. Those are
         aggregated into a 0&ndash;100 visibility score and a per-assistant mention rate.
       </p>
-      <p>
-        Which assistants a given deployment can actually query is published live at{" "}
-        <a href="/api/health">/api/health</a>. An assistant we cannot reach is reported as
-        unavailable, never estimated.
-      </p>
+      <ScanStatus />
 
       <h3>What we do not claim</h3>
       <ul>

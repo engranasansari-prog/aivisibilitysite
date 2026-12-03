@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import Ticker from "@/components/home/Ticker";
-import ProductPreview from "@/components/home/ProductPreview";
 import ProductTour from "@/components/home/ProductTour";
 import FeatureSwitcher from "@/components/home/FeatureSwitcher";
 import Methodology from "@/components/home/Methodology";
@@ -94,30 +93,6 @@ export default function Home() {
             doesn’t know you, recommend you, or cite you — you’re not in the running.
           </Reveal>
           <ShiftDiagram />
-        </div>
-      </div>
-
-      {/* The product itself — shown, not described */}
-      <div className="band band-raise" style={{ padding: "92px 28px 100px" }}>
-        <div style={{ maxWidth: 1060, margin: "0 auto" }}>
-          <Eyebrow>The dashboard</Eyebrow>
-          <Reveal as="h2" style={{ ...h2Style, maxWidth: "19ch", marginBottom: 18 }}>
-            Watch the score climb, assistant by assistant.
-          </Reveal>
-          <Reveal
-            as="p"
-            style={{
-              fontSize: 18.5,
-              lineHeight: 1.6,
-              color: "var(--muted)",
-              maxWidth: "54ch",
-              margin: "0 0 44px",
-            }}
-          >
-            Every scan is stored, so you see the trend rather than a snapshot — which
-            questions you started winning, and which assistant moved first.
-          </Reveal>
-          <ProductPreview />
         </div>
       </div>
 
