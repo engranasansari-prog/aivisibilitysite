@@ -37,6 +37,7 @@ export const FOOTER_COLUMNS: { title: string; links: { text: string; href: strin
       { text: "How it works", href: "/how-it-works" },
       { text: "Pricing", href: "/pricing" },
       { text: "Contact", href: "/contact" },
+      { text: "Press & brand facts", href: "/press" },
     ],
   },
   {

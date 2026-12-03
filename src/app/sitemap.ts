@@ -34,6 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.75,
     })),
+    page("/press", 0.5, "monthly"),
     page("/privacy", 0.2, "yearly"),
     page("/terms", 0.2, "yearly"),
     page("/security", 0.3, "yearly"),

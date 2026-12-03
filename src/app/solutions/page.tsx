@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
-import { breadcrumbLd, serviceLd } from "@/lib/jsonld";
+import { breadcrumbLd, serviceCatalogueLd, serviceLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function SolutionsPage() {
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Solutions", path: "/solutions" }]), serviceLd]} />
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Solutions", path: "/solutions" }]), serviceLd, serviceCatalogueLd]} />
       <div style={{ padding: "190px 28px 70px", maxWidth: 1200, margin: "0 auto" }}>
         <Eyebrow>Solutions</Eyebrow>
         <Reveal
