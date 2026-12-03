@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ArticleBody, { headingId } from "@/components/ArticleBody";
+import ArticleMotif from "@/components/ArticleMotif";
 import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
 import Stagger from "@/components/motion/Stagger";
@@ -79,6 +80,7 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
         title={article.title}
         lede={article.lede}
         meta={`${article.tag} · ${article.readMinutes} min read`}
+        motif={<ArticleMotif tag={article.tag} className="article-motif" />}
         aside={
           <>
             <TableOfContents items={toc} />

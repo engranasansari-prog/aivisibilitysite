@@ -3,9 +3,11 @@ import Link from "next/link";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
+import ArticleMotif from "@/components/ArticleMotif";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
 import { ARTICLES, LEGACY_RESOURCES } from "@/content";
+import type { Article } from "@/content/types";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -14,15 +16,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/resources" },
 };
 
-const RESOURCES = [
+const RESOURCES: { tag: Article["tag"]; title: string; body: string; href: string }[] = [
   ...LEGACY_RESOURCES.map((r) => ({
-    tag: r.tag as string,
+    tag: r.tag,
     title: r.title,
     body: r.description,
     href: r.href,
   })),
   ...ARTICLES.map((a) => ({
-    tag: a.tag as string,
+    tag: a.tag,
     title: a.title,
     body: a.description,
     href: `/resources/${a.slug}`,
@@ -85,6 +87,9 @@ export default function ResourcesPage() {
             className="card card-hover"
             style={{ display: "flex", flexDirection: "column", color: "var(--fg)" }}
           >
+            <div className="motif-wrap">
+              <ArticleMotif tag={r.tag} />
+            </div>
             <div
               style={{
                 fontFamily: "var(--font-mono)",
@@ -92,7 +97,7 @@ export default function ResourcesPage() {
                 fontWeight: 700,
                 letterSpacing: "0.12em",
                 color: "var(--accent-ink)",
-                marginBottom: 14,
+                marginBottom: 12,
               }}
             >
               {r.tag}

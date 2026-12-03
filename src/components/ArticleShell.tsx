@@ -15,6 +15,8 @@ type ArticleShellProps = {
   meta?: string;
   /** Sticky right rail (table of contents, CTA). Desktop only. */
   aside?: ReactNode;
+  /** Small diagram under the lede, keyed to the article's kind. */
+  motif?: ReactNode;
 };
 
 /** Shared layout for resource guides and legal pages. */
@@ -26,6 +28,7 @@ export default function ArticleShell({
   cta,
   meta,
   aside,
+  motif,
 }: ArticleShellProps) {
   return (
     <>
@@ -59,6 +62,7 @@ export default function ArticleShell({
           {lede}
         </Reveal>
         {meta && <div className="article-meta">{meta}</div>}
+        {motif}
       </div>
       <div className={aside ? "article-layout has-aside" : "article-layout"}>
         <div>

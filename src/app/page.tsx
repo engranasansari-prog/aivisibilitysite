@@ -3,6 +3,7 @@ import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import Ticker from "@/components/home/Ticker";
 import ProductPreview from "@/components/home/ProductPreview";
+import ProductTour from "@/components/home/ProductTour";
 import FeatureSwitcher from "@/components/home/FeatureSwitcher";
 import Methodology from "@/components/home/Methodology";
 import ShiftDiagram from "@/components/home/ShiftDiagram";
@@ -25,6 +26,40 @@ export default function Home() {
     <>
       <Hero />
       <Ticker />
+
+      {/* The product, on video. Placed immediately after the hero because the
+          first question a stranger has is not "what is AI visibility" — it is
+          "is this a real thing that works". */}
+      <div className="band band-raise" style={{ padding: "84px 28px 92px" }}>
+        <div style={{ maxWidth: 1060, margin: "0 auto" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "end",
+              justifyContent: "space-between",
+              gap: 20,
+              flexWrap: "wrap",
+              marginBottom: 32,
+            }}
+          >
+            <div>
+              <Eyebrow>See it work</Eyebrow>
+              <Reveal
+                as="h2"
+                style={{ ...h2Style, fontSize: "clamp(28px,3.6vw,44px)", margin: "20px 0 0" }}
+              >
+                Nineteen seconds, no sign-up.
+              </Reveal>
+            </div>
+            <ScrollTopButton className="btn btn-primary" style={{ padding: "13px 24px" }}>
+              Try it yourself
+            </ScrollTopButton>
+          </div>
+          <Reveal>
+            <ProductTour />
+          </Reveal>
+        </div>
+      </div>
 
       {/* 001 — The shift */}
       <div style={{ position: "relative", padding: "96px 28px", overflow: "hidden" }}>
