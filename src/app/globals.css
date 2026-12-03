@@ -1,17 +1,24 @@
 :root {
-  --bg: #08090b;
-  --bg-alt: #0a0b0d;
-  --fg: #f2f3ee;
-  --muted: #9a9c92;
-  --muted-2: #8f9188;
-  --muted-3: #63655d;
-  --body-muted: #b4b6ac;
-  --quote: #e4e5de;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-soft: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --card-bg: rgba(255, 255, 255, 0.03);
-  --card-bg-2: rgba(255, 255, 255, 0.04);
+  /* A deep blue-leaning ink rather than flat black — it gives the lime
+     somewhere to sit without the whole page feeling like a terminal. */
+  --bg: #0a0b11;
+  --bg-alt: #0c0d14;
+  --bg-raise: #10121a;
+  --fg: #f4f5f0;
+  --muted: #a2a4a0;
+  --muted-2: #8d8f8c;
+  --muted-3: #6b6d6c;
+  --body-muted: #bcbeb8;
+  --quote: #e8e9e4;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-soft: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.13);
+  --card-bg: rgba(255, 255, 255, 0.022);
+  --card-bg-2: rgba(255, 255, 255, 0.035);
+
+  /* Spacing scale — the "expensive" feeling is mostly air. */
+  --space-section: 150px;
+  --space-section-sm: 104px;
   --accent: #c6ff4a;
   --accent-2: #6fe3b8;
   --accent-3: #55d6f5;
@@ -38,7 +45,10 @@ html {
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(1200px 700px at 50% -5%, rgba(198, 255, 74, 0.045), transparent 70%),
+    linear-gradient(180deg, #0b0c13 0%, var(--bg) 42%, #090a0f 100%);
+  background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
@@ -84,7 +94,7 @@ img {
   inset: 0;
   z-index: 90;
   pointer-events: none;
-  opacity: 0.05;
+  opacity: 0.035;
   background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22160%22 height=%22160%22 filter=%22url(%23n)%22 opacity=%220.6%22/%3E%3C/svg%3E');
 }
 
@@ -236,10 +246,11 @@ img {
 
 .card {
   position: relative;
-  background: var(--card-bg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.015));
   border: 1px solid var(--border);
-  border-radius: 22px;
-  padding: 32px;
+  border-radius: 24px;
+  padding: 38px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
   transition:
     border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
@@ -267,9 +278,11 @@ img {
 }
 
 .card-hover:hover {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  transform: translateY(-4px);
-  box-shadow: 0 14px 44px -18px color-mix(in srgb, var(--accent) 40%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  transform: translateY(-3px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 18px 50px -24px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .btn {
@@ -314,7 +327,7 @@ img {
 }
 
 .section {
-  padding: 0 28px 110px;
+  padding: 0 28px var(--space-section);
 }
 
 .section-inner {
@@ -647,9 +660,9 @@ img {
 
 .prose {
   color: var(--body-muted);
-  font-size: 17px;
-  line-height: 1.72;
-  max-width: 72ch;
+  font-size: 17.5px;
+  line-height: 1.8;
+  max-width: 68ch;
 }
 
 .prose h2 {
@@ -828,4 +841,22 @@ img {
 
 .mark-animated:hover .mark-dot {
   animation-duration: 1.4s;
+}
+
+/* A quiet secondary action: reads as a link, never competes with the
+   primary button. Used wherever a second option exists but shouldn't
+   split the visitor's attention. */
+.link-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.25s var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.link-quiet:hover {
+  color: var(--accent);
 }

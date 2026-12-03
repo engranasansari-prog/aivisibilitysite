@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
+import ReportGate from "./ReportGate";
 
 type ScanPhase = "idle" | "scanning" | "done";
 
@@ -441,7 +442,8 @@ export default function ScanCard() {
               );
             })}
           </div>
-          {result.questions.length > 0 && (
+          <ReportGate domain={result.domain} score={result.score}>
+            {result.questions.length > 0 && (
             <div style={{ marginTop: 16 }}>
               <div
                 style={{
@@ -469,14 +471,44 @@ export default function ScanCard() {
                 ))}
               </ul>
             </div>
-          )}
+            )}
+            {result.topCompetitors.length > 0 && (
+              <div style={{ marginTop: 18 }}>
+                <div
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 11,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    color: "var(--muted-3)",
+                    marginBottom: 8,
+                  }}
+                >
+                  Recommended ahead of you
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {result.topCompetitors.map((c) => (
+                    <span
+                      key={c}
+                      style={{
+                        border: "1px solid var(--border-soft)",
+                        borderRadius: 999,
+                        padding: "6px 13px",
+                        fontSize: 13.5,
+                        color: "var(--body-muted)",
+                        background: "var(--card-bg)",
+                      }}
+                    >
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </ReportGate>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
-            <Link
-              href="/pricing"
-              className="btn btn-primary"
-              style={{ borderRadius: 12, padding: "14px 24px", fontSize: 15 }}
-            >
-              Start free trial to climb →
+            <Link href="/pricing" className="link-quiet">
+              See plans →
             </Link>
             <button
               type="button"

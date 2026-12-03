@@ -17,7 +17,7 @@ export default function SolutionsPage() {
   return (
     <>
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Solutions", path: "/solutions" }]), serviceLd]} />
-      <div style={{ padding: "170px 28px 50px", maxWidth: 1200, margin: "0 auto" }}>
+      <div style={{ padding: "190px 28px 70px", maxWidth: 1200, margin: "0 auto" }}>
         <Eyebrow>Solutions</Eyebrow>
         <Reveal
           as="h1"
@@ -51,7 +51,7 @@ export default function SolutionsPage() {
 
       <Stagger
         style={{
-          padding: "40px 28px 110px",
+          padding: "48px 28px 150px",
           maxWidth: 1200,
           margin: "0 auto",
           display: "grid",

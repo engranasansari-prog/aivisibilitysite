@@ -263,7 +263,7 @@ export default function PlatformPage() {
       </Stagger>
 
       {/* CTA band */}
-      <div style={{ padding: "0 28px 110px" }}>
+      <div style={{ padding: "0 28px 150px" }}>
         <Reveal
           className="cta-band-sm"
           style={{

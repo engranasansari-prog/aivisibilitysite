@@ -17,7 +17,7 @@ export default function HowItWorksPage() {
   return (
     <>
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "How it works", path: "/how-it-works" }])]} />
-      <div style={{ padding: "170px 28px 50px", maxWidth: 1200, margin: "0 auto" }}>
+      <div style={{ padding: "190px 28px 70px", maxWidth: 1200, margin: "0 auto" }}>
         <Eyebrow>How it works</Eyebrow>
         <Reveal
           as="h1"

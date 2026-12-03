@@ -54,7 +54,7 @@ export default function Hero() {
   }, []);
 
   return (
-    <div style={{ position: "relative", padding: "170px 28px 60px", overflow: "hidden" }}>
+    <div style={{ position: "relative", padding: "190px 28px 90px", overflow: "hidden" }}>
       {/* grid lines with radial mask */}
       <div
         aria-hidden="true"
@@ -80,7 +80,7 @@ export default function Hero() {
           width: 900,
           height: 560,
           background:
-            "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%)",
+            "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 11%, transparent), transparent 68%)",
           filter: "blur(10px)",
           animation: "cig-glow 5s ease-in-out infinite, cig-drift-a 26s ease-in-out infinite",
         }}
@@ -94,7 +94,7 @@ export default function Hero() {
           width: 520,
           height: 420,
           background:
-            "radial-gradient(ellipse at center, rgba(85,214,245,0.10), transparent 65%)",
+            "radial-gradient(ellipse at center, rgba(85,214,245,0.07), transparent 65%)",
           filter: "blur(14px)",
           animation: "cig-drift-b 34s ease-in-out infinite",
         }}
@@ -108,7 +108,7 @@ export default function Hero() {
           width: 480,
           height: 380,
           background:
-            "radial-gradient(ellipse at center, rgba(111,227,184,0.08), transparent 65%)",
+            "radial-gradient(ellipse at center, rgba(111,227,184,0.055), transparent 65%)",
           filter: "blur(14px)",
           animation: "cig-drift-b 40s ease-in-out infinite reverse",
         }}
@@ -176,7 +176,7 @@ export default function Hero() {
           borderRadius: 24,
           padding: 28,
           boxShadow:
-            "0 0 80px -30px color-mix(in srgb, var(--accent) 45%, transparent), 0 40px 90px -50px rgba(0,0,0,0.8)",
+            "0 0 90px -46px color-mix(in srgb, var(--accent) 34%, transparent), 0 40px 90px -50px rgba(0,0,0,0.75)",
         }}
       >
         <ScanCard />

@@ -40,7 +40,7 @@ export default function Home() {
       <Ticker />
 
       {/* 001 — The shift */}
-      <div style={{ position: "relative", padding: "110px 28px", overflow: "hidden" }}>
+      <div style={{ position: "relative", padding: "140px 28px", overflow: "hidden" }}>
         <div
           aria-hidden="true"
           style={{
@@ -76,7 +76,7 @@ export default function Home() {
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))",
               gap: 16,
-              marginTop: 56,
+              marginTop: 64,
             }}
           >
             {[
@@ -128,7 +128,7 @@ export default function Home() {
       </div>
 
       {/* 002 — The platform (bento) */}
-      <div style={{ padding: "0 28px 110px" }}>
+      <div style={{ padding: "0 28px 150px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <div
             style={{
@@ -137,7 +137,7 @@ export default function Home() {
               justifyContent: "space-between",
               gap: 20,
               flexWrap: "wrap",
-              marginBottom: 44,
+              marginBottom: 56,
             }}
           >
             <div>
@@ -146,11 +146,7 @@ export default function Home() {
                 Everything you need to win the answer.
               </Reveal>
             </div>
-            <Link
-              href="/platform"
-              className="btn btn-outline hov-accent"
-              style={{ padding: "13px 22px", fontWeight: 600 }}
-            >
+            <Link href="/platform" className="link-quiet">
               Explore the platform →
             </Link>
           </div>
@@ -342,10 +338,10 @@ export default function Home() {
       </div>
 
       {/* 003 — How it works */}
-      <div style={{ padding: "0 28px 110px" }}>
+      <div style={{ padding: "0 28px 150px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <Eyebrow>003 — How it works</Eyebrow>
-          <Reveal as="h2" style={{ ...h2Style, margin: "22px 0 48px", maxWidth: "18ch" }}>
+          <Reveal as="h2" style={{ ...h2Style, margin: "22px 0 60px", maxWidth: "18ch" }}>
             From invisible to cited, in four moves.
           </Reveal>
           <Stagger
@@ -386,7 +382,7 @@ export default function Home() {
       </div>
 
       {/* hybrid model */}
-      <div style={{ padding: "0 28px 110px" }}>
+      <div style={{ padding: "0 28px 150px" }}>
         <Stagger
           style={{
             maxWidth: 1200,
@@ -426,11 +422,7 @@ export default function Home() {
               Full visibility tracking, benchmarking and optimization playbooks. Perfect if you
               have a team ready to run with the insights.
             </p>
-            <Link
-              href="/platform"
-              className="btn btn-outline btn-outline-strong hov-accent"
-              style={{ padding: "12px 20px", fontWeight: 600 }}
-            >
+            <Link href="/platform" className="link-quiet">
               See the platform →
             </Link>
           </div>
@@ -492,7 +484,7 @@ export default function Home() {
       </div>
 
       {/* testimonials */}
-      <div style={{ padding: "0 28px 110px" }}>
+      <div style={{ padding: "0 28px 150px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <Reveal
             as="h2"
@@ -567,7 +559,7 @@ export default function Home() {
       </div>
 
       {/* CTA band */}
-      <div style={{ padding: "0 28px 110px" }}>
+      <div style={{ padding: "0 28px 150px" }}>
         <Reveal
           className="cta-band"
           style={{
@@ -626,12 +618,8 @@ export default function Home() {
               <ScrollTopButton className="btn btn-primary hov-lift-2">
                 Run free scan
               </ScrollTopButton>
-              <Link
-                href="/contact"
-                className="btn btn-outline btn-outline-strong hov-border30"
-                style={{ padding: "17px 28px", fontWeight: 600, fontSize: 16 }}
-              >
-                Book a strategy call
+              <Link href="/contact" className="link-quiet" style={{ fontSize: 15.5 }}>
+                or book a strategy call →
               </Link>
             </div>
           </div>

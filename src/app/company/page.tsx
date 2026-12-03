@@ -17,7 +17,7 @@ export default function CompanyPage() {
   return (
     <>
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Company", path: "/company" }])]} />
-      <div style={{ padding: "170px 28px 50px", maxWidth: 960, margin: "0 auto" }}>
+      <div style={{ padding: "190px 28px 70px", maxWidth: 960, margin: "0 auto" }}>
         <Eyebrow>Company</Eyebrow>
         <Reveal
           as="h1"
