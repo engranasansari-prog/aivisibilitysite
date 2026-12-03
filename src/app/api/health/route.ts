@@ -34,15 +34,28 @@ export async function GET() {
   const live = assistants.filter((a) => a.configured);
   const measurable = assistants.filter((a) => a.id !== "copilot");
 
+  // Which deployment is answering. This repo is wired to several Vercel
+  // projects, so "the key is set" and "the key is set *here*" are different
+  // facts — and without this, a health check cannot tell them apart. The
+  // fields are ordered so that even a truncated copy-paste identifies the
+  // deployment it came from.
+  const deployment = {
+    project: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "local",
+    env: process.env.VERCEL_ENV ?? "development",
+    commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? null,
+  };
+
   return NextResponse.json(
     {
       status: live.length ? "live" : "not-configured",
+      deployment,
+      connected: `${live.length}/${measurable.length}`,
+      siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? null,
+      leadDelivery: process.env.LEADS_WEBHOOK_URL ? "webhook" : "log-only",
       summary: live.length
         ? `${live.length} of ${measurable.length} assistants connected — scans run live.`
         : "No assistant APIs connected. Scans are queued for email delivery instead of being faked.",
       assistants,
-      leadDelivery: process.env.LEADS_WEBHOOK_URL ? "webhook" : "log-only",
-      siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? null,
       checkedAt: new Date().toISOString(),
     },
     { headers: { "cache-control": "no-store" } },
