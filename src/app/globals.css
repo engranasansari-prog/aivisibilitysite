@@ -805,3 +805,27 @@ img {
   margin-left: 0.08em;
 }
 
+
+/* ---------- logo mark ---------- */
+
+@keyframes mark-settle {
+  0%,
+  72%,
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(-1.1px);
+    opacity: 0.72;
+  }
+}
+
+.mark-animated .mark-dot {
+  animation: mark-settle 3.6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.mark-animated:hover .mark-dot {
+  animation-duration: 1.4s;
+}

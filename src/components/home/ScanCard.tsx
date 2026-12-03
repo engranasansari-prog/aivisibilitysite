@@ -385,9 +385,28 @@ export default function ScanCard() {
                         {p.note}
                       </div>
                     )}
-                    {!p.note && p.competitors.length > 0 && (
+                    {!p.note && p.evidence && (
+                      <div
+                        style={{
+                          color: "var(--body-muted)",
+                          fontSize: 12.5,
+                          marginTop: 4,
+                          paddingLeft: 9,
+                          borderLeft: "2px solid color-mix(in srgb, var(--accent) 45%, transparent)",
+                          lineHeight: 1.45,
+                        }}
+                      >
+                        “{p.evidence}”
+                      </div>
+                    )}
+                    {!p.note && !p.evidence && p.competitors.length > 0 && (
                       <div style={{ color: "var(--muted-3)", fontSize: 12, marginTop: 2 }}>
-                        Recommends: {p.competitors.slice(0, 3).join(", ")}
+                        Recommends instead: {p.competitors.slice(0, 3).join(", ")}
+                      </div>
+                    )}
+                    {!p.note && p.hitRate > 0 && p.hitRate < 1 && (
+                      <div style={{ color: "var(--muted-3)", fontSize: 11.5, marginTop: 3 }}>
+                        Named in {Math.round(p.hitRate * 100)}% of the questions asked
                       </div>
                     )}
                   </div>
