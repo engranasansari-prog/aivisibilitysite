@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
 import ReportGate from "./ReportGate";
+import ScanQueued, { type QueuedScan } from "./ScanQueued";
 
-type ScanPhase = "idle" | "scanning" | "done";
+type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
 type AssistantStatus = "cited" | "mentioned" | "absent" | "unavailable";
 
@@ -21,7 +22,7 @@ type ScanResult = {
   totalAssistants: number;
   competitorsAhead: number;
   topCompetitors: string[];
-  mode: "live" | "demo";
+  mode: "live";
   cached: boolean;
   results: {
     id: string;
@@ -46,6 +47,7 @@ export default function ScanCard() {
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [queued, setQueued] = useState<QueuedScan | null>(null);
   const [error, setError] = useState("");
   const [placeholder, setPlaceholder] = useState("yourbrand.com");
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -99,6 +101,7 @@ export default function ScanCard() {
     setPhase("scanning");
     setStep(0);
     setResult(null);
+    setQueued(null);
     setError("");
     stepRef.current = 0;
     resultRef.current = null;
@@ -121,10 +124,22 @@ export default function ScanCard() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ domain: query || "yourbrand.com" }),
       });
-      const data = (await res.json()) as ScanResult & { error?: string };
+      const data = (await res.json()) as (ScanResult | QueuedScan) & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Scan failed — try again.");
-      resultRef.current = data;
-      setResult(data);
+
+      // Nothing to measure with, or the budget is spent: go to the queued
+      // state immediately rather than running a stepper over work we are not
+      // actually doing.
+      if ("state" in data && data.state === "queued") {
+        if (timer.current) clearInterval(timer.current);
+        setQueued(data);
+        setPhase("queued");
+        return;
+      }
+
+      const report = data as ScanResult;
+      resultRef.current = report;
+      setResult(report);
       if (stepRef.current >= 5) {
         if (timer.current) clearInterval(timer.current);
         setPhase("done");
@@ -142,6 +157,7 @@ export default function ScanCard() {
     setPhase("idle");
     setStep(0);
     setResult(null);
+    setQueued(null);
     setError("");
   };
 
@@ -191,7 +207,7 @@ export default function ScanCard() {
             flex: "none",
           }}
         >
-          ~30 sec
+          ~90 sec
         </span>
       </div>
 
@@ -233,7 +249,7 @@ export default function ScanCard() {
               fontSize: 13,
             }}
           >
-            {["No credit card", "All 5 major assistants", "Instant baseline"].map((t) => (
+            {["No credit card", "All 5 major assistants", "Real measured results"].map((t) => (
               <span key={t} className="trust-item">
                 {t}
               </span>
@@ -294,6 +310,12 @@ export default function ScanCard() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {phase === "queued" && queued && (
+        <div style={{ animation: "cig-rise .4s ease both" }}>
+          <ScanQueued scan={queued} onReset={resetScan} />
         </div>
       )}
 
@@ -537,9 +559,7 @@ export default function ScanCard() {
             </button>
           </div>
           <p style={{ color: "var(--muted-3)", fontSize: 12, margin: "16px 0 0" }}>
-            {result.mode === "live"
-              ? `Live scan of ${result.domain}${result.cached ? " (cached result)" : ""} — we asked each assistant the questions above and read what it answered.`
-              : "Sample result shown for illustration — no assistant APIs are connected yet, so this is simulated, not measured."}
+            {`Live scan of ${result.domain}${result.cached ? " (cached result)" : ""} — we asked each assistant the questions above and read what it answered.`}
           </p>
         </div>
       )}

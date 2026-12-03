@@ -1,7 +1,6 @@
-import type { AssistantId, AssistantResult, ScanReport } from "./types";
+import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport } from "./types";
 import { PROVIDERS, configuredProviders } from "./providers";
 import { analyzeAnswers, brandFromDomain, profileDomain, type RawAnswer } from "./reason";
-import { demoScan } from "./demo";
 
 /**
  * Runs a real AI visibility scan: works out what the business is, asks every
@@ -87,7 +86,25 @@ function scoreFrom(results: AssistantResult[]): number {
 const gradeFor = (score: number): ScanReport["grade"] =>
   score < 30 ? "Low" : score < 55 ? "Emerging" : score < 75 ? "Moderate" : "Strong";
 
-export async function runScan(rawDomain: string): Promise<ScanReport | { error: string }> {
+/** What we would check, and what we could not, for a domain we cannot scan now. */
+function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
+  const configured = new Set(configuredProviders().map((p) => p.id));
+  return {
+    state: "queued",
+    domain,
+    brand: brandFromDomain(domain),
+    willCheck: PROVIDERS.filter((p) => configured.has(p.id) || p.id !== "copilot").map(
+      (p) => p.name,
+    ),
+    cannotCheck: PROVIDERS.filter((p) => p.id === "copilot").map((p) => ({
+      name: p.name,
+      note: p.missingNote,
+    })),
+    reason,
+  };
+}
+
+export async function runScan(rawDomain: string): Promise<ScanOutcome> {
   const domain = normalizeDomain(rawDomain);
   if (!domain) return { error: "Enter a valid domain, e.g. yourbrand.com" };
 
@@ -98,15 +115,16 @@ export async function runScan(rawDomain: string): Promise<ScanReport | { error: 
 
   const providers = configuredProviders();
 
-  // Nothing configured — return the clearly-labelled sample instead.
+  // Nothing connected. We used to answer this with a seeded random score and
+  // invented competitor names, captioned "sample" in small grey type at the
+  // bottom. That is the single most trust-destroying thing this product could
+  // do, because the number it fakes is the number it sells. So: no numbers.
   if (!providers.length) {
-    const report = demoScan(domain, brandFromDomain(domain));
-    cache.set(domain, { at: Date.now(), report });
-    return report;
+    return queuedFor(domain, "not-configured");
   }
 
   if (!underDailyLimit()) {
-    return { error: "Daily scan limit reached. Try again tomorrow." };
+    return queuedFor(domain, "budget");
   }
   spend.count += 1;
 

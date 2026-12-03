@@ -1,0 +1,156 @@
+"use client";
+
+import { useState } from "react";
+
+export type QueuedScan = {
+  state: "queued";
+  domain: string;
+  brand: string;
+  willCheck: string[];
+  cannotCheck: { name: string; note: string }[];
+  reason: "not-configured" | "budget";
+};
+
+/**
+ * What a visitor sees when we cannot scan their domain this second.
+ *
+ * This replaces a fabricated score. The old behaviour invented a number, made
+ * up two competitor names, and apologised for it in 12px grey type below the
+ * fold of the card. That is the worst trade a measurement product can make:
+ * the one number it sells is the one number it faked, and anyone who knows
+ * their own category spots it instantly.
+ *
+ * So this shows no numbers at all. It names exactly which assistants will be
+ * queried and which cannot be, takes an address, and says plainly why it is
+ * not guessing. That is a better funnel as well as an honest one — it
+ * captures the lead instead of burning the visit, and a genuine five-assistant
+ * scan takes ~90 seconds, which almost nobody waits out on a first visit.
+ */
+export default function ScanQueued({
+  scan,
+  onReset,
+}: {
+  scan: QueuedScan;
+  onReset: () => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [error, setError] = useState("");
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (state === "busy") return;
+    setState("busy");
+    setError("");
+    try {
+      const res = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          kind: "scan_request",
+          email,
+          company: scan.domain,
+          message: `Requested a full AI visibility scan for ${scan.domain}.`,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+      setState("done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setState("error");
+    }
+  };
+
+  if (state === "done") {
+    return (
+      <div className="queued">
+        <div className="queued-eyebrow">
+          <span className="queued-tick" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </span>
+          Scan requested
+        </div>
+        <h3 className="queued-title">
+          We’ll run the scan for {scan.domain} and send it to {email}.
+        </h3>
+        <p className="queued-body">
+          You’ll get the real figures: which assistants named you, where you ranked, the exact
+          questions we asked, and who got recommended instead. One email, no sequence.
+        </p>
+        <button type="button" className="btn btn-secondary queued-reset" onClick={onReset}>
+          Scan another domain
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="queued">
+      <div className="queued-eyebrow">
+        <span className="queued-dot live-dot" aria-hidden="true" />
+        Ready to scan {scan.domain}
+      </div>
+
+      <h3 className="queued-title">
+        We’ll ask every assistant what it recommends in your category — then tell you whether
+        your name came up.
+      </h3>
+
+      <div className="queued-grid">
+        <div>
+          <div className="queued-label">Will be checked</div>
+          <ul className="queued-list">
+            {scan.willCheck.map((name) => (
+              <li key={name}>
+                <span className="queued-ok" aria-hidden="true">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                {name}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <div className="queued-label">Cannot be checked</div>
+          <ul className="queued-list">
+            {scan.cannotCheck.map((c) => (
+              <li key={c.name} className="queued-off">
+                <span className="queued-dash" aria-hidden="true" />
+                {c.name}
+                <span className="queued-why">{c.note}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <form onSubmit={submit} className="queued-form">
+        <input
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@company.com"
+          aria-label="Where to send your report"
+          className="queued-input"
+        />
+        <button type="submit" className="btn btn-primary queued-submit" disabled={state === "busy"}>
+          {state === "busy" ? "Sending…" : "Send me the report →"}
+        </button>
+      </form>
+
+      {error && <p className="queued-error">{error}</p>}
+
+      <p className="queued-note">
+        {scan.reason === "budget"
+          ? "We’ve hit today’s scan budget, so yours goes in the queue rather than being guessed at."
+          : "A genuine scan across five assistants takes about 90 seconds. We’d rather send you measured numbers than show you an estimate now."}
+      </p>
+    </div>
+  );
+}

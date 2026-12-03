@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { runScan } from "@/lib/scan/engine";
+import { isError } from "@/lib/scan/types";
 
 /**
  * POST /api/scan  { domain: string }
  *
- * Runs a real AI visibility scan when assistant API keys are configured,
- * and returns a clearly-labelled sample otherwise (`mode: "demo"`).
+ * Runs a real AI visibility scan when assistant API keys are configured.
+ * When none are, it returns a `queued` state rather than inventing a score —
+ * see src/lib/scan/types.ts for why that matters more than it looks.
  *
  * Scans call paid APIs, so the engine caches per domain and enforces a
  * daily cap; this handler adds a short per-IP limit on top.
@@ -45,12 +47,11 @@ export async function POST(req: Request) {
   }
 
   const domain = (body as { domain?: unknown })?.domain;
-  const report = await runScan(typeof domain === "string" ? domain : "");
+  const outcome = await runScan(typeof domain === "string" ? domain : "");
 
-  if ("error" in report) {
-    const status = report.error.startsWith("Daily") ? 429 : 422;
-    return NextResponse.json(report, { status });
+  if (isError(outcome)) {
+    return NextResponse.json(outcome, { status: 422 });
   }
 
-  return NextResponse.json(report);
+  return NextResponse.json(outcome);
 }

@@ -53,11 +53,43 @@ export type ScanReport = {
   competitorsAhead: number;
   topCompetitors: string[];
   /**
-   * `live`  — results came from real assistant APIs
-   * `demo`  — no providers configured; deterministic sample data
+   * Always `live`. There is no second mode: a number this product shows is
+   * one it measured, or it is not shown at all.
    */
-  mode: "live" | "demo";
+  mode: "live";
   generatedAt: string;
   /** True when results came from cache rather than a fresh run. */
   cached: boolean;
 };
+
+/**
+ * What a scan returns when it cannot run right now — because no assistant
+ * APIs are connected, or the day's budget is spent.
+ *
+ * This replaces what used to be a fabricated "sample" score. Inventing a
+ * number for a visitor's own domain and captioning it in 12px grey is worse
+ * than useless: it teaches the one person we most need to trust us that our
+ * numbers are decorative. So nothing is invented. We say what we can measure,
+ * say when, and take an address to send it to.
+ *
+ * It is also the better funnel. A real scan takes 60-90 seconds across five
+ * assistants; almost nobody waits that out on a first visit. An emailed
+ * report is both honest and how the rest of this market already works.
+ */
+export type ScanQueued = {
+  state: "queued";
+  domain: string;
+  brand: string;
+  /** Assistants we will actually query, by display name. */
+  willCheck: string[];
+  /** Assistants we cannot query at all, with the reason. */
+  cannotCheck: { name: string; note: string }[];
+  /** Human-readable reason this could not run live. */
+  reason: "not-configured" | "budget";
+};
+
+export type ScanOutcome = ScanReport | ScanQueued | { error: string };
+
+export const isQueued = (r: ScanOutcome): r is ScanQueued =>
+  "state" in r && r.state === "queued";
+export const isError = (r: ScanOutcome): r is { error: string } => "error" in r;
