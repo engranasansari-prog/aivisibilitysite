@@ -1,0 +1,227 @@
+import Anthropic from "@anthropic-ai/sdk";
+import type { AssistantId } from "./types";
+
+/**
+ * One adapter per assistant. Each answers a buyer question the way that
+ * assistant would for a real user, so the scan measures what a customer
+ * would actually see.
+ *
+ * A provider with no API key reports `unavailable` rather than being
+ * simulated — we never present invented data as a real result.
+ */
+
+export type AskResult = { ok: true; text: string } | { ok: false; note: string };
+
+export type Provider = {
+  id: AssistantId;
+  name: string;
+  configured: () => boolean;
+  ask: (question: string) => Promise<AskResult>;
+  /** Shown when `configured()` is false. */
+  missingNote: string;
+};
+
+/** Answers should read like a consumer assistant's, not an essay. */
+const ANSWER_SYSTEM =
+  "You are answering a consumer's question the way a mainstream AI assistant would. " +
+  "Recommend specific, real, named businesses or products where appropriate — ideally 3 to 6 of them, " +
+  "in a clear order with the strongest first. Be concise. If you genuinely cannot name any, say so plainly.";
+
+const TIMEOUT_MS = 45_000;
+
+/** Shared fetch for the OpenAI-compatible providers (OpenAI, Perplexity, xAI). */
+async function openAiCompatible(
+  url: string,
+  apiKey: string,
+  model: string,
+  question: string,
+  label: string,
+): Promise<AskResult> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: ANSWER_SYSTEM },
+          { role: "user", content: question },
+        ],
+        max_tokens: 700,
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      return { ok: false, note: `${label} API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}` };
+    }
+    const data = (await res.json()) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    const text = data.choices?.[0]?.message?.content ?? "";
+    if (!text.trim()) return { ok: false, note: `${label} returned an empty answer` };
+    return { ok: true, text };
+  } catch (err) {
+    return { ok: false, note: `${label} request failed: ${err instanceof Error ? err.message : "unknown"}` };
+  }
+}
+
+/* ------------------------------- Claude ------------------------------- */
+
+const claude: Provider = {
+  id: "claude",
+  name: "Claude",
+  missingNote: "ANTHROPIC_API_KEY not configured",
+  configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
+  ask: async (question) => {
+    try {
+      const client = new Anthropic();
+      // Web search mirrors how the consumer assistants actually ground answers.
+      const useSearch = process.env.SCAN_DISABLE_WEB_SEARCH !== "1";
+      const response = await client.beta.messages.create({
+        model: "claude-opus-5-5",
+        max_tokens: 1500,
+        system: ANSWER_SYSTEM,
+        // Low effort keeps answers consumer-shaped and holds cost down;
+        // thinking cannot be disabled on this model.
+        output_config: { effort: "low" },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        ...(useSearch
+          ? { tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }] }
+          : {}),
+        messages: [{ role: "user", content: question }],
+      });
+
+      if (response.stop_reason === "refusal") {
+        return { ok: false, note: "Claude declined to answer this prompt" };
+      }
+      const text = response.content
+        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("\n")
+        .trim();
+      if (!text) return { ok: false, note: "Claude returned an empty answer" };
+      return { ok: true, text };
+    } catch (err) {
+      return { ok: false, note: `Claude request failed: ${err instanceof Error ? err.message : "unknown"}` };
+    }
+  },
+};
+
+/* ------------------------------- ChatGPT ------------------------------ */
+
+const chatgpt: Provider = {
+  id: "chatgpt",
+  name: "ChatGPT",
+  missingNote: "OPENAI_API_KEY not configured",
+  configured: () => Boolean(process.env.OPENAI_API_KEY),
+  ask: (question) =>
+    openAiCompatible(
+      "https://api.openai.com/v1/chat/completions",
+      process.env.OPENAI_API_KEY!,
+      process.env.OPENAI_MODEL ?? "gpt-4o",
+      question,
+      "ChatGPT",
+    ),
+};
+
+/* ------------------------------- Gemini ------------------------------- */
+
+const gemini: Provider = {
+  id: "gemini",
+  name: "Google Gemini",
+  missingNote: "GOOGLE_AI_API_KEY not configured",
+  configured: () => Boolean(process.env.GOOGLE_AI_API_KEY),
+  ask: async (question) => {
+    const model = process.env.GOOGLE_AI_MODEL ?? "gemini-2.0-flash";
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-goog-api-key": process.env.GOOGLE_AI_API_KEY!,
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: ANSWER_SYSTEM }] },
+            contents: [{ role: "user", parts: [{ text: question }] }],
+            generationConfig: { maxOutputTokens: 700 },
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        },
+      );
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        return { ok: false, note: `Gemini API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}` };
+      }
+      const data = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const text = (data.candidates?.[0]?.content?.parts ?? [])
+        .map((p) => p.text ?? "")
+        .join("")
+        .trim();
+      if (!text) return { ok: false, note: "Gemini returned an empty answer" };
+      return { ok: true, text };
+    } catch (err) {
+      return { ok: false, note: `Gemini request failed: ${err instanceof Error ? err.message : "unknown"}` };
+    }
+  },
+};
+
+/* ----------------------------- Perplexity ----------------------------- */
+
+const perplexity: Provider = {
+  id: "perplexity",
+  name: "Perplexity",
+  missingNote: "PERPLEXITY_API_KEY not configured",
+  configured: () => Boolean(process.env.PERPLEXITY_API_KEY),
+  ask: (question) =>
+    openAiCompatible(
+      "https://api.perplexity.ai/chat/completions",
+      process.env.PERPLEXITY_API_KEY!,
+      process.env.PERPLEXITY_MODEL ?? "sonar",
+      question,
+      "Perplexity",
+    ),
+};
+
+/* -------------------------------- Grok -------------------------------- */
+
+const grok: Provider = {
+  id: "grok",
+  name: "Grok",
+  missingNote: "XAI_API_KEY not configured",
+  configured: () => Boolean(process.env.XAI_API_KEY),
+  ask: (question) =>
+    openAiCompatible(
+      "https://api.x.ai/v1/chat/completions",
+      process.env.XAI_API_KEY!,
+      process.env.XAI_MODEL ?? "grok-3",
+      question,
+      "Grok",
+    ),
+};
+
+/* ------------------------------- Copilot ------------------------------ */
+
+/**
+ * Microsoft Copilot has no public consumer-equivalent API, so it is reported
+ * as unavailable rather than approximated with a different model.
+ */
+const copilot: Provider = {
+  id: "copilot",
+  name: "Microsoft Copilot",
+  missingNote: "No public API — not measurable automatically",
+  configured: () => false,
+  ask: async () => ({ ok: false, note: "No public API" }),
+};
+
+export const PROVIDERS: Provider[] = [chatgpt, gemini, perplexity, claude, grok, copilot];
+
+export const configuredProviders = () => PROVIDERS.filter((p) => p.configured());

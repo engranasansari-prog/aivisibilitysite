@@ -1,0 +1,217 @@
+import type { AssistantId, AssistantResult, ScanReport } from "./types";
+import { PROVIDERS, configuredProviders } from "./providers";
+import { analyzeAnswers, brandFromDomain, profileDomain, type RawAnswer } from "./reason";
+import { demoScan } from "./demo";
+
+/**
+ * Runs a real AI visibility scan: works out what the business is, asks every
+ * configured assistant the questions its buyers would ask, then measures who
+ * got named.
+ *
+ * Scans cost money, so this module owns the spend controls: a per-domain
+ * cache, a cap on questions, and a daily ceiling.
+ */
+
+const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+$/i;
+
+const num = (v: string | undefined, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+const MAX_QUESTIONS = Math.min(6, num(process.env.SCAN_MAX_QUESTIONS, 3));
+const CACHE_TTL_MS = num(process.env.SCAN_CACHE_TTL_MS, 24 * 60 * 60 * 1000);
+const DAILY_LIMIT = num(process.env.SCAN_DAILY_LIMIT, 100);
+
+/** Per-instance cache. Serverless means several instances, which is fine:
+ *  the worst case is a few extra scans, not unbounded spend (the daily cap
+ *  is the real ceiling). Swap for a shared KV store to make it exact. */
+const cache = new Map<string, { at: number; report: ScanReport }>();
+const spend = { day: "", count: 0 };
+
+function underDailyLimit(): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  if (spend.day !== today) {
+    spend.day = today;
+    spend.count = 0;
+  }
+  return spend.count < DAILY_LIMIT;
+}
+
+export function normalizeDomain(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const d = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "")
+    .replace(/^www\./, "");
+  if (!d || d.length > 253 || !DOMAIN_RE.test(d)) return null;
+  return d;
+}
+
+/** Runs tasks with bounded concurrency so we don't open 20 sockets at once. */
+async function pooled<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const i = next++;
+      if (i >= items.length) return;
+      out[i] = await fn(items[i]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+function scoreFrom(results: AssistantResult[]): number {
+  const checked = results.filter((r) => r.status !== "unavailable");
+  if (!checked.length) return 0;
+  const named = checked.filter((r) => r.status === "cited" || r.status === "mentioned");
+
+  // Presence carries most of the score; position adds the rest.
+  const presence = (named.reduce((s, r) => s + r.hitRate, 0) / checked.length) * 70;
+  const position =
+    named.reduce((s, r) => {
+      if (r.rank == null) return s + 10;
+      if (r.rank === 1) return s + 30;
+      if (r.rank <= 3) return s + 22;
+      if (r.rank <= 5) return s + 14;
+      return s + 8;
+    }, 0) / Math.max(1, checked.length);
+
+  return Math.max(0, Math.min(100, Math.round(presence + position)));
+}
+
+const gradeFor = (score: number): ScanReport["grade"] =>
+  score < 30 ? "Low" : score < 55 ? "Emerging" : score < 75 ? "Moderate" : "Strong";
+
+export async function runScan(rawDomain: string): Promise<ScanReport | { error: string }> {
+  const domain = normalizeDomain(rawDomain);
+  if (!domain) return { error: "Enter a valid domain, e.g. yourbrand.com" };
+
+  const hit = cache.get(domain);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
+    return { ...hit.report, cached: true };
+  }
+
+  const providers = configuredProviders();
+
+  // Nothing configured — return the clearly-labelled sample instead.
+  if (!providers.length) {
+    const report = demoScan(domain, brandFromDomain(domain));
+    cache.set(domain, { at: Date.now(), report });
+    return report;
+  }
+
+  if (!underDailyLimit()) {
+    return { error: "Daily scan limit reached. Try again tomorrow." };
+  }
+  spend.count += 1;
+
+  const profile = await profileDomain(domain, MAX_QUESTIONS);
+
+  // Ask every configured assistant every question.
+  const jobs = providers.flatMap((p) => profile.questions.map((q) => ({ provider: p, question: q })));
+  const asked = await pooled(jobs, 4, async ({ provider, question }) => ({
+    assistant: provider.id,
+    question,
+    result: await provider.ask(question),
+  }));
+
+  const answers: RawAnswer[] = asked
+    .filter((a) => a.result.ok)
+    .map((a) => ({
+      assistant: a.assistant,
+      question: a.question,
+      text: (a.result as { ok: true; text: string }).text,
+    }));
+
+  const analyses = await analyzeAnswers(profile.brand, answers);
+
+  // Fold per-question analyses into one result per assistant.
+  const results: AssistantResult[] = PROVIDERS.map((p) => {
+    if (!providers.some((c) => c.id === p.id)) {
+      return {
+        id: p.id as AssistantId,
+        name: p.name,
+        status: "unavailable" as const,
+        rank: null,
+        hitRate: 0,
+        evidence: null,
+        competitors: [],
+        note: p.missingNote,
+      };
+    }
+
+    const mine = analyses.filter((a) => a.assistant === p.id);
+    if (!mine.length) {
+      const failure = asked.find((a) => a.assistant === p.id && !a.result.ok);
+      return {
+        id: p.id as AssistantId,
+        name: p.name,
+        status: "unavailable" as const,
+        rank: null,
+        hitRate: 0,
+        evidence: null,
+        competitors: [],
+        note: failure && !failure.result.ok ? failure.result.note : "No answer returned",
+      };
+    }
+
+    const hits = mine.filter((a) => a.mentioned);
+    const ranks = hits.map((h) => h.rank).filter((r): r is number => typeof r === "number");
+    const competitors = Array.from(new Set(mine.flatMap((a) => a.competitors))).slice(0, 5);
+
+    return {
+      id: p.id as AssistantId,
+      name: p.name,
+      status: hits.length === 0 ? "absent" : ranks.length ? "cited" : "mentioned",
+      rank: ranks.length ? Math.min(...ranks) : null,
+      hitRate: hits.length / mine.length,
+      evidence: hits.find((h) => h.evidence)?.evidence ?? null,
+      competitors,
+      note: null,
+    };
+  });
+
+  const checked = results.filter((r) => r.status !== "unavailable");
+
+  // Every assistant failed (bad key, outage, all unconfigured). Reporting a
+  // 0/100 score here would read as "you are invisible" when in fact we
+  // measured nothing — say so instead.
+  if (!checked.length) {
+    const why = results.find((r) => r.note && !r.note.includes("not configured"))?.note;
+    return {
+      error: why
+        ? `We couldn't reach any AI assistant just now (${why}). Please try again shortly.`
+        : "No AI assistants are connected yet, so this scan couldn't run.",
+    };
+  }
+
+  const named = checked.filter((r) => r.status === "cited" || r.status === "mentioned");
+  const topCompetitors = Array.from(new Set(results.flatMap((r) => r.competitors))).slice(0, 5);
+  const score = scoreFrom(results);
+
+  const report: ScanReport = {
+    domain,
+    brand: profile.brand,
+    category: profile.category,
+    questions: profile.questions,
+    results,
+    score,
+    grade: gradeFor(score),
+    mentionCount: named.length,
+    checkedCount: checked.length,
+    totalAssistants: PROVIDERS.length,
+    competitorsAhead: topCompetitors.length,
+    topCompetitors,
+    mode: "live",
+    generatedAt: new Date().toISOString(),
+    cached: false,
+  };
+
+  cache.set(domain, { at: Date.now(), report });
+  return report;
+}

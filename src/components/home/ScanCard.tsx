@@ -6,19 +6,39 @@ import { SCAN_PLATFORMS } from "@/lib/content";
 
 type ScanPhase = "idle" | "scanning" | "done";
 
+type AssistantStatus = "cited" | "mentioned" | "absent" | "unavailable";
+
 type ScanResult = {
+  domain: string;
+  brand: string;
+  category: string;
+  questions: string[];
   score: number;
   grade: string;
   mentionCount: number;
+  checkedCount: number;
   totalAssistants: number;
   competitorsAhead: number;
-  results: { name: string; mention: boolean; rank: string | null }[];
+  topCompetitors: string[];
+  mode: "live" | "demo";
+  cached: boolean;
+  results: {
+    id: string;
+    name: string;
+    status: AssistantStatus;
+    rank: number | null;
+    hitRate: number;
+    evidence: string | null;
+    competitors: string[];
+    note: string | null;
+  }[];
 };
 
 /**
- * The hero "free AI visibility scan": the stepper animation runs client-side
- * while /api/scan computes a deterministic per-domain demo result; the result
- * view shows whichever finishes last.
+ * The hero "free AI visibility scan". The stepper animation runs client-side
+ * while /api/scan does the real work; the result view shows whichever
+ * finishes last. A live scan queries real assistants, so it can take a while —
+ * the stepper keeps cycling until the answer lands.
  */
 export default function ScanCard() {
   const [phase, setPhase] = useState<ScanPhase>("idle");
@@ -65,9 +85,12 @@ export default function ScanCard() {
   }, []);
 
   // The result appears once the stepper has visited every assistant AND the
-  // API has answered — whichever finishes last flips the phase.
+  // API has answered — whichever finishes last flips the phase. A live scan
+  // queries real assistants, so the stepper holds on the last row and counts
+  // seconds rather than pretending to be finished.
   const stepRef = useRef(0);
   const resultRef = useRef<ScanResult | null>(null);
+  const [elapsed, setElapsed] = useState(0);
 
   const runScan = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,14 +101,17 @@ export default function ScanCard() {
     setError("");
     stepRef.current = 0;
     resultRef.current = null;
+    setElapsed(0);
+    const startedAt = Date.now();
     if (timer.current) clearInterval(timer.current);
     timer.current = setInterval(() => {
+      setElapsed(Math.round((Date.now() - startedAt) / 1000));
       const next = Math.min(5, stepRef.current + 1);
       stepRef.current = next;
       setStep(next);
-      if (next >= 5) {
+      if (next >= 5 && resultRef.current) {
         if (timer.current) clearInterval(timer.current);
-        if (resultRef.current) setPhase("done");
+        setPhase("done");
       }
     }, 460);
     try {
@@ -98,7 +124,10 @@ export default function ScanCard() {
       if (!res.ok) throw new Error(data.error ?? "Scan failed — try again.");
       resultRef.current = data;
       setResult(data);
-      if (stepRef.current >= 5) setPhase("done");
+      if (stepRef.current >= 5) {
+        if (timer.current) clearInterval(timer.current);
+        setPhase("done");
+      }
     } catch (err) {
       if (timer.current) clearInterval(timer.current);
       setPhase("idle");
@@ -211,7 +240,9 @@ export default function ScanCard() {
       {phase === "scanning" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} aria-live="polite">
           <div style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
-            Querying assistants for your category…
+            {step >= 5
+              ? `Reading what each assistant said… ${elapsed}s`
+              : "Querying assistants for your category…"}
           </div>
           {SCAN_PLATFORMS.map((p, i) => {
             const st = i < step ? "done" : i === step ? "active" : "pending";
@@ -304,59 +335,122 @@ export default function ScanCard() {
                 lineHeight: 1.5,
               }}
             >
-              You’re mentioned by{" "}
+              <strong style={{ color: "var(--fg)" }}>{result.brand}</strong> is named by{" "}
               <strong style={{ color: "var(--fg)" }}>
-                {result.mentionCount} of {result.totalAssistants}
+                {result.mentionCount} of {result.checkedCount}
               </strong>{" "}
-              assistants — and{" "}
-              <strong style={{ color: "var(--fg)" }}>
-                {result.competitorsAhead} competitors
-              </strong>{" "}
-              are cited ahead of you. There’s a lot of upside here.
+              assistants we could check
+              {result.topCompetitors.length > 0 && (
+                <>
+                  {" "}— and{" "}
+                  <strong style={{ color: "var(--fg)" }}>
+                    {result.topCompetitors.slice(0, 2).join(", ")}
+                  </strong>{" "}
+                  get recommended instead
+                </>
+              )}
+              . There’s real upside here.
             </div>
           </div>
           <div style={{ display: "grid", gap: 8 }}>
-            {result.results.map((p) => (
+            {result.results.map((p) => {
+              const badge =
+                p.status === "unavailable"
+                  ? { text: "Not checked", tone: "muted" as const }
+                  : p.status === "absent"
+                    ? { text: "Not mentioned", tone: "muted" as const }
+                    : p.rank != null
+                      ? { text: `Cited #${p.rank}`, tone: "accent" as const }
+                      : { text: "Mentioned", tone: "accent" as const };
+              return (
+                <div
+                  key={p.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    padding: "11px 14px",
+                    background: "rgba(255,255,255,0.03)",
+                    borderRadius: 11,
+                    opacity: p.status === "unavailable" ? 0.55 : 1,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <span style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>
+                      {p.name}
+                    </span>
+                    {p.note && (
+                      <div style={{ color: "var(--muted-3)", fontSize: 12, marginTop: 2 }}>
+                        {p.note}
+                      </div>
+                    )}
+                    {!p.note && p.competitors.length > 0 && (
+                      <div style={{ color: "var(--muted-3)", fontSize: 12, marginTop: 2 }}>
+                        Recommends: {p.competitors.slice(0, 3).join(", ")}
+                      </div>
+                    )}
+                  </div>
+                  <span
+                    style={
+                      badge.tone === "accent"
+                        ? {
+                            background: "var(--accent)",
+                            color: "#0B0C0D",
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            padding: "5px 11px",
+                            borderRadius: 999,
+                            whiteSpace: "nowrap",
+                            boxShadow: "0 2px 14px -4px var(--accent)",
+                          }
+                        : {
+                            background: "rgba(255,255,255,0.06)",
+                            color: "var(--muted-2)",
+                            border: "1px solid rgba(255,255,255,0.1)",
+                            fontSize: 12.5,
+                            fontWeight: 700,
+                            padding: "5px 11px",
+                            borderRadius: 999,
+                            whiteSpace: "nowrap",
+                          }
+                    }
+                  >
+                    {badge.text}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {result.questions.length > 0 && (
+            <div style={{ marginTop: 16 }}>
               <div
-                key={p.name}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "11px 14px",
-                  background: "rgba(255,255,255,0.03)",
-                  borderRadius: 11,
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 11,
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: "var(--muted-3)",
+                  marginBottom: 8,
                 }}
               >
-                <span style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>{p.name}</span>
-                <span
-                  style={
-                    p.mention
-                      ? {
-                          background: "var(--accent)",
-                          color: "#0B0C0D",
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          padding: "5px 11px",
-                          borderRadius: 999,
-                          boxShadow: "0 2px 14px -4px var(--accent)",
-                        }
-                      : {
-                          background: "rgba(255,255,255,0.06)",
-                          color: "var(--muted-2)",
-                          border: "1px solid rgba(255,255,255,0.1)",
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          padding: "5px 11px",
-                          borderRadius: 999,
-                        }
-                  }
-                >
-                  {p.mention ? `Cited ${p.rank}` : "Not mentioned"}
-                </span>
+                Questions we asked
               </div>
-            ))}
-          </div>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: 18,
+                  color: "var(--muted)",
+                  fontSize: 14,
+                  lineHeight: 1.6,
+                }}
+              >
+                {result.questions.map((q) => (
+                  <li key={q}>{q}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
             <Link
               href="/pricing"
@@ -383,7 +477,9 @@ export default function ScanCard() {
             </button>
           </div>
           <p style={{ color: "var(--muted-3)", fontSize: 12, margin: "16px 0 0" }}>
-            Sample result shown for illustration.
+            {result.mode === "live"
+              ? `Live scan of ${result.domain}${result.cached ? " (cached result)" : ""} — we asked each assistant the questions above and read what it answered.`
+              : "Sample result shown for illustration — no assistant APIs are connected yet, so this is simulated, not measured."}
           </p>
         </div>
       )}
