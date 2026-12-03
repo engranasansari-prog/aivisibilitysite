@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { abs } from "@/lib/site";
+import { ARTICLES } from "@/content";
 
 const LAST_MODIFIED = new Date("2026-08-14");
 
@@ -27,6 +28,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/resources/ai-visibility-guide", 0.8, "monthly"),
     page("/resources/geo-vs-seo", 0.8, "monthly"),
     page("/resources/glossary", 0.7, "monthly"),
+    ...ARTICLES.map((a) => ({
+      url: abs(`/resources/${a.slug}`),
+      lastModified: new Date(a.updated ?? a.published),
+      changeFrequency: "monthly" as const,
+      priority: 0.75,
+    })),
     page("/privacy", 0.2, "yearly"),
     page("/terms", 0.2, "yearly"),
     page("/security", 0.3, "yearly"),

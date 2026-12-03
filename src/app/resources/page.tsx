@@ -5,6 +5,7 @@ import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
+import { ARTICLES, LEGACY_RESOURCES } from "@/content";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -14,25 +15,19 @@ export const metadata: Metadata = {
 };
 
 const RESOURCES = [
-  {
-    tag: "GUIDE",
-    title: "The AI Visibility Guide",
-    body: "What AI visibility is, how assistants pick which brands to mention, and the full playbook for earning citations.",
-    href: "/resources/ai-visibility-guide",
-  },
-  {
-    tag: "GUIDE",
-    title: "GEO vs SEO",
-    body: "Where generative engine optimization genuinely differs from classic SEO, what carries over, and how to run both.",
-    href: "/resources/geo-vs-seo",
-  },
-  {
-    tag: "REFERENCE",
-    title: "Glossary",
-    body: "AEO, GEO, mention rate, share of voice, entities, AI crawlers — every term, defined in plain English.",
-    href: "/resources/glossary",
-  },
-] as const;
+  ...LEGACY_RESOURCES.map((r) => ({
+    tag: r.tag as string,
+    title: r.title,
+    body: r.description,
+    href: r.href,
+  })),
+  ...ARTICLES.map((a) => ({
+    tag: a.tag as string,
+    title: a.title,
+    body: a.description,
+    href: `/resources/${a.slug}`,
+  })),
+];
 
 export default function ResourcesPage() {
   return (
@@ -70,8 +65,7 @@ export default function ResourcesPage() {
             margin: "22px 0 0",
           }}
         >
-          Practical, technical, no-fluff guides to AI visibility — the same thinking we apply for
-          clients, written down.
+          Practical, technical, no-fluff guides to AI visibility — the same thinking we apply for clients, written down. No invented statistics, no hand-waving.
         </Reveal>
       </div>
       <Stagger

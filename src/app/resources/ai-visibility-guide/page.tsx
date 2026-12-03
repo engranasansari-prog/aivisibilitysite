@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
 import { articleLd, breadcrumbLd } from "@/lib/jsonld";
@@ -152,7 +153,7 @@ export default function AiVisibilityGuidePage() {
         <p>
           No. They overlap at the foundation, but the target is different: SEO optimizes for a
           ranked list of links; AI visibility optimizes for being named inside a generated
-          answer. See <a href="/resources/geo-vs-seo">GEO vs SEO</a> for a full comparison.
+          answer. See <Link href="/resources/geo-vs-seo">GEO vs SEO</Link> for a full comparison.
         </p>
         <h3>How long does it take to see movement?</h3>
         <p>

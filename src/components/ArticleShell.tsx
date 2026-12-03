@@ -11,10 +11,12 @@ type ArticleShellProps = {
   children: ReactNode;
   /** Optional CTA under the article body. */
   cta?: { label: string; href: Route };
+  /** Small line under the lede, e.g. "HOW-TO · 7 min read". */
+  meta?: string;
 };
 
 /** Shared layout for resource guides and legal pages. */
-export default function ArticleShell({ eyebrow, title, lede, children, cta }: ArticleShellProps) {
+export default function ArticleShell({ eyebrow, title, lede, children, cta, meta }: ArticleShellProps) {
   return (
     <>
       <div style={{ padding: "170px 28px 40px", maxWidth: 900, margin: "0 auto" }}>
@@ -46,6 +48,7 @@ export default function ArticleShell({ eyebrow, title, lede, children, cta }: Ar
         >
           {lede}
         </Reveal>
+        {meta && <div className="article-meta">{meta}</div>}
       </div>
       <div style={{ padding: "10px 28px 90px", maxWidth: 900, margin: "0 auto" }}>
         <article className="prose">{children}</article>

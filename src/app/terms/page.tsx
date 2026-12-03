@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
 
@@ -52,7 +53,7 @@ export default function TermsPage() {
 
       <h2>Contact</h2>
       <p>
-        Questions about these terms? Use the <a href="/contact">contact page</a>.
+        Questions about these terms? Use the <Link href="/contact">contact page</Link>.
       </p>
     </ArticleShell>
   );

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
 
@@ -30,12 +31,12 @@ export default function SecurityPage() {
       <h2>Data handling</h2>
       <ul>
         <li>We store the minimum needed to run your scans and reports.</li>
-        <li>Data deletion requests are honored — see our <a href="/privacy">privacy policy</a>.</li>
+        <li>Data deletion requests are honored — see our <Link href="/privacy">privacy policy</Link>.</li>
       </ul>
 
       <h2>Responsible disclosure</h2>
       <p>
-        Found a vulnerability? Please report it through the <a href="/contact">contact page</a>{" "}
+        Found a vulnerability? Please report it through the <Link href="/contact">contact page</Link>{" "}
         with enough detail to reproduce. We respond quickly, act on valid reports, and won’t
         pursue good-faith research.
       </p>

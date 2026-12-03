@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
 
@@ -47,13 +48,13 @@ export default function PrivacyPage() {
       <p>
         We keep personal data only as long as needed for the purposes above. You can request
         access, correction or deletion of your data at any time via our{" "}
-        <a href="/contact">contact form</a>. If you are in a jurisdiction with specific privacy
+        <Link href="/contact">contact form</Link>. If you are in a jurisdiction with specific privacy
         rights (e.g. CCPA/CPRA, GDPR), we honor the rights those laws grant you.
       </p>
 
       <h2>Contact</h2>
       <p>
-        Privacy questions? Reach us through the <a href="/contact">contact page</a>.
+        Privacy questions? Reach us through the <Link href="/contact">contact page</Link>.
       </p>
     </ArticleShell>
   );
