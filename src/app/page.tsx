@@ -3,20 +3,12 @@ import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import Ticker from "@/components/home/Ticker";
 import ProductPreview from "@/components/home/ProductPreview";
+import FeatureSwitcher from "@/components/home/FeatureSwitcher";
 import Methodology from "@/components/home/Methodology";
 import ShiftDiagram from "@/components/home/ShiftDiagram";
-import Bar from "@/components/motion/Bar";
-import CountUp from "@/components/motion/CountUp";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
-import Stagger from "@/components/motion/Stagger";
 import ScrollTopButton from "@/components/ScrollTopButton";
-import {
-  BENTO_BENCHMARK,
-  BENTO_COPY,
-  BENTO_TRACKING,
-  HOW_IT_WORKS_STEPS,
-} from "@/lib/content";
 
 const h2Style: CSSProperties = {
   fontFamily: "var(--font-display)",
@@ -28,13 +20,6 @@ const h2Style: CSSProperties = {
   color: "var(--fg)",
 };
 
-const bentoTagStyle: CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  fontSize: 11,
-  letterSpacing: "0.14em",
-  color: "var(--accent-ink)",
-};
-
 export default function Home() {
   return (
     <>
@@ -42,7 +27,7 @@ export default function Home() {
       <Ticker />
 
       {/* 001 — The shift */}
-      <div style={{ position: "relative", padding: "140px 28px", overflow: "hidden" }}>
+      <div style={{ position: "relative", padding: "96px 28px", overflow: "hidden" }}>
         <div
           aria-hidden="true"
           style={{
@@ -78,7 +63,7 @@ export default function Home() {
       </div>
 
       {/* The product itself — shown, not described */}
-      <div className="band band-raise" style={{ padding: "130px 28px 150px" }}>
+      <div className="band band-raise" style={{ padding: "92px 28px 100px" }}>
         <div style={{ maxWidth: 1060, margin: "0 auto" }}>
           <Eyebrow>The dashboard</Eyebrow>
           <Reveal as="h2" style={{ ...h2Style, maxWidth: "19ch", marginBottom: 18 }}>
@@ -102,7 +87,7 @@ export default function Home() {
       </div>
 
       {/* 002 — The platform (bento) */}
-      <div style={{ padding: "0 28px 150px" }}>
+      <div style={{ padding: "0 28px 100px" }}>
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
           <div
             style={{
@@ -124,343 +109,15 @@ export default function Home() {
               Explore the platform →
             </Link>
           </div>
-          <Stagger className="bento">
-            <div className="card card-hover bento-7">
-              <div style={bentoTagStyle}>{BENTO_COPY.track.tag}</div>
-              <h3
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 700,
-                  fontSize: 24,
-                  letterSpacing: "-0.015em",
-                  margin: "12px 0 8px",
-                  color: "var(--fg)",
-                }}
-              >
-                {BENTO_COPY.track.title}
-              </h3>
-              <p
-                style={{
-                  color: "var(--muted)",
-                  fontSize: 15.5,
-                  lineHeight: 1.55,
-                  margin: "0 0 24px",
-                }}
-              >
-                {BENTO_COPY.track.body}
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {BENTO_TRACKING.map((row, i) => (
-                  <div key={row.name}>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        color: "var(--body-muted)",
-                        fontSize: 13,
-                        marginBottom: 6,
-                      }}
-                    >
-                      <span>{row.name}</span>
-                      <CountUp
-                        value={row.value}
-                        suffix="%"
-                        style={{ fontFamily: "var(--font-mono)" }}
-                      />
-                    </div>
-                    <Bar value={row.value} glow={i === 0} />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="card card-hover bento-5">
-              <div style={bentoTagStyle}>{BENTO_COPY.benchmark.tag}</div>
-              <h3
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 700,
-                  fontSize: 24,
-                  letterSpacing: "-0.015em",
-                  margin: "12px 0 8px",
-                  color: "var(--fg)",
-                }}
-              >
-                {BENTO_COPY.benchmark.title}
-              </h3>
-              <p
-                style={{
-                  color: "var(--muted)",
-                  fontSize: 15.5,
-                  lineHeight: 1.55,
-                  margin: "0 0 22px",
-                }}
-              >
-                {BENTO_COPY.benchmark.body}
-              </p>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {BENTO_BENCHMARK.map((row) => (
-                  <div
-                    key={row.name}
-                    style={
-                      row.self
-                        ? {
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            padding: "9px 14px",
-                            background: "var(--accent)",
-                            color: "var(--on-accent)",
-                            borderRadius: 10,
-                            fontWeight: 700,
-                            fontSize: 14,
-                            boxShadow: "var(--shadow-sm)",
-                          }
-                        : {
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            padding: "9px 14px",
-                            background: "var(--surface-2)",
-                            borderRadius: 10,
-                            color: "var(--body-muted)",
-                            fontSize: 14,
-                          }
-                    }
-                  >
-                    <span>{row.name}</span>
-                    <CountUp
-                      value={row.value}
-                      suffix="%"
-                      style={{ fontFamily: "var(--font-mono)" }}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-            {BENTO_COPY.cells.map((cell) => (
-              <div key={cell.tag} className="card card-hover bento-4">
-                <div style={bentoTagStyle}>{cell.tag}</div>
-                <h3
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 700,
-                    fontSize: 21,
-                    letterSpacing: "-0.01em",
-                    margin: "12px 0 8px",
-                    color: "var(--fg)",
-                  }}
-                >
-                  {cell.title}
-                </h3>
-                <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.55, margin: 0 }}>
-                  {cell.body}
-                </p>
-              </div>
-            ))}
-            <div
-              className="card card-hover-accent35 bento-12"
-              style={{
-                padding: "26px 32px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 24,
-                flexWrap: "wrap",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-                <span
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: "50%",
-                    background: "var(--accent)",
-                    animation: "cig-pulse 1.8s ease-in-out infinite",
-                    flex: "none",
-                  }}
-                />
-                <div>
-                  <div
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontWeight: 700,
-                      fontSize: 19,
-                      color: "var(--fg)",
-                    }}
-                  >
-                    {BENTO_COPY.alerts.title}
-                  </div>
-                  <div style={{ color: "var(--muted)", fontSize: 14.5 }}>
-                    {BENTO_COPY.alerts.body}
-                  </div>
-                </div>
-              </div>
-              <span
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 12,
-                  color: "var(--muted-3)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {BENTO_COPY.alerts.channels}
-              </span>
-            </div>
-          </Stagger>
+          <FeatureSwitcher />
         </div>
-      </div>
-
-      {/* 003 — How it works */}
-      <div className="band band-sunk" style={{ padding: "130px 28px 150px" }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-          <Eyebrow>003 — How it works</Eyebrow>
-          <Reveal as="h2" style={{ ...h2Style, margin: "22px 0 60px", maxWidth: "18ch" }}>
-            From invisible to cited, in four moves.
-          </Reveal>
-          <Stagger
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-              gap: 16,
-            }}
-          >
-            {HOW_IT_WORKS_STEPS.map((step) => (
-              <div
-                key={step.num}
-                style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 22 }}
-              >
-                <div
-                  style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent-ink)" }}
-                >
-                  {step.num}
-                </div>
-                <h3
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 700,
-                    fontSize: 21,
-                    margin: "12px 0 8px",
-                    color: "var(--fg)",
-                  }}
-                >
-                  {step.title}
-                </h3>
-                <p style={{ color: "var(--muted)", fontSize: 15.5, lineHeight: 1.55, margin: 0 }}>
-                  {step.body}
-                </p>
-              </div>
-            ))}
-          </Stagger>
-        </div>
-      </div>
-
-      {/* hybrid model */}
-      <div style={{ padding: "130px 28px 150px" }}>
-        <Stagger
-          style={{
-            maxWidth: 1200,
-            margin: "0 auto",
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))",
-            gap: 16,
-          }}
-        >
-          <div className="card card-hover-line" style={{ borderRadius: 26, padding: 42 }}>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 11.5,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: "var(--muted)",
-              }}
-            >
-              Self-serve
-            </div>
-            <h3
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 700,
-                fontSize: 30,
-                letterSpacing: "-0.02em",
-                margin: "14px 0 12px",
-                color: "var(--fg)",
-              }}
-            >
-              The Platform
-            </h3>
-            <p
-              style={{ color: "var(--muted)", fontSize: 16.5, lineHeight: 1.6, margin: "0 0 24px" }}
-            >
-              Full visibility tracking, benchmarking and optimization playbooks. Perfect if you
-              have a team ready to run with the insights.
-            </p>
-            <Link href="/platform" className="link-quiet">
-              See the platform →
-            </Link>
-          </div>
-          <div
-            style={{
-              position: "relative",
-              overflow: "hidden",
-              background:
-                "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 30%, transparent), var(--surface-1))",
-              border: "1px solid color-mix(in srgb, var(--accent-ink) 28%, transparent)",
-              borderRadius: 26,
-              padding: 42,
-              boxShadow: "var(--shadow-xl)",
-            }}
-          >
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 11.5,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: "var(--accent-ink)",
-              }}
-            >
-              Done-for-you
-            </div>
-            <h3
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 700,
-                fontSize: 30,
-                letterSpacing: "-0.02em",
-                margin: "14px 0 12px",
-                color: "var(--fg)",
-              }}
-            >
-              Managed Service
-            </h3>
-            <p
-              style={{
-                color: "var(--body-muted)",
-                fontSize: 16.5,
-                lineHeight: 1.6,
-                margin: "0 0 24px",
-              }}
-            >
-              A dedicated AI-visibility strategist and content team who do the work —
-              implementation, production and reporting — while you run your business.
-            </p>
-            <Link
-              href="/pricing"
-              className="btn btn-primary"
-              style={{ padding: "12px 22px", boxShadow: "var(--shadow-md)" }}
-            >
-              Explore managed →
-            </Link>
-          </div>
-        </Stagger>
       </div>
 
       {/* Trust through method, not invented quotes */}
       <Methodology />
 
       {/* CTA band */}
-      <div style={{ padding: "0 28px 150px" }}>
+      <div style={{ padding: "0 28px 100px" }}>
         <Reveal
           className="cta-band"
           style={{

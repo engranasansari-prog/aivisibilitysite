@@ -4,14 +4,15 @@ import { breadcrumbLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import AnswerMosaic from "@/components/company/AnswerMosaic";
+import BrandFacts from "@/components/company/BrandFacts";
 import Stagger from "@/components/motion/Stagger";
 import { VALUES } from "@/lib/content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/company" },
-  title: "Company",
+  title: "Company & Brand Facts",
   description:
-    "We help businesses stay findable in the age of AI answers. US-based, expanding to EU and Australia.",
+    "We help businesses stay findable in the age of AI answers. US-based, expanding to EU and Australia. Citable facts, boilerplate and what we do not claim.",
 };
 
 export default function CompanyPage() {
@@ -53,7 +54,7 @@ export default function CompanyPage() {
       </div>
 
       {/* What we actually do, shown — not an empty photo dropzone */}
-      <div style={{ padding: "20px 28px 50px", maxWidth: 1060, margin: "0 auto" }}>
+      <div style={{ padding: "16px 28px 44px", maxWidth: 1060, margin: "0 auto" }}>
         <AnswerMosaic />
       </div>
 
@@ -113,7 +114,7 @@ export default function CompanyPage() {
       {/* values */}
       <Stagger
         style={{
-          padding: "20px 28px 50px",
+          padding: "16px 28px 44px",
           maxWidth: 1200,
           margin: "0 auto",
           display: "grid",
@@ -259,6 +260,14 @@ export default function CompanyPage() {
             </Stagger>
           </div>
         </Reveal>
+      </div>
+
+      {/* Citable facts — folded in from the old /press page. Separating them
+          split the company's story across two URLs for no benefit. */}
+      <div className="band band-sunk" style={{ padding: "88px 28px 96px" }}>
+        <div style={{ maxWidth: 860, margin: "0 auto" }}>
+          <BrandFacts />
+        </div>
       </div>
     </>
   );

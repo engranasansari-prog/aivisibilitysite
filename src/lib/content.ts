@@ -1,53 +1,52 @@
-export type NavKey = "home" | "platform" | "method" | "solutions" | "pricing" | "company";
+export type NavKey = "home" | "platform" | "solutions" | "pricing" | "company";
 
+/**
+ * Four items, not five. "How it works" pointed at the same page as
+ * "Platform" once the two were merged, and a nav that offers the same
+ * destination twice makes a visitor work out which one they want.
+ */
 export const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "platform", label: "Platform", href: "/platform" },
-  { key: "method", label: "How it works", href: "/how-it-works" },
   { key: "solutions", label: "Solutions", href: "/solutions" },
   { key: "pricing", label: "Pricing", href: "/pricing" },
   { key: "company", label: "Company", href: "/company" },
 ];
 
+/**
+ * Three columns, eleven links, every one a different destination.
+ *
+ * It had twenty-two links pointing at about eleven places — five
+ * "Solutions" entries that all landed on the same page, "About" and
+ * "Press" on the same page, "Platform" and "How it works" on the same
+ * page. Padding a footer out to look substantial costs the one thing a
+ * footer is for: letting someone find a specific thing quickly.
+ */
 export const FOOTER_COLUMNS: { title: string; links: { text: string; href: string }[] }[] = [
   {
-    title: "Platform",
+    title: "Product",
     links: [
-      { text: "Visibility Tracking", href: "/platform#tracking" },
-      { text: "Competitor Benchmarking", href: "/platform#benchmarking" },
-      { text: "Answer Optimization", href: "/platform#aeo" },
-      { text: "GEO", href: "/platform#geo" },
-      { text: "Local AI Visibility", href: "/platform#local" },
-      { text: "Alerts & Reporting", href: "/platform#reporting" },
+      { text: "Platform", href: "/platform" },
+      { text: "How it works", href: "/platform#the-engagement" },
+      { text: "Pricing", href: "/pricing" },
+      { text: "Free scan", href: "/#scan" },
     ],
   },
   {
     title: "Solutions",
     links: [
-      { text: "Local Business", href: "/solutions" },
-      { text: "E-commerce", href: "/solutions" },
-      { text: "SaaS & Tech", href: "/solutions" },
-      { text: "Enterprise", href: "/solutions" },
-      { text: "Agencies", href: "/solutions" },
+      { text: "Local & small business", href: "/solutions#local" },
+      { text: "E-commerce & DTC", href: "/solutions#ecommerce" },
+      { text: "SaaS & tech", href: "/solutions#saas" },
+      { text: "Agencies", href: "/solutions#agencies" },
     ],
   },
   {
-    title: "Company",
+    title: "Learn",
     links: [
-      { text: "About", href: "/company" },
-      { text: "How it works", href: "/how-it-works" },
-      { text: "Pricing", href: "/pricing" },
-      { text: "Contact", href: "/contact" },
-      { text: "Press & brand facts", href: "/press" },
-    ],
-  },
-  {
-    title: "Resources",
-    links: [
-      { text: "AI Visibility Guide", href: "/resources/ai-visibility-guide" },
-      { text: "GEO vs SEO", href: "/resources/geo-vs-seo" },
-      { text: "Glossary", href: "/resources/glossary" },
       { text: "All resources", href: "/resources" },
-      { text: "Free Scan", href: "/#scan" },
+      { text: "Glossary", href: "/resources/glossary" },
+      { text: "Company & brand facts", href: "/company" },
+      { text: "Contact", href: "/contact" },
     ],
   },
 ];
@@ -147,54 +146,60 @@ export const DISCIPLINES = [
   },
 ];
 
+/**
+ * The method, in five steps. There used to be two lists of these saying
+ * nearly the same thing in different words — one for the homepage, one for
+ * the how-it-works page — which meant any edit had to be made twice and
+ * usually was not.
+ */
 export const PROCESS_STEPS = [
-  { num: "01", title: "Baseline", body: "Map your category questions and score your current visibility across all assistants." },
-  { num: "02", title: "Diagnose", body: "Identify gaps, winning competitors and the reasons behind every citation." },
-  { num: "03", title: "Optimize", body: "Fix content, structure, schema and entities — self-serve or done-for-you." },
-  { num: "04", title: "Amplify", body: "Build the authority signals and coverage models reward with citations." },
-  { num: "05", title: "Measure", body: "Track the climb, prove impact and iterate every month." },
+  { num: "01", title: "Baseline", body: "We map your category's real questions and scan every assistant to score where you stand today." },
+  { num: "02", title: "Diagnose", body: "Pinpoint the gaps, the winning competitors, and the exact reasons models cite them over you." },
+  { num: "03", title: "Optimize", body: "Fix content, structure, schema and entities so models can trust and quote you — self-serve or done-for-you." },
+  { num: "04", title: "Amplify", body: "Build the authority signals and third-party coverage that models reward with citations." },
+  { num: "05", title: "Measure", body: "Watch your score climb, track wins per assistant, and report the impact to everyone who cares." },
 ];
 
-export const HOW_IT_WORKS_STEPS = [
-  { num: "[ 01 ]", title: "Baseline", body: "We map your category's real questions and scan every assistant to score where you stand today." },
-  { num: "[ 02 ]", title: "Diagnose", body: "Pinpoint the gaps, the winning competitors, and the exact reasons models cite them over you." },
-  { num: "[ 03 ]", title: "Optimize", body: "Fix content, structure, schema and entities so models can trust and quote you — self-serve or done-for-you." },
-  { num: "[ 04 ]", title: "Measure", body: "Watch your score climb, track wins per assistant, and report the impact to everyone who cares." },
-];
-
+/** `slug` anchors each card, so links can land on the right one. */
 export const SOLUTIONS = [
   {
     tag: "LOCAL / SMB",
+    slug: "local",
     title: "Local & Small Business",
     body: "Be the shop, clinic or firm assistants recommend for “near me” and local questions in your area.",
     win: "Win local + “near me” answers",
   },
   {
     tag: "E-COMMERCE / DTC",
+    slug: "ecommerce",
     title: "E-commerce & DTC",
     body: "Get your products named and compared when shoppers ask AI what to buy.",
     win: "Own product-recommendation prompts",
   },
   {
     tag: "SAAS / TECH",
+    slug: "saas",
     title: "SaaS & Tech",
     body: "Become the tool assistants suggest in your category, with the right features cited.",
     win: "Lead “best software for…” answers",
   },
   {
     tag: "MID-MARKET",
+    slug: "mid-market",
     title: "Mid-Market",
     body: "Scale visibility across products and regions with tracking, benchmarking and expert support.",
     win: "Consistent multi-brand coverage",
   },
   {
     tag: "ENTERPRISE",
+    slug: "enterprise",
     title: "Enterprise",
     body: "Protect and grow brand presence across markets with governance, SSO and custom reporting.",
     win: "Enterprise-grade visibility control",
   },
   {
     tag: "AGENCIES",
+    slug: "agencies",
     title: "Agencies",
     body: "Add AI visibility to your services with white-label reporting and multi-client dashboards.",
     win: "A new, in-demand service line",

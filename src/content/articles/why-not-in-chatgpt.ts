@@ -115,7 +115,7 @@ export const article: Article = {
     },
     {
       t: "p",
-      text: "Fix them in that order. The mechanical causes are cheap and fast; the authority ones compound slowly and are what eventually make you the default recommendation. For the full method, read [the AI visibility guide](/resources/ai-visibility-guide).",
+      text: "Fix them in that order. The mechanical causes are cheap and fast; the authority ones compound slowly and are what eventually make you the default recommendation. For the full method, read [the AI visibility guide](/resources/how-to-get-cited-by-ai-assistants).",
     },
   ],
 };

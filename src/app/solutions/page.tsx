@@ -62,8 +62,14 @@ export default function SolutionsPage() {
         {SOLUTIONS.map((s) => (
           <div
             key={s.tag}
+            id={s.slug}
             className="card card-hover"
-            style={{ padding: 34, display: "flex", flexDirection: "column" }}
+            style={{
+              padding: 34,
+              display: "flex",
+              flexDirection: "column",
+              scrollMarginTop: 110,
+            }}
           >
             <div
               style={{

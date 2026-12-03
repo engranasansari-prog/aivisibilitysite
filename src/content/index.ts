@@ -43,22 +43,14 @@ export function relatedArticles(article: Article, count = 3): Article[] {
   return [...picked, ...filler].slice(0, count);
 }
 
-/** The three hand-built resources that predate the content system. */
+/**
+ * The one hand-built resource that is not an article.
+ *
+ * The guide and the GEO-vs-SEO comparison used to live here too, as pages
+ * that duplicated articles of the same name — two URLs competing for one
+ * query, which is why neither ranked. They now 301 to the articles.
+ */
 export const LEGACY_RESOURCES = [
-  {
-    tag: "GUIDE" as const,
-    title: "The AI Visibility Guide",
-    description:
-      "What AI visibility is, how assistants pick which brands to mention, and the full playbook for earning citations.",
-    href: "/resources/ai-visibility-guide",
-  },
-  {
-    tag: "COMPARISON" as const,
-    title: "GEO vs SEO",
-    description:
-      "Where generative engine optimization genuinely differs from classic SEO, what carries over, and how to run both.",
-    href: "/resources/geo-vs-seo",
-  },
   {
     tag: "REFERENCE" as const,
     title: "Glossary",

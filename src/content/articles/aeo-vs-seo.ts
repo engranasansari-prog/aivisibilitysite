@@ -25,7 +25,7 @@ export const article: Article = {
       a: "Usually yes. Clear question-led headings, direct answers and FAQ markup are the same patterns that win featured snippets and People Also Ask placements.",
     },
   ],
-  related: ["geo-vs-seo", "how-to-get-cited-by-ai-assistants"],
+  related: ["what-is-llms-txt", "how-to-get-cited-by-ai-assistants"],
   blocks: [
     {
       t: "answer",
@@ -94,7 +94,7 @@ export const article: Article = {
     },
     {
       t: "p",
-      text: "For the broader entity and reputation side of this, read [GEO vs SEO](/resources/geo-vs-seo).",
+      text: "For the broader entity and reputation side of this, read [GEO vs SEO](/resources/aeo-vs-seo).",
     },
   ],
 };

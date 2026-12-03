@@ -8,13 +8,13 @@ import CountUp from "@/components/motion/CountUp";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
-import { CAPABILITIES, DASHBOARD_MENTION_RATE, DASHBOARD_SHARE_OF_VOICE } from "@/lib/content";
+import { CAPABILITIES, DISCIPLINES, PROCESS_STEPS, DASHBOARD_MENTION_RATE, DASHBOARD_SHARE_OF_VOICE } from "@/lib/content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/platform" },
-  title: "Platform",
+  title: "Platform & How It Works",
   description:
-    "Your command center for AI visibility. See, understand and grow how AI assistants talk about your business — in one clean, fast workspace.",
+    "Your command center for AI visibility: tracking, competitor benchmarking, AEO, GEO and local — plus exactly how an engagement runs, step by step.",
 };
 
 const dashCardStyle: CSSProperties = {
@@ -212,7 +212,7 @@ export default function PlatformPage() {
       {/* capabilities */}
       <Stagger
         style={{
-          padding: "70px 28px 110px",
+          padding: "60px 28px 96px",
           maxWidth: 1200,
           margin: "0 auto",
           display: "grid",
@@ -260,8 +260,146 @@ export default function PlatformPage() {
         ))}
       </Stagger>
 
+      {/* The four disciplines — folded in from /how-it-works, which was the
+          same story told on a second page. */}
+      <div className="band band-sunk" style={{ padding: "92px 28px 100px" }}>
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+          <Eyebrow>The disciplines</Eyebrow>
+          <Reveal
+            as="h2"
+            style={{
+              fontFamily: "var(--font-display)",
+              fontWeight: 800,
+              fontSize: "clamp(30px,4.2vw,50px)",
+              lineHeight: 1.04,
+              letterSpacing: "-0.03em",
+              color: "var(--fg)",
+              margin: "22px 0 0",
+              maxWidth: "18ch",
+            }}
+          >
+            Four disciplines. One visibility engine.
+          </Reveal>
+          <Reveal
+            as="p"
+            style={{
+              fontSize: 18.5,
+              lineHeight: 1.6,
+              color: "var(--muted)",
+              maxWidth: "54ch",
+              margin: "20px 0 44px",
+            }}
+          >
+            AI visibility isn’t a single trick — it’s four disciplines working together. We run
+            all of them so your business shows up wherever answers are generated.
+          </Reveal>
+          <Stagger
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
+              gap: 16,
+            }}
+          >
+            {DISCIPLINES.map((d) => (
+              <div key={d.abbr} className="card card-hover" style={{ padding: 32 }}>
+                <div
+                  style={{
+                    display: "inline-block",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    letterSpacing: "0.08em",
+                    background: "var(--accent)",
+                    color: "var(--on-accent)",
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    boxShadow: "var(--shadow-sm)",
+                  }}
+                >
+                  {d.abbr}
+                </div>
+                <h3
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontWeight: 700,
+                    fontSize: 22,
+                    letterSpacing: "-0.015em",
+                    margin: "18px 0 10px",
+                    color: "var(--fg)",
+                  }}
+                >
+                  {d.title}
+                </h3>
+                <p style={{ color: "var(--muted)", fontSize: 15.5, lineHeight: 1.6, margin: 0 }}>
+                  {d.body}
+                </p>
+              </div>
+            ))}
+          </Stagger>
+        </div>
+      </div>
+
+      {/* How an engagement runs */}
+      <div
+        id="the-engagement"
+        style={{ padding: "92px 28px 36px", maxWidth: 1200, margin: "0 auto", scrollMarginTop: 90 }}
+      >
+        <Eyebrow>The engagement</Eyebrow>
+        <Reveal
+          as="h2"
+          style={{
+            fontFamily: "var(--font-display)",
+            fontWeight: 800,
+            fontSize: "clamp(30px,4.2vw,50px)",
+            lineHeight: 1.04,
+            letterSpacing: "-0.03em",
+            color: "var(--fg)",
+            margin: "22px 0 44px",
+            maxWidth: "16ch",
+          }}
+        >
+          How an engagement runs.
+        </Reveal>
+        <Stagger
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))",
+            gap: 24,
+          }}
+        >
+          {PROCESS_STEPS.map((pr) => (
+            <div key={pr.num} style={{ borderTop: "2px solid var(--data-1)", paddingTop: 18 }}>
+              <div
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 12,
+                  color: "var(--accent-ink)",
+                  letterSpacing: "0.1em",
+                }}
+              >
+                {pr.num}
+              </div>
+              <h3
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 700,
+                  fontSize: 19,
+                  color: "var(--fg)",
+                  margin: "8px 0 8px",
+                }}
+              >
+                {pr.title}
+              </h3>
+              <p style={{ color: "var(--muted)", fontSize: 14.5, lineHeight: 1.5, margin: 0 }}>
+                {pr.body}
+              </p>
+            </div>
+          ))}
+        </Stagger>
+      </div>
+
       {/* CTA band */}
-      <div style={{ padding: "0 28px 150px" }}>
+      <div style={{ padding: "0 28px 100px" }}>
         <Reveal
           className="cta-band-sm"
           style={{
