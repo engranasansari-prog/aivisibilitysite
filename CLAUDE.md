@@ -55,7 +55,11 @@ npx tsc --noEmit               # types — run AFTER a build (needs generated ro
 | `src/components/TableOfContents.tsx` | Sticky article rail; built from the article's own H2 blocks, so it cannot drift. |
 | `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |
 | `src/content/` | The nine long-form articles, as typed `Block[]` — not MDX, not HTML. |
-| `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. Falls back to a labelled demo when no keys are set. |
+| `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. With no keys it returns a `queued` state — never a number. |
+| `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. |
+| `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. |
+| `src/components/home/FeatureSwitcher.tsx` | Five capabilities, one on screen. Proper tablist semantics. |
+| `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. |
 | `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit, optional webhook. |
 
 ## Motion rules
@@ -80,6 +84,15 @@ should report zero running animations.
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = the scan is labelled a simulation. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `PERPLEXITY_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
 | `SCAN_MAX_QUESTIONS`, `SCAN_DAILY_LIMIT`, `SCAN_CACHE_TTL_MS` | Cost controls. Defaults 3 / 100 / 24h. |
+
+## Re-recording the product tour
+
+`public/media/tour.{mp4,webm}` is Chromium driving the real site. To refresh
+it after a visual change: start `next start`, drive the page with Playwright
+(type a domain, run a scan, click through the switcher), then encode with
+ffmpeg — both are installed. Keep it under ~1.5MB, keep the poster as the
+video's own first frame, and re-record rather than editing: the badge says
+"actual interface", so it has to stay true.
 
 ## Before shipping
 
@@ -106,6 +119,10 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
 - **No testimonials anywhere.** The invented ones were removed; `Methodology`
   earns trust by showing the method instead. Do not re-add quotes that nobody
   said.
-- **The scan reports `unavailable`, not zero,** for any assistant it could not
-  reach, and errors rather than returning 0/100 when it reached none. Keep it
-  that way: the product's whole claim is that the number is measured.
+- **The scan never invents a number.** `src/lib/scan/demo.ts` used to return a
+  seeded random score and made-up competitor names; it is deleted and
+  `ScanReport.mode` is now only `"live"`. With no providers connected a scan
+  returns a `queued` state and asks for an email. Do not reintroduce a demo
+  mode: the one number this product sells is the one it must never fake.
+- An assistant it could not reach is `unavailable`, not zero, and a scan that
+  reached none errors rather than reporting 0/100.
