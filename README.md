@@ -1,6 +1,6 @@
-# Citely — AI Visibility Platform
+# SeenVia AI — AI Visibility Platform
 
-Production marketing site for **Citely**, an AI visibility platform and managed
+Production marketing site for **SeenVia AI**, an AI visibility platform and managed
 service: track how often ChatGPT, Gemini, Perplexity, Claude, Copilot and Grok
 mention a business, see why competitors get cited instead, and fix it with AEO,
 GEO, AI SEO and local SEO.

@@ -784,7 +784,8 @@ img {
 .footer-giant {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(90px, 17vw, 230px);
+  /* "SEENVIA" runs longer than the old wordmark, so it scales a touch smaller. */
+  font-size: clamp(66px, 14.5vw, 196px);
   line-height: 0.78;
   letter-spacing: -0.04em;
   text-align: center;
@@ -794,5 +795,13 @@ img {
   margin-top: 40px;
   transform: translateY(18%);
   user-select: none;
+  white-space: nowrap;
+}
+
+/* The "AI" rides as a filled accent against the outlined wordmark. */
+.footer-giant-ai {
+  -webkit-text-stroke: 0;
+  color: color-mix(in srgb, var(--accent) 22%, transparent);
+  margin-left: 0.08em;
 }
 

@@ -1,6 +1,6 @@
-# Citely
+# SeenVia AI
 
-> Citely is an AI visibility platform and managed service for businesses in the
+> SeenVia AI is an AI visibility platform and managed service for businesses in the
 > United States (expanding to the EU and Australia). It tracks how often AI
 > assistants — ChatGPT, Google AI Overviews & Gemini, Perplexity, Claude,
 > Microsoft Copilot and Grok — mention and cite a business, explains why

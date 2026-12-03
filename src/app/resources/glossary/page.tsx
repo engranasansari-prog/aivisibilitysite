@@ -66,7 +66,7 @@ const TERMS: { term: string; def: string }[] = [
   },
   {
     term: "Visibility score",
-    def: "Citely's 0–100 composite of mention rate, answer position, sentiment and citation quality across all tracked assistants.",
+    def: "SeenVia AI's 0–100 composite of mention rate, answer position, sentiment and citation quality across all tracked assistants.",
   },
 ];
 

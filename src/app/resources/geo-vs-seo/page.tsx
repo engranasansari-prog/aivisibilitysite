@@ -37,7 +37,7 @@ export default function GeoVsSeoPage() {
           </>
         }
         lede="Classic SEO earns you a position in a list of links. GEO earns you a place inside the answer itself. Here's precisely where the two disciplines differ, where they overlap, and how to run both."
-        cta={{ label: "See how Citely runs both →", href: "/how-it-works" }}
+        cta={{ label: "See how SeenVia AI runs both →", href: "/how-it-works" }}
       >
         <h2>The short answer</h2>
         <div className="answer-box">

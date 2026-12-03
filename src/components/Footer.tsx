@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FOOTER_COLUMNS } from "@/lib/content";
-import { BRAND } from "@/lib/theme";
+import { BRAND, BRAND_SHORT } from "@/lib/theme";
 import SparkMark from "./SparkMark";
 import NewsletterForm from "./NewsletterForm";
 
@@ -106,7 +106,8 @@ export default function Footer() {
           </div>
         </div>
         <div className="footer-giant" aria-hidden="true">
-          {BRAND}
+          {BRAND_SHORT}
+          <span className="footer-giant-ai">AI</span>
         </div>
       </div>
     </footer>

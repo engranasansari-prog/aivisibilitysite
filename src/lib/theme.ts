@@ -1,4 +1,8 @@
-export const BRAND = "Citely";
+/** Full brand name, as shown in nav, page titles and structured data. */
+export const BRAND = "SeenVia AI";
+
+/** Brand without the category suffix — used for the oversized footer wordmark. */
+export const BRAND_SHORT = "SeenVia";
 
 export const ACCENT_DEFAULT = "#C6FF4A";
 
