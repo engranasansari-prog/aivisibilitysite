@@ -149,7 +149,7 @@ export default function ContactForm() {
         </span>
       </div>
       {state === "error" && (
-        <p role="alert" style={{ color: "#ff9a8a", fontSize: 14, margin: "14px 0 0" }}>
+        <p role="alert" style={{ color: "var(--danger)", fontSize: 14, margin: "14px 0 0" }}>
           {error}
         </p>
       )}

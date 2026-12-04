@@ -35,6 +35,10 @@ export default function PrivacyPage() {
       <ul>
         <li>To provide and improve the {BRAND} platform and services.</li>
         <li>To respond to enquiries and send content you asked for.</li>
+        <li>
+          To email you a scan report when you ask for one — once. Asking for a report does not put
+          you on a mailing list.
+        </li>
         <li>To secure the service and prevent abuse.</li>
       </ul>
 

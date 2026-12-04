@@ -280,21 +280,7 @@ const grok: Provider = {
     ),
 };
 
-/* ------------------------------- Copilot ------------------------------ */
-
-/**
- * Microsoft Copilot has no public consumer-equivalent API, so it is reported
- * as unavailable rather than approximated with a different model.
- */
-const copilot: Provider = {
-  id: "copilot",
-  name: "Microsoft Copilot",
-  missingNote: "No public API — not measurable automatically",
-  configured: () => false,
-  ask: async () => ({ ok: false, note: "No public API" }),
-};
-
-export const PROVIDERS: Provider[] = [chatgpt, gemini, claude, grok, copilot];
+export const PROVIDERS: Provider[] = [chatgpt, gemini, claude, grok];
 
 export const configuredProviders = () => PROVIDERS.filter((p) => p.configured());
 
@@ -309,7 +295,6 @@ export const configuredProviders = () => PROVIDERS.filter((p) => p.configured())
  * with no public API can never be checked, however much we configure.
  */
 export function publicNote(note: string): string {
-  if (note.includes("No public API")) return "No public API — can't be measured";
   if (/_API_KEY not configured/.test(note)) return "Not connected on this plan";
   return note;
 }

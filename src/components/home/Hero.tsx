@@ -11,7 +11,7 @@ import LiveAnswers from "./LiveAnswers";
  * Home hero with the staggered entrance sequence:
  * words (100 + i*60ms, blur-to-sharp) → subheadline → scan card → chips.
  */
-export default function Hero({ connected }: { connected: number }) {
+export default function Hero({ connected, emailOn }: { connected: number; emailOn: boolean }) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const subRef = useRef<HTMLParagraphElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -193,7 +193,7 @@ export default function Hero({ connected }: { connected: number }) {
             "var(--shadow-xl)",
         }}
       >
-        <ScanCard connected={connected} />
+        <ScanCard connected={connected} emailOn={emailOn} />
       </div>
 
       <div

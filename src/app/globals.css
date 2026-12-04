@@ -1,4 +1,6 @@
 :root {
+  /* Form errors — red that holds 4.5:1 on the paper background. */
+  --danger: #b42318;
   /* ── Ground ──────────────────────────────────────────────────────────
      A warm off-white rather than pure white. Pure #fff on a large page
      reads clinical and shows every seam; a few degrees of warmth reads
@@ -3208,5 +3210,86 @@ body > * {
   .shift-mark {
     animation: none;
     background-size: 100% 100%;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   FLOATING SCROLL CONTROLS (components/ScrollNav.tsx)
+   Bottom-right, clear of the home indicator on phones. A hidden button keeps
+   its slot, so the other never shifts position under a finger.
+   ═══════════════════════════════════════════════════════════════════════ */
+.scroll-nav {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scroll-nav button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: color-mix(in srgb, var(--surface-1) 90%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0.25s,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+/* Hover only where there is a pointer — on touch screens it would stick
+   after a tap and leave the button lit. */
+@media (hover: hover) {
+  .scroll-nav button:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+.scroll-nav button:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+
+.scroll-nav button[data-show="false"] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .scroll-nav {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .scroll-nav button {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-nav button {
+    transition: none;
+  }
+}
+
+@media print {
+  .scroll-nav {
+    display: none;
   }
 }

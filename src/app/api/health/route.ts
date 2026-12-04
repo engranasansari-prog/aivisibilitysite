@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { canonicalOrigin } from "@/lib/canonical";
 import { PROVIDERS, publicNote } from "@/lib/scan/providers";
+import { mailMode, verifyMail } from "@/lib/mail";
 
 /**
  * GET /api/health
@@ -29,7 +30,7 @@ export async function GET() {
   }));
 
   const live = assistants.filter((a) => a.configured);
-  const measurable = assistants.filter((a) => a.id !== "copilot");
+  const measurable = assistants;
 
   // Which deployment is answering. This repo is wired to several Vercel
   // projects, so "the key is set" and "the key is set *here*" are different
@@ -54,12 +55,32 @@ export async function GET() {
   // Names only, never values, and nothing secret: this repository is public,
   // so the variable names are already readable by anyone.
   const REQUIRED = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GOOGLE_AI_API_KEY", "XAI_API_KEY"];
-  // Optional: the site works correctly without either. The canonical origin
-  // has a pinned default, and leads are logged when no webhook is set.
-  const OPTIONAL = ["NEXT_PUBLIC_SITE_URL", "LEADS_WEBHOOK_URL"];
+  // Optional: the site works without any of these. Mail switches on report
+  // emails and lead notifications; the webhook copies leads to Slack, Discord,
+  // Zapier or a CRM; the canonical origin has a pinned default.
+  const OPTIONAL = ["GMAIL_USER", "GMAIL_APP_PASSWORD", "LEADS_WEBHOOK_URL", "NEXT_PUBLIC_SITE_URL"];
   const isSet = (k: string) => Boolean(process.env[k]);
   const present = [...REQUIRED, ...OPTIONAL].filter(isSet);
   const missing = REQUIRED.filter((k) => !isSet(k));
+
+  // Logs in to the mail server (no message is sent), so a wrong app password
+  // shows up here rather than as reports that silently never arrive.
+  const mode = mailMode();
+  const login = await verifyMail();
+  const email =
+    mode === "off"
+      ? {
+          mode,
+          working: false,
+          note: "Off. Set GMAIL_USER and GMAIL_APP_PASSWORD to email visitors their reports and send every lead to your inbox.",
+        }
+      : {
+          mode,
+          working: Boolean(login?.ok),
+          note: login?.ok
+            ? "Signed in. Visitors get their report by email; every lead is emailed to you."
+            : (login?.error ?? "Could not check the mail login."),
+        };
 
   return NextResponse.json(
     {
@@ -78,7 +99,12 @@ export async function GET() {
       },
       connected: `${live.length}/${measurable.length}`,
       siteUrl: canonicalOrigin(),
-      leadDelivery: process.env.LEADS_WEBHOOK_URL ? "webhook" : "log-only",
+      email,
+      leadDelivery: [
+        ...(email.working ? ["email"] : []),
+        ...(process.env.LEADS_WEBHOOK_URL ? ["webhook"] : []),
+        "log",
+      ].join(" + "),
       summary: live.length
         ? `${live.length} of ${measurable.length} assistants connected — scans run live.`
         : "No assistant APIs connected. Scans are queued for email delivery instead of being faked.",

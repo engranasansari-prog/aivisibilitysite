@@ -81,7 +81,7 @@ export default function NewsletterForm() {
         </button>
       </div>
       {state === "error" && (
-        <p style={{ color: "#ff9a8a", fontSize: 13, margin: "10px 0 0" }}>{error}</p>
+        <p style={{ color: "var(--danger)", fontSize: 13, margin: "10px 0 0" }}>{error}</p>
       )}
     </form>
   );

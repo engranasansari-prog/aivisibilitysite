@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runScan } from "@/lib/scan/engine";
-import { isError } from "@/lib/scan/types";
+import { isError, isQueued } from "@/lib/scan/types";
+import { signReport } from "@/lib/scan/sign";
 
 /**
  * POST /api/scan  { domain: string }
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
   }
 
   const domain = (body as { domain?: unknown })?.domain;
-  // The live path reaches five third-party APIs. Any of them can fail in a
+  // The live path reaches four third-party APIs. Any of them can fail in a
   // way the engine does not anticipate, and an unhandled throw here would
   // return a 500 with a stack trace — which, on the one endpoint the whole
   // product rests on, is the worst possible failure mode. A visitor gets a
@@ -64,7 +65,10 @@ export async function POST(req: Request) {
     if (isError(outcome)) {
       return NextResponse.json(outcome, { status: 422 });
     }
-    return NextResponse.json(outcome);
+    if (isQueued(outcome)) return NextResponse.json(outcome);
+    // Signed so the visitor can ask for exactly this report by email — see
+    // lib/scan/sign.ts for why /api/leads will not email an unsigned one.
+    return NextResponse.json({ ...outcome, sig: signReport(outcome) ?? undefined });
   } catch (err) {
     console.error("[scan] unhandled failure", err);
     return NextResponse.json(

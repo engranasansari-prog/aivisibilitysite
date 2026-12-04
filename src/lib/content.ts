@@ -59,9 +59,9 @@ export type ScanPlatform = {
 
 export const SCAN_PLATFORMS: ScanPlatform[] = [
   { name: "ChatGPT", mention: true, rank: "#4" },
-  { name: "Google AI Overviews", mention: false, rank: "—" },
+  { name: "Google Gemini", mention: false, rank: "—" },
   { name: "Claude", mention: false, rank: "—" },
-  { name: "Copilot", mention: false, rank: "—" },
+  { name: "Grok", mention: false, rank: "—" },
 ];
 
 export const TICKER_ITEMS = [
@@ -79,14 +79,9 @@ export const TICKER_ITEMS = [
   "best pediatrician nearby",
 ];
 
-export const PLATFORM_CHIPS = [
-  "ChatGPT",
-  "Google AI Overviews",
-  "Claude",
-  "Copilot",
-  "Gemini",
-  "Meta AI",
-];
+/** Exactly the assistants a scan queries — no more. Listing ones we do not
+ *  measure here would be the same overclaim the scan itself refuses to make. */
+export const PLATFORM_CHIPS = ["ChatGPT", "Google Gemini", "Claude", "Grok"];
 
 export const CAPABILITIES = [
   {
@@ -334,7 +329,7 @@ export const FAQS = [
   },
   {
     q: "Which assistants do you cover?",
-    a: "ChatGPT, Google Gemini and AI Overviews, Claude and Grok. Microsoft Copilot has no public API, so we report it as not measured rather than guessing — and we’ll add engines as they matter.",
+    a: "ChatGPT, Google Gemini, Claude and Grok — the same questions to all four, scored separately. We add engines as they matter, and only once we can measure them properly.",
   },
   {
     q: "Is the pricing really US-based?",

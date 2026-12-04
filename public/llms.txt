@@ -2,8 +2,8 @@
 
 > SeenVia AI is an AI visibility platform and managed service for businesses in the
 > United States (expanding to the EU and Australia). It tracks how often AI
-> assistants — ChatGPT, Google AI Overviews & Gemini, Perplexity, Claude,
-> Microsoft Copilot and Grok — mention and cite a business, explains why
+> assistants — ChatGPT, Google Gemini, Claude and Grok — mention and cite a
+> business, explains why
 > competitors get cited instead, and fixes it with AEO (Answer Engine
 > Optimization), GEO (Generative Engine Optimization), AI-ready SEO and local
 > SEO. Hybrid model: self-serve software plus a done-for-you managed service.

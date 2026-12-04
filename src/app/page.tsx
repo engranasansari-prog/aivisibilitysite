@@ -10,6 +10,7 @@ import ShiftDiagram from "@/components/home/ShiftDiagram";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import ScrollTopButton from "@/components/ScrollTopButton";
+import { mailMode } from "@/lib/mail-config";
 
 const h2Style: CSSProperties = {
   fontFamily: "var(--font-display)",
@@ -24,7 +25,7 @@ const h2Style: CSSProperties = {
 export default function Home() {
   return (
     <>
-      <Hero connected={configuredProviders().length} />
+      <Hero connected={configuredProviders().length} emailOn={mailMode() !== "off"} />
       <Ticker />
 
       {/* The product, on video. Placed immediately after the hero because the

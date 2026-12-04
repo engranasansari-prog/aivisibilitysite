@@ -8,6 +8,7 @@ import JsonLd from "@/components/JsonLd";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import ScrollProgress from "@/components/ScrollProgress";
+import ScrollNav from "@/components/ScrollNav";
 import SpotlightEffect from "@/components/SpotlightEffect";
 
 const bricolage = Bricolage_Grotesque({
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Nav />
         <main id="main">{children}</main>
         <Footer />
+        <ScrollNav />
       </body>
     </html>
   );

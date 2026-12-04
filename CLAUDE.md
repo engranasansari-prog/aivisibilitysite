@@ -3,9 +3,9 @@
 # SeenVia AI — project guide
 
 Marketing site for **SeenVia AI**, an AI-visibility platform and managed
-service. It tracks how often AI assistants (ChatGPT, Gemini, Perplexity,
-Claude, Copilot, Grok) mention and cite a business, shows why competitors win
-instead, and fixes it with AEO, GEO, AI SEO and local SEO.
+service. It tracks how often four AI assistants (ChatGPT, Google Gemini,
+Claude, Grok) mention and cite a business, shows why competitors win instead,
+and fixes it with AEO, GEO, AI SEO and local SEO.
 
 Live: https://aivisibilitysite-tsrf.vercel.app
 Repo: https://github.com/engranasansari-prog/aivisibilitysite (deploys from `main`)
@@ -62,7 +62,12 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. |
 | `src/components/home/FeatureSwitcher.tsx` | Five capabilities, one on screen. Proper tablist semantics. |
 | `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. |
-| `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit, optional webhook. |
+| `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) emails the visitor their report, emails the owner the lead, and posts the webhook. |
+| `src/lib/mail.ts`, `src/lib/mail-config.ts` | SMTP via nodemailer (Gmail app password or any SMTP host), per-address/day send caps, login check for `/api/health`. `mail-config.ts` is the nodemailer-free half pages may import. |
+| `src/lib/emails.ts` | The two emails: the visitor's report and the owner's lead notification. Table layout, inline styles, everything escaped. |
+| `src/lib/scan/sign.ts` | HMAC over each report `/api/scan` returns. `/api/leads` only emails a report carrying a valid, recent signature — without it the endpoint would be an open mail relay. |
+| `src/lib/scan/fixes.ts` | "What to fix first": up to three actions derived from the scan itself (who left you out, who ranks you low, who's named instead). Shown on the card and in the email. |
+| `src/components/ScrollNav.tsx` | Floating up/down buttons on every page. Down snaps to the next block when one starts within ~1.25 screens, else pages one screen. |
 
 ## Motion rules
 
@@ -82,8 +87,13 @@ should report zero running animations.
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the pinned canonical in `src/lib/canonical.ts` (currently the `-tsrf` Vercel host). **Set it when a custom domain is added** — the old host then becomes a duplicate and is noindexed automatically. |
-| `LEADS_WEBHOOK_URL` | **Set this.** Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. **Without it, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour.** |
-| `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = the scan is labelled a simulation. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | **Set these.** Switches on email: visitors get their report in their inbox, and every lead (report unlocks, scan requests, contact, newsletter) is emailed to the owner with Reply-To set to the visitor. The password is a Google **app password** (myaccount.google.com/apppasswords, needs 2-Step Verification) — not the account password; spaces are fine. `/api/health` → `email.working` confirms the login. |
+| `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional alternative to Gmail — any SMTP provider (Resend, Postmark, Brevo, SES…). Port 465 uses TLS, anything else STARTTLS. |
+| `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
+| `MAIL_DAILY_LIMIT`, `SCAN_DEFERRED_DAILY_LIMIT` | Abuse/cost caps. Defaults 300 mails/day/instance (Gmail allows ~500) and 25 background scans/day for visitors who asked to be emailed once the daily scan budget was spent. |
+| `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail nor a webhook, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
+| `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = profiling falls back to generic questions. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
 | `GOOGLE_AI_MODEL` | Optional override. The provider otherwise tries `gemini-flash-latest` then `gemini-flash-lite-latest`; **never pin a dated model here** — Google retires them and a retired model answers a valid key with 404, which reads as a broken key. |
 | `SCAN_MAX_QUESTIONS`, `SCAN_DAILY_LIMIT`, `SCAN_CACHE_TTL_MS` | Cost controls. Defaults 3 / 100 / 24h. |
@@ -131,7 +141,9 @@ video's own first frame, and re-record rather than editing: the badge says
 1. `npx eslint src` clean
 2. `npx next build` succeeds
 3. `npx tsc --noEmit` clean (after the build)
-3b. `npm run test:scan` and `npm run test:e2e` both pass — it covers the fold and scoring on the live
+3b. `npm run test:scan` and `npm run test:e2e` both pass (to test mail, point
+   `SMTP_HOST`/`SMTP_PORT` at a local catcher such as the `smtp-server` npm
+   package with STARTTLS disabled and insecure auth allowed) — it covers the fold and scoring on the live
    path, which no amount of clicking around a keyless deployment will reach
 4. Check desktop **and** 390px mobile — no horizontal overflow
 5. Contrast audit: every text node ≥ 4.5:1 (≥ 3:1 for large), excluding
@@ -140,7 +152,7 @@ video's own first frame, and re-record rather than editing: the badge says
    panel is frozen on a finished answer rather than typing
 7. Decorative SVGs carry `aria-hidden="true"`; the ones that carry meaning
    (SolutionsDiagram, the tour video) carry `role="img"` and a real label
-7. Push to `main`; Vercel deploys automatically
+8. Push to `main`; Vercel deploys automatically
 
 **Driving the site with Playwright in this sandbox:** use `localhost`, not
 `127.0.0.1` — Next dev 403s the latter as a cross-origin dev resource, which
@@ -150,9 +162,11 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
 ## Known placeholders — replace before selling against them
 
 - **Pricing numbers** are illustrative.
-- **Perplexity was removed** from `PROVIDERS` at the owner's request (no key
-  available). It is still a major answer engine, and the adapter is a
-  four-line `openAiCompatible()` entry — add it back when a key exists.
+- **Perplexity and Copilot were removed** from `PROVIDERS` at the owner's
+  request — Perplexity had no key, Copilot has no public API at all. The site
+  claims four assistants everywhere; keep `content.ts`, `llms.txt`, JSON-LD
+  and `site.ts` in step if that changes. Perplexity was It is still a major answer engine, and the adapter is a
+  a four-line `openAiCompatible()` entry — add it back when a key exists.
   `PerplexityBot` stays allowed in robots.txt either way: being crawled by it
   matters whether or not we measure it.
 - **The company page has no photograph.** `AnswerMosaic` stands in deliberately

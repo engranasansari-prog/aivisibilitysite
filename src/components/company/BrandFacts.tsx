@@ -54,7 +54,7 @@ export default function BrandFacts() {
             </tr>
             <tr>
               <th scope="row">Assistants measured</th>
-              <td>ChatGPT, Google Gemini &amp; AI Overviews, Claude, Grok</td>
+              <td>ChatGPT, Google Gemini, Claude, Grok</td>
             </tr>
             <tr>
               <th scope="row">Pricing</th>

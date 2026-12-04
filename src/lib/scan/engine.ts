@@ -22,20 +22,28 @@ const num = (v: string | undefined, fallback: number) => {
 const MAX_QUESTIONS = Math.min(6, num(process.env.SCAN_MAX_QUESTIONS, 3));
 const CACHE_TTL_MS = num(process.env.SCAN_CACHE_TTL_MS, 24 * 60 * 60 * 1000);
 const DAILY_LIMIT = num(process.env.SCAN_DAILY_LIMIT, 100);
+/**
+ * A visitor who hit the daily ceiling can leave an email and have the scan run
+ * for them later. Those deferred runs draw on a separate, smaller allowance, so
+ * the promise on the "we'll send it" screen is kept without reopening the
+ * ceiling to anyone who can type an email address.
+ */
+const DEFERRED_DAILY_LIMIT = num(process.env.SCAN_DEFERRED_DAILY_LIMIT, 25);
 
 /** Per-instance cache. Serverless means several instances, which is fine:
  *  the worst case is a few extra scans, not unbounded spend (the daily cap
  *  is the real ceiling). Swap for a shared KV store to make it exact. */
 const cache = new Map<string, { at: number; report: ScanReport }>();
 const spend = { day: "", count: 0 };
+const deferredSpend = { day: "", count: 0 };
 
-function underDailyLimit(): boolean {
+function underLimit(counter: { day: string; count: number }, limit: number): boolean {
   const today = new Date().toISOString().slice(0, 10);
-  if (spend.day !== today) {
-    spend.day = today;
-    spend.count = 0;
+  if (counter.day !== today) {
+    counter.day = today;
+    counter.count = 0;
   }
-  return spend.count < DAILY_LIMIT;
+  return counter.count < limit;
 }
 
 export function normalizeDomain(raw: unknown): string | null {
@@ -94,13 +102,10 @@ function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
     state: "queued",
     domain,
     brand: brandFromDomain(domain),
-    willCheck: PROVIDERS.filter((p) => configured.has(p.id) || p.id !== "copilot").map(
+    willCheck: PROVIDERS.filter((p) => configured.size === 0 || configured.has(p.id)).map(
       (p) => p.name,
     ),
-    cannotCheck: PROVIDERS.filter((p) => p.id === "copilot").map((p) => ({
-      name: p.name,
-      note: publicNote(p.missingNote),
-    })),
+    cannotCheck: [],
     reason,
   };
 }
@@ -108,7 +113,7 @@ function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
 /**
  * Folds per-question analyses into one result per assistant.
  *
- * Exported so it can be tested without five API keys and a live scan: this
+ * Exported so it can be tested without four API keys and a live scan: this
  * is where a brand that *was* named can silently become "absent" if the
  * grouping is wrong, and that bug would look exactly like a correct result.
  */
@@ -171,7 +176,10 @@ export function foldResults(
   });
 }
 
-export async function runScan(rawDomain: string): Promise<ScanOutcome> {
+export async function runScan(
+  rawDomain: string,
+  opts: { deferred?: boolean } = {},
+): Promise<ScanOutcome> {
   const domain = normalizeDomain(rawDomain);
   if (!domain) return { error: "Enter a valid domain, e.g. yourbrand.com" };
 
@@ -190,10 +198,11 @@ export async function runScan(rawDomain: string): Promise<ScanOutcome> {
     return queuedFor(domain, "not-configured");
   }
 
-  if (!underDailyLimit()) {
+  const counter = opts.deferred ? deferredSpend : spend;
+  if (!underLimit(counter, opts.deferred ? DEFERRED_DAILY_LIMIT : DAILY_LIMIT)) {
     return queuedFor(domain, "budget");
   }
-  spend.count += 1;
+  counter.count += 1;
 
   const profile = await profileDomain(domain, MAX_QUESTIONS);
 
@@ -201,7 +210,7 @@ export async function runScan(rawDomain: string): Promise<ScanOutcome> {
   //
   // This was pooled at a concurrency of 4, which with four assistants and
   // three questions meant twelve calls in three sequential waves and roughly
-  // thirty seconds of wall clock. They are independent HTTP requests to five
+  // thirty seconds of wall clock. They are independent HTTP requests to four
   // different vendors, so there is nothing to protect by serialising them:
   // the only ceiling that matters is each vendor's own rate limit, and three
   // concurrent requests is nowhere near it. The cap stays generous rather

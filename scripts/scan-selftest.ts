@@ -18,7 +18,11 @@ import { foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/en
 import { cleanQuote, type AnswerAnalysis } from "@/lib/scan/reason";
 import { verdictFor } from "@/lib/scan/verdict";
 import { webhookBody } from "@/lib/leads";
-import type { AssistantId, AssistantResult } from "@/lib/scan/types";
+import { signReport, verifyReport } from "@/lib/scan/sign";
+import { fixesFor } from "@/lib/scan/fixes";
+import { leadEmail, reportEmail } from "@/lib/emails";
+import { mailMode } from "@/lib/mail-config";
+import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
 
 let failures = 0;
 function check(name: string, got: unknown, want: unknown) {
@@ -75,7 +79,7 @@ console.log("\nfolding answers into per-assistant results");
   check("an assistant that never named it is absent", by("chatgpt").status, "absent");
   check("an unconfigured assistant is unavailable", by("gemini").status, "unavailable");
   check("unavailable carries a reason", typeof by("gemini").note, "string");
-  check("Copilot is always unavailable", by("copilot").status, "unavailable");
+  check("exactly the four tracked assistants are reported", r.map((x) => x.id).sort(), ["chatgpt", "claude", "gemini", "grok"]);
 }
 
 console.log("\nmentioned vs cited");
@@ -138,7 +142,7 @@ console.log("\nscoring");
     res({ status: "cited", rank: 1, hitRate: 1 }),
     res({ id: "chatgpt", status: "cited", rank: 1, hitRate: 1 }),
     res({ id: "grok", status: "unavailable" }),
-    res({ id: "copilot", status: "unavailable" }),
+    res({ id: "gemini", status: "unavailable" }),
   ]);
   check("unreachable assistants don't dilute the score", twoLive, twoLivePlusDead);
 }
@@ -221,6 +225,88 @@ check("0 is Low", gradeFor(0), "Low");
 check("40 is Emerging", gradeFor(40), "Emerging");
 check("60 is Moderate", gradeFor(60), "Moderate");
 check("90 is Strong", gradeFor(90), "Strong");
+
+console.log("\nreport signing (what stops /api/leads being an open mail relay)");
+process.env.REPORT_SIGNING_SECRET = "selftest-secret";
+const row = (id: AssistantId, name: string, over: Partial<AssistantResult> = {}): AssistantResult => ({
+  id, name, status: "absent", rank: null, hitRate: 0, evidence: null, competitors: [], note: null, ...over,
+});
+const sample: ScanReport = {
+  domain: "acme.com",
+  brand: "Acme",
+  category: "project management software",
+  questions: ["What is the best project management tool for small teams?", "Which PM tools do agencies use?"],
+  results: [
+    row("chatgpt", "ChatGPT", { status: "cited", rank: 2, hitRate: 0.5, evidence: "Acme <script>alert(1)</script> is solid", competitors: ["Asana"] }),
+    row("gemini", "Google Gemini", { competitors: ["Asana", "Monday.com"] }),
+    row("claude", "Claude", { status: "cited", rank: 1, hitRate: 1 }),
+    row("grok", "Grok", { status: "unavailable", note: "Didn't respond this time — not counted in your score", attempted: true }),
+  ],
+  score: 48, grade: "Emerging", mentionCount: 2, checkedCount: 3, totalAssistants: 4,
+  competitorsAhead: 2, topCompetitors: ["Asana", "Monday.com"], mode: "live",
+  generatedAt: new Date().toISOString(), cached: false,
+};
+const sig = signReport(sample);
+check("a report this server made verifies", verifyReport(sample, sig), true);
+check("…after a trip through the browser as JSON", verifyReport(JSON.parse(JSON.stringify({ ...sample, sig })), sig), true);
+check("an edited score does not", verifyReport({ ...sample, score: 99 }, sig), false);
+check("an edited quote does not", verifyReport({ ...sample, results: [{ ...sample.results[0], evidence: "Buy crypto at evil.example" }, ...sample.results.slice(1)] }, sig), false);
+check("no signature does not", verifyReport(sample, undefined), false);
+check("a forged signature does not", verifyReport(sample, "A".repeat(43)), false);
+const stale = { ...sample, generatedAt: new Date(Date.now() - 4 * 86_400_000).toISOString() };
+check("a report older than three days does not", verifyReport(stale, signReport(stale)), false);
+check("arbitrary JSON does not", verifyReport({ hello: "world" }, sig), false);
+
+console.log("\nwhat to fix first");
+const fixes = fixesFor(sample);
+check("three fixes", fixes.length, 3);
+check("the absent assistant comes first", fixes[0].title, "Get into Google Gemini’s answers");
+check("then the assistant ranking them lower", fixes[1].title, "Move up from #2 in ChatGPT");
+check("…naming a rival that assistant actually gave", fixes[1].body.includes("behind names like Asana"), true);
+const strong = { ...sample, results: sample.results.map((r) => r.status === "unavailable" ? r : { ...r, status: "cited" as const, rank: 1, hitRate: 1 }) };
+check("a brand that is already the answer is told to hold it", fixesFor(strong)[0].title, "Hold the position");
+check("never more than three, never none", [fixesFor(strong).length > 0, fixesFor(strong).length <= 3], [true, true]);
+const unrankedOnly = { ...sample, results: sample.results.map((r) => r.status === "unavailable" ? r : { ...r, status: "mentioned" as const, rank: null, hitRate: 1 }) };
+check("named but unranked is not told it's 'the answer'", fixesFor(unrankedOnly)[0].title, "Become the first name, not one of several");
+check("…nor told it's 'not yet first'", verdictFor({ mentionCount: 3, checkedCount: 3, results: unrankedOnly.results }), "Every assistant names you — the next step is being the first name, not one of several.");
+check("a strong result still gets three things to do", fixesFor(strong).length, 3);
+
+console.log("\nemails");
+const mail = reportEmail(sample, "visitor@example.com");
+check("subject carries domain and score", mail.subject, "Your AI visibility report: acme.com scored 48/100");
+check("model output is escaped, never injected", [mail.html.includes("<script>"), mail.html.includes("&lt;script&gt;")], [false, true]);
+check("the fixes are in it", fixes.every((f) => mail.text.includes(f.title)), true);
+check("every assistant is in it", ["ChatGPT", "Google Gemini", "Claude", "Grok"].every((n) => mail.html.includes(n)), true);
+check("a failed assistant says so rather than 'not mentioned'", mail.text.includes("- Grok: No response"), true);
+const owner = leadEmail(
+  { kind: "scan_report", email: "visitor@example.com", name: "", company: "acme.com", message: "", at: new Date().toISOString() },
+  "owner@example.com",
+  { report: sample, visitorEmailed: true },
+);
+check("the owner can reply straight to the lead", owner.replyTo, "visitor@example.com");
+check("a report lead is flagged hot", owner.subject.startsWith("🔥 Report unlocked: acme.com scored 48/100"), true);
+const contact = leadEmail(
+  { kind: "contact", email: "a@b.co", name: "Sam <b>", company: "", message: "Hi\nthere", at: new Date().toISOString() },
+  "owner@example.com",
+);
+check("a contact lead escapes the visitor's name", contact.html.includes("Sam &lt;b&gt;"), true);
+
+console.log("\nmail configuration");
+const envKeys = ["GMAIL_USER", "GMAIL_APP_PASSWORD", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"];
+const saved = Object.fromEntries(envKeys.map((k) => [k, process.env[k]]));
+for (const k of envKeys) delete process.env[k];
+check("nothing set → off", mailMode(), "off");
+process.env.GMAIL_USER = "someone";
+check("an address alone is not enough", mailMode(), "off");
+process.env.GMAIL_APP_PASSWORD = "abcd efgh ijkl mnop";
+check("address + app password → gmail", mailMode(), "gmail");
+for (const k of envKeys) delete process.env[k];
+Object.assign(process.env, { SMTP_HOST: "smtp.example.com", SMTP_USER: "u", SMTP_PASS: "p" });
+check("host + user + pass → smtp", mailMode(), "smtp");
+for (const k of envKeys) {
+  if (saved[k] === undefined) delete process.env[k];
+  else process.env[k] = saved[k];
+}
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
 process.exit(failures ? 1 : 0);

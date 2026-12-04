@@ -1,6 +1,6 @@
 /** Shared types for the AI visibility scan. */
 
-export type AssistantId = "chatgpt" | "gemini" | "claude" | "copilot" | "grok";
+export type AssistantId = "chatgpt" | "gemini" | "claude" | "grok";
 
 /**
  * Outcome for one assistant.
@@ -79,7 +79,7 @@ export type ScanReport = {
  * numbers are decorative. So nothing is invented. We say what we can measure,
  * say when, and take an address to send it to.
  *
- * It is also the better funnel. A real scan takes 60-90 seconds across five
+ * It is also the better funnel. A real scan takes 20-30 seconds across four
  * assistants; almost nobody waits that out on a first visit. An emailed
  * report is both honest and how the rest of this market already works.
  */

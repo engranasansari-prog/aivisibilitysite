@@ -109,7 +109,8 @@ async function step(name, fn) {
   await step("scan: every assistant has a state", async () => {
     const rows = await p.evaluate(() => document.querySelector("#scan").innerText);
     for (const n of ["ChatGPT", "Google Gemini", "Claude", "Grok"]) if (!rows.includes(n)) throw new Error("missing " + n);
-    const named = (rows.match(/Cited #\d|Mentioned|Not named|Not checked/g) || []);
+    const named = (rows.match(/Cited #\d|Not mentioned|Mentioned|No response|Not checked/g) || []);
+    if (named.length < 4) throw new Error("only " + named.length + " assistant states shown");
     return named.join(", ");
   });
   await step("scan: no raw markdown in evidence", async () => {
@@ -127,6 +128,12 @@ async function step(name, fn) {
     await gate.fill("e2e-test@example.com");
     await p.locator('#scan button:has-text("full report")').first().click();
     await p.waitForSelector("text=/unlocked/i", { timeout: 10000 });
+    const t = await p.evaluate(() => document.querySelector("#scan").innerText);
+    if (!/What to fix first/i.test(t)) throw new Error("the promised fixes are missing");
+    const emailed = /on its way to e2e-test@example\.com/.test(t);
+    if (health.email?.working && !emailed) throw new Error("mail is working but the page did not say a copy is coming");
+    if (!health.email?.working && emailed) throw new Error("page promised an email the site cannot send");
+    return emailed ? "fixes shown, copy emailed" : "fixes shown (mail off — no email promised)";
   });
   await step("scan: run another resets", async () => {
     await p.locator('#scan button:has-text("Run another scan")').click();
@@ -258,6 +265,31 @@ async function step(name, fn) {
     await p.goto(BASE + "/nope-nope", { waitUntil: "networkidle" });
     const t = await p.evaluate(() => document.body.innerText);
     if (!/seenvia/i.test(t)) throw new Error("unbranded 404");
+  });
+
+  // ── 8b. floating scroll controls ──────────────────────────────────────
+  await step("scroll buttons: only 'down' at the top of the page", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    const up = await p.locator('.scroll-nav button[aria-label="Back to top"]').isVisible();
+    const down = await p.locator('.scroll-nav button[aria-label^="Scroll down"]').isVisible();
+    if (up || !down) throw new Error(`up=${up} down=${down}`);
+  });
+  await step("scroll buttons: 'down' moves to the next section", async () => {
+    await p.locator('.scroll-nav button[aria-label^="Scroll down"]').click();
+    await p.waitForFunction(() => window.scrollY > 200, null, { timeout: 4000 });
+    return `scrolled to ${await p.evaluate(() => Math.round(window.scrollY))}px`;
+  });
+  await step("scroll buttons: 'up' returns to the top", async () => {
+    await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await p.waitForSelector('.scroll-nav button[aria-label="Back to top"][data-show="true"]', { timeout: 4000 });
+    // Read the state, not the paint: the button fades out over 250ms.
+    await p
+      .waitForSelector('.scroll-nav button[aria-label^="Scroll down"][data-show="false"]', { timeout: 4000 })
+      .catch(() => {
+        throw new Error("'down' still offered at the bottom of the page");
+      });
+    await p.locator('.scroll-nav button[aria-label="Back to top"]').click();
+    await p.waitForFunction(() => window.scrollY < 5, null, { timeout: 6000 });
   });
 
   // ── 9. mobile ─────────────────────────────────────────────────────────

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
 import ReportGate from "./ReportGate";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
-import { verdictFor } from "@/lib/scan/verdict";
+import { resultLabel, verdictFor } from "@/lib/scan/verdict";
+import { fixesFor } from "@/lib/scan/fixes";
 
 type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
@@ -25,6 +26,8 @@ type ScanResult = {
   topCompetitors: string[];
   mode: "live";
   cached: boolean;
+  /** Server signature — lets /api/leads email exactly this report. */
+  sig?: string;
   results: {
     id: string;
     name: string;
@@ -44,7 +47,7 @@ type ScanResult = {
  * finishes last. A live scan queries real assistants, so it can take a while —
  * the stepper keeps cycling until the answer lands.
  */
-export default function ScanCard({ connected }: { connected: number }) {
+export default function ScanCard({ connected, emailOn }: { connected: number; emailOn: boolean }) {
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
@@ -209,7 +212,7 @@ export default function ScanCard({ connected }: { connected: number }) {
             flex: "none",
           }}
         >
-          ~90 sec
+          ~30 sec
         </span>
       </div>
 
@@ -269,7 +272,7 @@ export default function ScanCard({ connected }: { connected: number }) {
             ))}
           </div>
           {error && (
-            <p role="alert" style={{ color: "#ff9a8a", fontSize: 13.5, margin: "12px 0 0" }}>
+            <p role="alert" style={{ color: "var(--danger)", fontSize: 13.5, margin: "12px 0 0" }}>
               {error}
             </p>
           )}
@@ -398,16 +401,8 @@ export default function ScanCard({ connected }: { connected: number }) {
           </div>
           <div style={{ display: "grid", gap: 8 }}>
             {result.results.map((p) => {
-              const badge =
-                p.status === "unavailable"
-                  ? p.attempted
-                    ? { text: "No response", tone: "muted" as const }
-                    : { text: "Not checked", tone: "muted" as const }
-                  : p.status === "absent"
-                    ? { text: "Not mentioned", tone: "muted" as const }
-                    : p.rank != null
-                      ? { text: `Cited #${p.rank}`, tone: "accent" as const }
-                      : { text: "Mentioned", tone: "accent" as const };
+              const label = resultLabel(p);
+              const badge = { text: label.text, tone: label.named ? ("accent" as const) : ("muted" as const) };
               return (
                 <div
                   key={p.id}
@@ -487,9 +482,53 @@ export default function ScanCard({ connected }: { connected: number }) {
               );
             })}
           </div>
-          <ReportGate domain={result.domain} score={result.score}>
-            {result.questions.length > 0 && (
+          <ReportGate domain={result.domain} score={result.score} report={result} emailOn={emailOn}>
             <div style={{ marginTop: 16 }}>
+              <div
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: 11,
+                  letterSpacing: "0.14em",
+                  textTransform: "uppercase",
+                  color: "var(--muted-3)",
+                  marginBottom: 10,
+                }}
+              >
+                What to fix first
+              </div>
+              <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
+                {fixesFor(result).map((f, i) => (
+                  <li key={f.title} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        flex: "none",
+                        width: 24,
+                        height: 24,
+                        borderRadius: 999,
+                        background: "var(--accent)",
+                        color: "var(--on-accent)",
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        display: "grid",
+                        placeItems: "center",
+                        marginTop: 1,
+                      }}
+                    >
+                      {i + 1}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ color: "var(--fg)", fontSize: 15, fontWeight: 650 }}>{f.title}</div>
+                      <p style={{ color: "var(--muted)", fontSize: 14, lineHeight: 1.6, margin: "3px 0 0" }}>
+                        {f.body}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            {result.questions.length > 0 && (
+            <div style={{ marginTop: 18 }}>
               <div
                 style={{
                   fontFamily: "var(--font-mono)",

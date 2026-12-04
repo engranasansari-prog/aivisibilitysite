@@ -5,6 +5,10 @@ import { useState } from "react";
 type Props = {
   domain: string;
   score: number;
+  /** The signed report from /api/scan, sent back so it can be emailed. */
+  report: { sig?: string };
+  /** Whether the site can send email — the copy only promises what happens. */
+  emailOn: boolean;
   /** Revealed once the visitor gives an email. */
   children: React.ReactNode;
 };
@@ -14,11 +18,13 @@ type Props = {
  *
  * The visitor already has real value above this (their score and which
  * assistants name them), so this is an honest upgrade rather than a wall in
- * front of nothing: below it are the exact questions asked, the quotes, the
- * full competitor list and what to fix.
+ * front of nothing: below it are the three fixes that would move the score,
+ * the exact questions asked and the full competitor list — and, when mail is
+ * configured, the same report lands in their inbox.
  */
-export default function ReportGate({ domain, score, children }: Props) {
+export default function ReportGate({ domain, score, report, emailOn, children }: Props) {
   const [unlocked, setUnlocked] = useState(false);
+  const [emailing, setEmailing] = useState(false);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
   const [error, setError] = useState("");
@@ -37,10 +43,13 @@ export default function ReportGate({ domain, score, children }: Props) {
           email,
           company: domain,
           message: `Requested full AI visibility report for ${domain} (score ${score}/100).`,
+          report,
+          sig: report.sig,
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; emailing?: boolean };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+      setEmailing(Boolean(data.emailing));
       setUnlocked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
@@ -57,9 +66,14 @@ export default function ReportGate({ domain, score, children }: Props) {
               <path d="M20 6 9 17l-5-5" />
             </svg>
           </span>
-          <span>
-            Full report unlocked below. We have your details at <strong>{email}</strong> and
-            will follow up once with the three fixes that would move your score most.
+          <span role="status">
+            {emailing ? (
+              <>
+                Full report unlocked below — and a copy is on its way to <strong>{email}</strong>.
+              </>
+            ) : (
+              <>Full report unlocked below.</>
+            )}
           </span>
         </div>
         {children}
@@ -90,8 +104,8 @@ export default function ReportGate({ domain, score, children }: Props) {
         See your full report
       </div>
       <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.55, margin: "0 0 18px" }}>
-        The exact questions we asked, the sentences where you were named, every competitor
-        recommended ahead of you, and what to fix first.
+        What to fix first to move your score, the exact questions we asked, and every
+        competitor recommended instead of you{emailOn ? " — on screen now, and in your inbox." : "."}
       </p>
       <form onSubmit={submit} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <input
@@ -122,12 +136,14 @@ export default function ReportGate({ domain, score, children }: Props) {
         </button>
       </form>
       {state === "error" && (
-        <p role="alert" style={{ color: "#ff9a8a", fontSize: 13.5, margin: "12px 0 0" }}>
+        <p role="alert" style={{ color: "var(--danger)", fontSize: 13.5, margin: "12px 0 0" }}>
           {error}
         </p>
       )}
       <p style={{ color: "var(--muted-3)", fontSize: 12.5, margin: "12px 0 0" }}>
-        No spam. We’ll send the report and occasional AI-visibility insights — unsubscribe anytime.
+        {emailOn
+          ? "One email with your report. No mailing list, no sequence."
+          : "We’ll only use this to follow up about your report. No mailing list."}
       </p>
     </div>
   );

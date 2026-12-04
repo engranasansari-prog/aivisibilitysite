@@ -23,8 +23,8 @@ export type QueuedScan = {
  * So this shows no numbers at all. It names exactly which assistants will be
  * queried and which cannot be, takes an address, and says plainly why it is
  * not guessing. That is a better funnel as well as an honest one — it
- * captures the lead instead of burning the visit, and a genuine five-assistant
- * scan takes ~90 seconds, which almost nobody waits out on a first visit.
+ * captures the lead instead of burning the visit, and a genuine four-assistant
+ * scan still takes ~30 seconds, longer than many first visits last.
  */
 export default function ScanQueued({
   scan,
@@ -115,18 +115,20 @@ export default function ScanQueued({
             ))}
           </ul>
         </div>
-        <div>
-          <div className="queued-label">Cannot be checked</div>
-          <ul className="queued-list">
-            {scan.cannotCheck.map((c) => (
-              <li key={c.name} className="queued-off">
-                <span className="queued-dash" aria-hidden="true" />
-                {c.name}
-                <span className="queued-why">{c.note}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {scan.cannotCheck.length > 0 && (
+          <div>
+            <div className="queued-label">Cannot be checked</div>
+            <ul className="queued-list">
+              {scan.cannotCheck.map((c) => (
+                <li key={c.name} className="queued-off">
+                  <span className="queued-dash" aria-hidden="true" />
+                  {c.name}
+                  <span className="queued-why">{c.note}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <form onSubmit={submit} className="queued-form">
@@ -148,10 +150,8 @@ export default function ScanQueued({
 
       <p className="queued-note">
         {scan.reason === "budget"
-          ? "We’ve hit today’s scan budget, so yours goes in the queue rather than being guessed at."
-          : `A genuine scan across ${scan.willCheck.length} assistant${
-              scan.willCheck.length === 1 ? "" : "s"
-            } takes about 90 seconds. We’d rather send you measured numbers than show you an estimate now.`}
+          ? "We’ve hit today’s scan budget, so yours goes in the queue — we’ll run it and email you the measured numbers rather than guess at them."
+          : "Live scanning isn’t switched on here yet, so we’ll run yours and email you the measured numbers rather than show you an estimate."}
       </p>
     </div>
   );

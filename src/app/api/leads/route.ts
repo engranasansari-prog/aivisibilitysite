@@ -1,14 +1,26 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { webhookBody } from "@/lib/leads";
+import { allowRecipient, leadInbox, mailKnownBroken, mailMode, sendMail } from "@/lib/mail";
+import { leadEmail, reportEmail } from "@/lib/emails";
+import { verifyReport } from "@/lib/scan/sign";
+import { runScan } from "@/lib/scan/engine";
+import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 
 /**
- * Lead capture endpoint (contact form + newsletter).
+ * Lead capture: contact form, newsletter, and the two scan forms.
  *
- * Validates and, when LEADS_WEBHOOK_URL is configured (Slack incoming
- * webhook, Zapier/Make hook, CRM endpoint, …), forwards the lead there.
- * Without a webhook it accepts and logs, so the UX works out of the box —
- * configure the env var in production to actually receive leads.
+ * Every lead is (1) logged as one greppable line, (2) emailed to the owner
+ * when mail is configured, and (3) posted to LEADS_WEBHOOK_URL when that is
+ * set. A visitor who asks for their report gets it by email — the signed
+ * report they were shown, or, if the scan could not run when they asked, a
+ * fresh one run for them in the background.
+ *
+ * Delivery happens after the response, so the visitor never waits on an SMTP
+ * server or a webhook, and a broken one can never make the form say "failed".
  */
+
+// The background work can include a full scan (~25s) plus sending mail.
+export const maxDuration = 60;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -34,6 +46,9 @@ type Lead = {
   name?: unknown;
   company?: unknown;
   message?: unknown;
+  /** The signed report shown on screen, for kind "scan_report". */
+  report?: unknown;
+  sig?: unknown;
   website?: unknown; // honeypot — real users never fill it
 };
 
@@ -84,32 +99,78 @@ export async function POST(req: Request) {
     newsletter: "Newsletter signup",
   };
 
-  // Logged first, always, as one greppable line. Without a webhook this is
-  // the only record — and on Vercel Hobby runtime logs are kept for one hour,
-  // so it is a safety net, not storage. It used to be skipped when a webhook
-  // was configured and then failed, which lost the lead outright.
+  // Logged first, always, as one greppable line — the record of last resort
+  // if both mail and the webhook are down. (Vercel Hobby keeps runtime logs
+  // for an hour, so this is a safety net, not storage.)
   console.info(`SEENVIA_LEAD ${JSON.stringify(lead)}`);
 
-  const webhook = process.env.LEADS_WEBHOOK_URL;
-  if (webhook) {
-    const who = name ? ` (${name}${company ? `, ${company}` : ""})` : company ? ` — ${company}` : "";
-    const summary = `${LABEL[kind]}: ${email}${who}${message ? `\n${message}` : ""}`;
-    try {
-      const res = await fetch(webhook, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(webhookBody(webhook, summary, lead)),
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!res.ok) throw new Error(`webhook responded ${res.status}`);
-    } catch (err) {
-      // The visitor did everything right; a broken webhook is ours to fix.
-      // Answering "we couldn't record that" made them think they had failed,
-      // and nothing retried the delivery anyway. The full lead is in the log
-      // line above, so flag it loudly and let the visitor carry on.
-      console.error(`SEENVIA_LEAD_DELIVERY_FAILED ${JSON.stringify(lead)}`, err);
-    }
-  }
+  const mailOn = mailMode() !== "off" && !mailKnownBroken();
 
-  return NextResponse.json({ ok: true });
+  // Only a report this server signed is emailed — otherwise this endpoint
+  // would deliver any content to any address from the site's own mailbox.
+  let report: ScanReport | null = null;
+  if (kind === "scan_report" && body.report != null) {
+    if (verifyReport(body.report, body.sig)) report = body.report;
+    else console.warn(`[leads] report for ${company} failed signature check — not emailing it`);
+  }
+  const emailing = mailOn && report != null && allowRecipient(email);
+  // A requested scan is run in the background and emailed when it finishes.
+  const scanning = mailOn && kind === "scan_request" && company.length > 0 && allowRecipient(email);
+
+  after(async () => {
+    let visitorEmailed = false;
+    let fresh: ScanReport | null = null;
+    let note: string | null = null;
+
+    if (emailing && report) {
+      visitorEmailed = await sendMail(reportEmail(report, email));
+      if (!visitorEmailed) note = "Emailing their report failed — see SEENVIA_MAIL_FAILED in the logs.";
+    }
+
+    if (scanning) {
+      try {
+        const outcome = await runScan(company, { deferred: true });
+        if (isError(outcome)) note = `The scan couldn't run automatically: ${outcome.error}`;
+        else if (isQueued(outcome))
+          note =
+            outcome.reason === "budget"
+              ? "Today's scan allowance is used up — run this one by hand and send it to them."
+              : "No assistant keys are configured, so this couldn't run automatically.";
+        else {
+          fresh = outcome;
+          visitorEmailed = await sendMail(reportEmail(outcome, email, { requested: true }));
+          if (!visitorEmailed) note = "The scan ran but emailing it failed — see the logs.";
+        }
+      } catch (err) {
+        console.error("[leads] background scan failed", err);
+        note = "The scan failed in the background — run it by hand and send it to them.";
+      }
+    }
+
+    const inbox = leadInbox();
+    if (inbox) {
+      await sendMail(leadEmail(lead, inbox, { report: report ?? fresh, visitorEmailed, note }));
+    }
+
+    const webhook = process.env.LEADS_WEBHOOK_URL;
+    if (webhook) {
+      const who = name ? ` (${name}${company ? `, ${company}` : ""})` : company ? ` — ${company}` : "";
+      const summary = `${LABEL[kind]}: ${email}${who}${message ? `\n${message}` : ""}`;
+      try {
+        const res = await fetch(webhook, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(webhookBody(webhook, summary, lead)),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) throw new Error(`webhook responded ${res.status}`);
+      } catch (err) {
+        // The full lead is in the log line above; flag the failed delivery.
+        console.error(`SEENVIA_LEAD_DELIVERY_FAILED ${JSON.stringify(lead)}`, err);
+      }
+    }
+  });
+
+  // `emailing` lets the page say "a copy is on its way" only when one is.
+  return NextResponse.json({ ok: true, emailing: emailing || scanning });
 }

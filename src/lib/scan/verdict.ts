@@ -23,6 +23,13 @@ export function verdictFor(r: {
   const ranked = named.filter((x) => x.rank != null);
   const alwaysFirst = ranked.length > 0 && ranked.every((x) => x.rank === 1);
   const everyQuestion = named.every((x) => x.hitRate >= 0.999);
+  // Named, but never in a list we could rank — so "not yet first" would be a
+  // claim the data doesn't support, and so would "you are the answer".
+  if (ranked.length === 0) {
+    return everyQuestion
+      ? "Every assistant names you — the next step is being the first name, not one of several."
+      : "Every assistant knows you — but not for every question your buyers ask.";
+  }
   if (alwaysFirst && everyQuestion) {
     return "You are the answer in your category — the job now is holding it.";
   }
@@ -30,4 +37,20 @@ export function verdictFor(r: {
     return "You come first when you are named — but some of your buyers' questions don't name you at all.";
   }
   return "You are being named, but not yet first.";
+}
+
+/**
+ * The one-line result for an assistant, exactly as the report card shows it —
+ * shared so the emailed report can never disagree with the one on screen.
+ */
+export function resultLabel(p: {
+  status: string;
+  rank: number | null;
+  attempted?: boolean;
+}): { text: string; named: boolean } {
+  if (p.status === "unavailable") {
+    return { text: p.attempted ? "No response" : "Not checked", named: false };
+  }
+  if (p.status === "absent") return { text: "Not mentioned", named: false };
+  return { text: p.rank != null ? `Cited #${p.rank}` : "Mentioned", named: true };
 }
