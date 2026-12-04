@@ -52,7 +52,7 @@ export default function OpengraphImage() {
               justifyContent: "center",
             }}
           >
-            <svg width="40" height="40" viewBox="0 0 24 24">
+            <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 d="M4 5.5 L12 19 L20 5.5"
                 fill="none"

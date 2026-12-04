@@ -89,7 +89,7 @@ export default function Methodology() {
                     <span className="method-n">{s.n}</span>
                     <span className="method-title">{s.title}</span>
                     <span className="method-chev" aria-hidden="true">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="m6 9 6 6 6-6" />
                       </svg>
                     </span>

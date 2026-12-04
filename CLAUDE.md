@@ -119,7 +119,10 @@ video's own first frame, and re-record rather than editing: the badge says
 4. Check desktop **and** 390px mobile — no horizontal overflow
 5. Contrast audit: every text node ≥ 4.5:1 (≥ 3:1 for large), excluding
    `aria-hidden` decoration
-6. Reduced-motion run reports zero running animations
+6. Reduced-motion run reports zero running animations, and the hero's live
+   panel is frozen on a finished answer rather than typing
+7. Decorative SVGs carry `aria-hidden="true"`; the ones that carry meaning
+   (SolutionsDiagram, the tour video) carry `role="img"` and a real label
 7. Push to `main`; Vercel deploys automatically
 
 **Driving the site with Playwright in this sandbox:** use `localhost`, not

@@ -23,7 +23,7 @@ export default function ShiftDiagram() {
       </div>
 
       <div className="shift-arrow" aria-hidden="true">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--muted-3)" strokeWidth="1.6">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--muted-3)" strokeWidth="1.6" aria-hidden="true">
           <path d="M4 12h15M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
