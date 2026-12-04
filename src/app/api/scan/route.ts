@@ -28,7 +28,14 @@ function rateLimited(ip: string): boolean {
   return h.n > MAX_PER_WINDOW;
 }
 
-export const maxDuration = 120;
+/**
+ * 60s, not 120. Vercel's Hobby plan caps a function well below two minutes
+ * and simply kills anything that overruns, which surfaces to the visitor as
+ * "scan failed — try again" with no explanation. The work is now budgeted to
+ * finish in roughly half this: profiling ~5s, every assistant asked in
+ * parallel with an 18s ceiling, analysis ~4s.
+ */
+export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();

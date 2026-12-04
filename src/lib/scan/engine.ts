@@ -189,9 +189,18 @@ export async function runScan(rawDomain: string): Promise<ScanOutcome> {
 
   const profile = await profileDomain(domain, MAX_QUESTIONS);
 
-  // Ask every configured assistant every question.
+  // Ask every configured assistant every question — all at once.
+  //
+  // This was pooled at a concurrency of 4, which with four assistants and
+  // three questions meant twelve calls in three sequential waves and roughly
+  // thirty seconds of wall clock. They are independent HTTP requests to five
+  // different vendors, so there is nothing to protect by serialising them:
+  // the only ceiling that matters is each vendor's own rate limit, and three
+  // concurrent requests is nowhere near it. The cap stays generous rather
+  // than unbounded so a future twenty-question mode cannot open a hundred
+  // sockets at once.
   const jobs = providers.flatMap((p) => profile.questions.map((q) => ({ provider: p, question: q })));
-  const asked = await pooled(jobs, 4, async ({ provider, question }) => ({
+  const asked = await pooled(jobs, Math.min(jobs.length, 24), async ({ provider, question }) => ({
     assistant: provider.id,
     question,
     result: await provider.ask(question),

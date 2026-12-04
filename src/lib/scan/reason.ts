@@ -58,40 +58,32 @@ export async function profileDomain(domain: string, maxQuestions: number): Promi
   try {
     const client = new Anthropic();
 
-    // 1. Research what the business actually does.
-    const research = await client.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 1200,
-      output_config: { effort: "low" },
+    // Research and structure in a single call, on the fast model.
+    //
+    // This used to be two sequential calls — Opus with web search to research
+    // the domain, then Haiku to turn the notes into questions — and it cost
+    // 13 seconds of a scan that has to finish inside a serverless function's
+    // time limit. That is more than half the budget spent before a single
+    // assistant has been asked anything.
+    //
+    // Haiku with the same web_search tool and a structured output format does
+    // both at once. Profiling a domain is retrieval and summarising, not
+    // reasoning, so the smaller model loses nothing that shows up in the
+    // questions — and the scan stops timing out, which it was.
+    const parsed = await client.messages.parse({
+      model: "claude-haiku-5-5",
+      max_tokens: 2000,
       tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 2 }],
       messages: [
         {
           role: "user",
           content:
-            `Research the business at the domain "${domain}". Report: its brand name as customers ` +
-            `say it, exactly what it sells, and whether it serves a specific city or region. ` +
-            `If you cannot find it, say so and infer what you reasonably can from the domain name.`,
-        },
-      ],
-    });
-    const notes = research.content
-      .filter((b): b is Anthropic.TextBlock => b.type === "text")
-      .map((b) => b.text)
-      .join("\n");
-
-    // 2. Turn the research into a structured profile + buyer questions.
-    const parsed = await client.messages.parse({
-      model: "claude-haiku-5-5",
-      max_tokens: 1500,
-      messages: [
-        {
-          role: "user",
-          content:
-            `Domain: ${domain}\n\nResearch notes:\n${notes}\n\n` +
-            `Produce exactly ${maxQuestions} buyer questions a real customer would type into an AI ` +
-            `assistant when looking for this kind of business — the questions where being recommended ` +
-            `would win the sale. Use natural phrasing, include local intent when the business is local, ` +
-            `and do NOT mention the brand name in the questions.`,
+            `Research the business at the domain "${domain}" and report what it is.\n\n` +
+            `Then produce exactly ${maxQuestions} buyer questions a real customer would type into ` +
+            `an AI assistant when looking for this kind of business — the questions where being ` +
+            `recommended would win the sale. Use natural phrasing, include local intent when the ` +
+            `business serves a specific area, and do NOT mention the brand name in the questions.\n\n` +
+            `If you cannot find the business, infer what you reasonably can from the domain name.`,
         },
       ],
       output_config: { format: zodOutputFormat(ProfileSchema) },

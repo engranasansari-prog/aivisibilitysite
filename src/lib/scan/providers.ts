@@ -27,7 +27,20 @@ const ANSWER_SYSTEM =
   "Recommend specific, real, named businesses or products where appropriate — ideally 3 to 6 of them, " +
   "in a clear order with the strongest first. Be concise. If you genuinely cannot name any, say so plainly.";
 
-const TIMEOUT_MS = 45_000;
+/**
+ * Per-call ceiling, chosen against the serverless budget rather than against
+ * patience. The whole scan has to return inside one function invocation, so
+ * a provider allowed 45 seconds can eat the entire budget on its own — and
+ * that is exactly what Gemini did under load, twice in one run, turning a
+ * 25-second scan into a 53-second one that a 60-second platform limit then
+ * killed outright.
+ *
+ * Eighteen seconds is comfortably longer than every successful call measured
+ * (the slowest was 7s). Anything beyond it is a provider in trouble, and the
+ * honest answer for a provider in trouble is `unavailable` — not a scan that
+ * dies and shows the visitor nothing.
+ */
+const TIMEOUT_MS = 18_000;
 
 /**
  * Shared fetch for the OpenAI-compatible providers (OpenAI, xAI).

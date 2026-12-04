@@ -87,6 +87,21 @@ should report zero running animations.
 | `GOOGLE_AI_MODEL` | Optional override. The provider otherwise tries `gemini-flash-latest` then `gemini-flash-lite-latest`; **never pin a dated model here** — Google retires them and a retired model answers a valid key with 404, which reads as a broken key. |
 | `SCAN_MAX_QUESTIONS`, `SCAN_DAILY_LIMIT`, `SCAN_CACHE_TTL_MS` | Cost controls. Defaults 3 / 100 / 24h. |
 
+### The scan has a time budget, not just a cost budget
+
+`/api/scan` must return inside one serverless invocation — 60s on Vercel
+Hobby, and an overrun is killed with no error the visitor can read. Measured
+end-to-end: ~19-25s. The budget is kept by three things, and breaking any one
+of them brings the timeouts back:
+
+- **Profiling is one Haiku call with web search**, not Opus-then-Haiku. The
+  two-call version cost 13s of the budget before any assistant was asked.
+- **Every assistant is asked in parallel** (`pooled(jobs, min(len, 24))`).
+  At the old concurrency of 4, four assistants meant three sequential waves.
+- **18s per provider call** (`TIMEOUT_MS`). Gemini has been observed hanging
+  the full old 45s ceiling twice in one run, turning a 25s scan into 53s on
+  its own. The slowest *successful* call measured is 7s.
+
 ## Several Vercel projects, one repo
 
 This repo is connected to more than one Vercel project (`aivisibilitysite`,
