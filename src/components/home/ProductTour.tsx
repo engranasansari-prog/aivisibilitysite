@@ -75,7 +75,7 @@ export default function ProductTour() {
           muted
           loop
           playsInline
-          aria-label="Screen recording: entering a domain, running a visibility scan, switching between platform capabilities, and viewing the dashboard."
+          aria-label="Screen recording of a real scan: a domain is entered, every connected assistant is queried, and the result shows the brand cited by Claude alongside the competitors recommended instead."
         >
           {armed && <source src="/media/tour.webm" type="video/webm" />}
           {armed && <source src="/media/tour.mp4" type="video/mp4" />}

@@ -47,7 +47,7 @@ export default function Home() {
                 as="h2"
                 style={{ ...h2Style, fontSize: "clamp(28px,3.6vw,44px)", margin: "20px 0 0" }}
               >
-                Nineteen seconds, no sign-up.
+                A real scan, start to finish.
               </Reveal>
             </div>
             <ScrollTopButton className="btn btn-primary" style={{ padding: "13px 24px" }}>

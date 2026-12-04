@@ -225,3 +225,19 @@ const copilot: Provider = {
 export const PROVIDERS: Provider[] = [chatgpt, gemini, perplexity, claude, grok, copilot];
 
 export const configuredProviders = () => PROVIDERS.filter((p) => p.configured());
+
+/**
+ * The visitor-facing version of `missingNote`.
+ *
+ * `missingNote` names the environment variable, which is what an operator
+ * reading a log needs and the opposite of what a customer should see:
+ * "OPENAI_API_KEY not configured" on a scan result leaks the stack, reads as
+ * a crash, and tells someone evaluating the product that it is half-built.
+ * The only distinction worth surfacing is the structural one — an assistant
+ * with no public API can never be checked, however much we configure.
+ */
+export function publicNote(note: string): string {
+  if (note.includes("No public API")) return "No public API — can't be measured";
+  if (/_API_KEY not configured/.test(note)) return "Not connected on this plan";
+  return note;
+}

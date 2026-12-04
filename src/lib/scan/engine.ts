@@ -1,5 +1,5 @@
 import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport } from "./types";
-import { PROVIDERS, configuredProviders } from "./providers";
+import { PROVIDERS, configuredProviders, publicNote } from "./providers";
 import { analyzeAnswers, brandFromDomain, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
 import type { AskResult } from "./providers";
 
@@ -99,7 +99,7 @@ function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
     ),
     cannotCheck: PROVIDERS.filter((p) => p.id === "copilot").map((p) => ({
       name: p.name,
-      note: p.missingNote,
+      note: publicNote(p.missingNote),
     })),
     reason,
   };
@@ -127,7 +127,7 @@ export function foldResults(
         hitRate: 0,
         evidence: null,
         competitors: [],
-        note: p.missingNote,
+        note: publicNote(p.missingNote),
       };
     }
 
