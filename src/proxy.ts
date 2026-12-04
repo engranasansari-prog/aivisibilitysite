@@ -13,17 +13,17 @@ import { NextResponse, type NextRequest } from "next/server";
  * The header is used rather than a meta tag because it also covers
  * sitemap.xml, robots.txt and the OG image, which carry no HTML head.
  *
- * Deliberately opt-in. If NEXT_PUBLIC_SITE_URL is not set we do nothing at
- * all, because the fallback in lib/site.ts is a domain that may not be the
- * one being served — and a bug here would noindex the real site, which is a
- * far worse failure than one duplicate getting crawled.
+ * It used to be opt-in, because the old fallback origin was a domain nothing
+ * was served on and a mistake here would noindex the real site. The origin is
+ * now pinned to the live host (lib/canonical.ts), and the rule only ever
+ * touches *.vercel.app hostnames, so it is safe to have on by default.
  */
 
+import { canonicalOrigin } from "@/lib/canonical";
+
 const canonicalHost = (() => {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!raw) return null;
   try {
-    return new URL(raw).host.toLowerCase();
+    return new URL(canonicalOrigin()).host.toLowerCase();
   } catch {
     return null;
   }
@@ -40,8 +40,12 @@ export function proxy(req: NextRequest) {
 
   if (!canonicalHost) return res;
 
+  // Only ever *.vercel.app hosts. Those are the duplicates — the spare
+  // projects and the per-deployment URLs Vercel mints for every build. A
+  // custom domain is never noindexed by this, so adding one without updating
+  // NEXT_PUBLIC_SITE_URL cannot quietly drop the real site from search.
   const host = req.headers.get("host")?.split(":")[0].toLowerCase();
-  if (host && host !== canonicalHost) {
+  if (host && host !== canonicalHost && host.endsWith(".vercel.app")) {
     res.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
   return res;

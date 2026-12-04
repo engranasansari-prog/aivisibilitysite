@@ -1,16 +1,12 @@
+import { canonicalOrigin } from "./canonical";
 import { BRAND } from "./theme";
 
 /**
- * Canonical site origin. Set NEXT_PUBLIC_SITE_URL in production (e.g. the
- * Vercel domain or a custom domain) — metadata, sitemap, robots and JSON-LD
- * all derive absolute URLs from it.
+ * Canonical site origin — metadata, sitemap, robots and JSON-LD all derive
+ * absolute URLs from it. See lib/canonical.ts for why it is pinned rather
+ * than read from the deploying project.
  */
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "https://seenvia.ai")
-).replace(/\/$/, "");
+export const SITE_URL = canonicalOrigin();
 
 export const SITE_NAME = BRAND;
 

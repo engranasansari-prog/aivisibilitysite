@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { webhookBody } from "@/lib/leads";
 
 /**
  * Lead capture endpoint (contact form + newsletter).
@@ -83,28 +84,31 @@ export async function POST(req: Request) {
     newsletter: "Newsletter signup",
   };
 
+  // Logged first, always, as one greppable line. Without a webhook this is
+  // the only record — and on Vercel Hobby runtime logs are kept for one hour,
+  // so it is a safety net, not storage. It used to be skipped when a webhook
+  // was configured and then failed, which lost the lead outright.
+  console.info(`SEENVIA_LEAD ${JSON.stringify(lead)}`);
+
   const webhook = process.env.LEADS_WEBHOOK_URL;
   if (webhook) {
+    const who = name ? ` (${name}${company ? `, ${company}` : ""})` : company ? ` — ${company}` : "";
+    const summary = `${LABEL[kind]}: ${email}${who}${message ? `\n${message}` : ""}`;
     try {
       const res = await fetch(webhook, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          text: `${LABEL[kind]}: ${email}${name ? ` (${name}${company ? `, ${company}` : ""})` : company ? ` — ${company}` : ""}${message ? `\n${message}` : ""}`,
-          lead,
-        }),
+        body: JSON.stringify(webhookBody(webhook, summary, lead)),
         signal: AbortSignal.timeout(5000),
       });
       if (!res.ok) throw new Error(`webhook responded ${res.status}`);
     } catch (err) {
-      console.error("[leads] webhook delivery failed:", err);
-      return NextResponse.json(
-        { error: "We couldn't record that just now — please try again." },
-        { status: 502 },
-      );
+      // The visitor did everything right; a broken webhook is ours to fix.
+      // Answering "we couldn't record that" made them think they had failed,
+      // and nothing retried the delivery anyway. The full lead is in the log
+      // line above, so flag it loudly and let the visitor carry on.
+      console.error(`SEENVIA_LEAD_DELIVERY_FAILED ${JSON.stringify(lead)}`, err);
     }
-  } else {
-    console.info("[leads] received (no LEADS_WEBHOOK_URL configured):", lead);
   }
 
   return NextResponse.json({ ok: true });

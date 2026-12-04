@@ -81,8 +81,8 @@ should report zero running animations.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical origin, e.g. `https://seenvia.ai`. **Set this in Vercel.** Without it, canonicals/sitemap/JSON-LD fall back to a default, and `src/proxy.ts` cannot noindex duplicate deployments. |
-| `LEADS_WEBHOOK_URL` | **Set this.** Where `/api/leads` forwards submissions. Unset = leads land in a log nobody reads. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the pinned canonical in `src/lib/canonical.ts` (currently the `-tsrf` Vercel host). **Set it when a custom domain is added** — the old host then becomes a duplicate and is noindexed automatically. |
+| `LEADS_WEBHOOK_URL` | **Set this.** Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. **Without it, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour.** |
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = the scan is labelled a simulation. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
 | `GOOGLE_AI_MODEL` | Optional override. The provider otherwise tries `gemini-flash-latest` then `gemini-flash-lite-latest`; **never pin a dated model here** — Google retires them and a retired model answers a valid key with 404, which reads as a broken key. |

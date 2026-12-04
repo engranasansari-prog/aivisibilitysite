@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canonicalOrigin } from "@/lib/canonical";
 import { PROVIDERS, publicNote } from "@/lib/scan/providers";
 
 /**
@@ -52,14 +53,13 @@ export async function GET() {
   //
   // Names only, never values, and nothing secret: this repository is public,
   // so the variable names are already readable by anyone.
-  const EXPECTED = [
-    "ANTHROPIC_API_KEY",
-    "OPENAI_API_KEY",
-    "GOOGLE_AI_API_KEY",
-    "XAI_API_KEY",
-    "NEXT_PUBLIC_SITE_URL",
-  ];
-  const present = EXPECTED.filter((k) => Boolean(process.env[k]));
+  const REQUIRED = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GOOGLE_AI_API_KEY", "XAI_API_KEY"];
+  // Optional: the site works correctly without either. The canonical origin
+  // has a pinned default, and leads are logged when no webhook is set.
+  const OPTIONAL = ["NEXT_PUBLIC_SITE_URL", "LEADS_WEBHOOK_URL"];
+  const isSet = (k: string) => Boolean(process.env[k]);
+  const present = [...REQUIRED, ...OPTIONAL].filter(isSet);
+  const missing = REQUIRED.filter((k) => !isSet(k));
 
   return NextResponse.json(
     {
@@ -67,17 +67,17 @@ export async function GET() {
       deployment,
       diagnostics: {
         present,
-        missing: EXPECTED.filter((k) => !process.env[k]),
-        // NEXT_PUBLIC_SITE_URL is the tell. It is not a key and not secret,
-        // so if even that one is absent the problem is not a bad credential —
-        // nothing is reaching this project.
+        missing,
+        optionalUnset: OPTIONAL.filter((k) => !isSet(k)),
         hint:
-          present.length === 0
-            ? "Not one variable is reaching this deployment, including the non-secret NEXT_PUBLIC_SITE_URL. They were saved on a different Vercel project, or saved without the Production environment ticked. Open the project whose Settings > Domains lists this exact hostname, and check its Environment Variables there."
-            : `${present.length} of ${EXPECTED.length} variables are reaching this deployment, so the project is right — the ones under \`missing\` are misnamed or were not ticked for Production.`,
+          missing.length === 0
+            ? "Every assistant key is reaching this deployment."
+            : present.length === 0
+              ? "Not one variable is reaching this deployment. They were saved on a different Vercel project, or saved without the Production environment ticked. Open the project whose Settings > Domains lists this exact hostname, and check its Environment Variables there."
+              : `${REQUIRED.length - missing.length} of ${REQUIRED.length} assistant keys are reaching this deployment, so the project is right — the ones under \`missing\` are misnamed or were not ticked for Production.`,
       },
       connected: `${live.length}/${measurable.length}`,
-      siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? null,
+      siteUrl: canonicalOrigin(),
       leadDelivery: process.env.LEADS_WEBHOOK_URL ? "webhook" : "log-only",
       summary: live.length
         ? `${live.length} of ${measurable.length} assistants connected — scans run live.`

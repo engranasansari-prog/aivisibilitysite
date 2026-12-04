@@ -17,6 +17,7 @@
 import { foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/engine";
 import { cleanQuote, type AnswerAnalysis } from "@/lib/scan/reason";
 import { verdictFor } from "@/lib/scan/verdict";
+import { webhookBody } from "@/lib/leads";
 import type { AssistantId, AssistantResult } from "@/lib/scan/types";
 
 let failures = 0;
@@ -198,6 +199,22 @@ check(
   "Right now you are not in the conversation at all.",
 );
 check("nothing measured", verdictFor({ mentionCount: 0, checkedCount: 0, results: [] }), "Nothing could be measured this time.");
+
+console.log("\nlead webhooks get the shape their service expects");
+{
+  const lead = { kind: "scan_request", email: "a@b.co" };
+  const slack = webhookBody("https://hooks.slack.com/services/T0/B0/xyz", "🔥 Scan requested: a@b.co", lead);
+  check("Slack gets `text`", Object.keys(slack), ["text"]);
+  const discord = webhookBody("https://discord.com/api/webhooks/1/abc", "🔥 Scan requested: a@b.co", lead);
+  check("Discord gets `content`", Object.keys(discord), ["content"]);
+  const legacy = webhookBody("https://discordapp.com/api/webhooks/1/abc", "x", lead);
+  check("the old discordapp.com host too", Object.keys(legacy), ["content"]);
+  const zap = webhookBody("https://hooks.zapier.com/hooks/catch/1/abc/", "x", lead) as Record<string, unknown>;
+  check("anything else gets text, content and the structured lead", Object.keys(zap).sort(), ["content", "lead", "text"]);
+  check("a malformed URL still gets a usable body", Object.keys(webhookBody("not a url", "x", lead)).sort(), ["content", "lead", "text"]);
+  const long = webhookBody("https://discord.com/api/webhooks/1/a", "x".repeat(5000), lead) as { content: string };
+  check("Discord content stays under its 2000-char limit", long.content.length <= 2000, true);
+}
 
 console.log("\ngrades");
 check("0 is Low", gradeFor(0), "Low");
