@@ -31,7 +31,7 @@ export default function Home() {
       {/* The product, on video. Placed immediately after the hero because the
           first question a stranger has is not "what is AI visibility" — it is
           "is this a real thing that works". */}
-      <div className="band band-raise" style={{ padding: "84px 28px 92px" }}>
+      <div className="band band-ink" style={{ padding: "84px 28px 92px" }}>
         <div style={{ maxWidth: 1060, margin: "0 auto" }}>
           <div
             style={{
@@ -49,7 +49,7 @@ export default function Home() {
                 as="h2"
                 style={{ ...h2Style, fontSize: "clamp(28px,3.6vw,44px)", margin: "20px 0 0" }}
               >
-                A real scan, start to finish.
+                From domain to fix list in 30 seconds.
               </Reveal>
             </div>
             <ScrollTopButton className="btn btn-primary" style={{ padding: "13px 24px" }}>
@@ -181,15 +181,15 @@ export default function Home() {
                 margin: "20px auto 34px",
               }}
             >
-              Run your free scan, get a full visibility baseline, and start your trial — no credit
-              card required.
+              See your score free in 30 seconds. Want the full picture? The $199 audit puts ten
+              questions to every assistant and tells you exactly what to fix.
             </p>
             <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
               <ScrollTopButton className="btn btn-primary hov-lift-2">
                 Run free scan
               </ScrollTopButton>
-              <Link href="/contact" className="link-quiet" style={{ fontSize: 15.5 }}>
-                or book a strategy call →
+              <Link href="/pricing#audit" className="link-quiet" style={{ fontSize: 15.5 }}>
+                or get the full audit →
               </Link>
             </div>
           </div>

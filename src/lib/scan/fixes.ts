@@ -31,9 +31,13 @@ const CRAWLER: Record<string, string> = {
 const list = (xs: string[]) =>
   xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
 
-export function fixesFor(r: FixInput): Fix[] {
+export function fixesFor(r: FixInput, limit = 3): Fix[] {
   const brand = r.brand || r.domain;
-  const category = r.category && r.category !== "its category" ? r.category : "your category";
+  const known = Boolean(r.category && r.category !== "its category");
+  const category = known ? r.category : "your category";
+  // "best your category roundups" reads like a bug, so an unknown category
+  // gets a phrase that doesn't need one.
+  const bestOf = known ? `“best ${r.category}” roundups` : "best-of roundups in your field";
   const checked = r.results.filter((x) => x.status !== "unavailable");
   const absent = checked.filter((x) => x.status === "absent");
   const named = checked.filter((x) => x.status === "cited" || x.status === "mentioned");
@@ -57,7 +61,7 @@ export function fixesFor(r: FixInput): Fix[] {
           `recommend what they can find and corroborate: ` +
           (bots.length ? `make sure your site lets ${list(bots)} crawl it, and ` : "") +
           `earn mentions on the independent pages they cite — reviews, directories and ` +
-          `“best ${category}” roundups.`,
+          `${bestOf}.`,
       },
     });
   }
@@ -88,7 +92,7 @@ export function fixesFor(r: FixInput): Fix[] {
         body:
           `${list(unranked.map((x) => x.name))} mention${unranked.length === 1 ? "s" : ""} ${brand}, but not as ` +
           `a clear first pick. Assistants lead with the brand the most independent sources agree on — ` +
-          `collect reviews, get into “best ${category}” roundups, and make your homepage say in one ` +
+          `collect reviews, get into ${bestOf}, and make your homepage say in one ` +
           `sentence exactly who you are for.`,
       },
     });
@@ -165,6 +169,6 @@ export function fixesFor(r: FixInput): Fix[] {
 
   return out
     .sort((a, b) => b.weight - a.weight)
-    .slice(0, 3)
+    .slice(0, limit)
     .map((x) => x.fix);
 }

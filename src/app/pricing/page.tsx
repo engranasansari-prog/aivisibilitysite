@@ -3,14 +3,14 @@ import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, faqPageLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
-import BillingTiers from "@/components/pricing/BillingTiers";
+import Offers from "@/components/pricing/Offers";
 import FaqList from "@/components/pricing/FaqList";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing",
   description:
-    "Transparent, US-based pricing. Start on the platform, add specialists when you're ready. No setup fees. Cancel anytime.",
+    "Check your AI visibility free. Get the full AI Visibility Audit for $199, once. Or have us fix it from $499 a month. USD, no setup fees.",
 };
 
 export default function PricingPage() {
@@ -31,7 +31,7 @@ export default function PricingPage() {
             color: "var(--fg)",
           }}
         >
-          Transparent, US-based pricing.
+          Start free. Pay when it’s worth it.
         </Reveal>
         <Reveal
           as="p"
@@ -43,10 +43,11 @@ export default function PricingPage() {
             margin: "20px auto 0",
           }}
         >
-          Start on the platform, add specialists when you’re ready. No setup fees. Cancel anytime.
+          Check your AI visibility for free. Get the full audit for $199. Or have us fix it for
+          you.
         </Reveal>
       </div>
-      <BillingTiers />
+      <Offers />
 
       <div style={{ padding: "20px 28px 110px", maxWidth: 820, margin: "0 auto" }}>
         <Reveal

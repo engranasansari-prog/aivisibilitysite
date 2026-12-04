@@ -1,9 +1,10 @@
 import { NextResponse, after } from "next/server";
 import { webhookBody } from "@/lib/leads";
 import { allowRecipient, leadInbox, mailKnownBroken, mailMode, sendMail } from "@/lib/mail";
-import { leadEmail, reportEmail } from "@/lib/emails";
-import { verifyReport } from "@/lib/scan/sign";
-import { runScan } from "@/lib/scan/engine";
+import { leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
+import { signToken, verifyReport } from "@/lib/scan/sign";
+import { normalizeDomain, runScan } from "@/lib/scan/engine";
+import { SITE_URL } from "@/lib/site";
 import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 
 /**
@@ -49,6 +50,9 @@ type Lead = {
   /** The signed report shown on screen, for kind "scan_report". */
   report?: unknown;
   sig?: unknown;
+  /** Orders: which offer was paid for, and competitors to watch. */
+  offer?: unknown;
+  competitors?: unknown;
   website?: unknown; // honeypot — real users never fill it
 };
 
@@ -74,7 +78,7 @@ export async function POST(req: Request) {
   // wasn't "newsletter" into "contact" — so a visitor who ran a scan and then
   // asked for their full report, the warmest lead the site produces, arrived
   // indistinguishable from someone asking a general question.
-  const KINDS = ["newsletter", "contact", "scan_report", "scan_request"] as const;
+  const KINDS = ["newsletter", "contact", "scan_report", "scan_request", "order", "waitlist"] as const;
   type Kind = (typeof KINDS)[number];
   const kind: Kind = (KINDS as readonly string[]).includes(String(body.kind))
     ? (body.kind as Kind)
@@ -90,6 +94,16 @@ export async function POST(req: Request) {
   if (kind === "contact" && !message) {
     return NextResponse.json({ error: "Tell us a bit about what you need." }, { status: 422 });
   }
+  const orderDomain = kind === "order" ? normalizeDomain(company) : null;
+  if (kind === "order" && !orderDomain) {
+    return NextResponse.json({ error: "Enter the website to audit, e.g. yourbrand.com" }, { status: 422 });
+  }
+  const offer = body.offer === "done-for-you" ? "done-for-you" : "audit";
+  const competitors = (Array.isArray(body.competitors) ? body.competitors : [])
+    .filter((c): c is string => typeof c === "string")
+    .map((c) => c.trim().slice(0, 80))
+    .filter(Boolean)
+    .slice(0, 5);
 
   const lead = { kind, email, name, company, message, at: new Date().toISOString() };
   const LABEL: Record<Kind, string> = {
@@ -97,6 +111,8 @@ export async function POST(req: Request) {
     scan_report: "🔥 Full report unlocked",
     contact: "New contact",
     newsletter: "Newsletter signup",
+    order: "💰 New paid order",
+    waitlist: "Monitor waitlist",
   };
 
   // Logged first, always, as one greppable line — the record of last resort
@@ -148,7 +164,25 @@ export async function POST(req: Request) {
     }
 
     const inbox = leadInbox();
-    if (inbox) {
+    if (kind === "order" && orderDomain) {
+      // The owner gets a one-click link that runs this customer's audit and
+      // emails it to them. Signed, so only this server can mint one.
+      const token = signToken(
+        "audit-run",
+        { d: orderDomain, e: email, c: competitors, o: offer },
+        14 * 24 * 60 * 60 * 1000,
+      );
+      const runUrl = token ? `${SITE_URL}/api/audit?t=${token}` : null;
+      if (inbox) {
+        await sendMail(
+          leadEmail({ ...lead, company: orderDomain }, inbox, {
+            runUrl,
+            offer: offer === "audit" ? "AI Visibility Audit ($199)" : "Done-for-you",
+          }),
+        );
+      }
+      if (mailOn && allowRecipient(email)) await sendMail(orderConfirmationEmail(email, orderDomain, offer));
+    } else if (inbox) {
       await sendMail(leadEmail(lead, inbox, { report: report ?? fresh, visitorEmailed, note }));
     }
 
@@ -172,5 +206,5 @@ export async function POST(req: Request) {
   });
 
   // `emailing` lets the page say "a copy is on its way" only when one is.
-  return NextResponse.json({ ok: true, emailing: emailing || scanning });
+  return NextResponse.json({ ok: true, emailing: emailing || scanning || (kind === "order" && mailOn) });
 }

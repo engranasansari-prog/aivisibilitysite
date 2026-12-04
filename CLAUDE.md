@@ -67,6 +67,12 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/emails.ts` | The two emails: the visitor's report and the owner's lead notification. Table layout, inline styles, everything escaped. |
 | `src/lib/scan/sign.ts` | HMAC over each report `/api/scan` returns. `/api/leads` only emails a report carrying a valid, recent signature — without it the endpoint would be an open mail relay. |
 | `src/lib/scan/fixes.ts` | "What to fix first": up to three actions derived from the scan itself (who left you out, who ranks you low, who's named instead). Shown on the card and in the email. |
+| `src/lib/scan/audit.ts` | The paid AI Visibility Audit: 10 questions × 4 assistants, question-by-question grid, share of voice (customer-named competitors counted from the answer text), quotes. Budgeted to finish inside one 60s invocation. |
+| `src/app/api/audit/` | Owner-only audit delivery. The order email carries a signed 14-day link; GET shows a confirmation page (mail scanners follow links), POST runs the audit in `after()` and emails customer + owner copy. |
+| `src/app/thanks/` + `src/components/OrderForm.tsx` | Where Stripe redirects after payment (`/thanks?offer=audit` or `?offer=done-for-you`). Collects website + competitors and posts a `kind: "order"` lead. |
+| `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
+| `src/components/home/HeroReport.tsx` | The hero banner: an example report card (labelled as an example, brand is literally "yourbrand.com"). |
+| `scripts/record-tour.mjs` | Re-records `public/media/tour.*` — see "Re-recording the product tour". |
 | `src/components/ScrollNav.tsx` | Floating up/down buttons on every page. Down snaps to the next block when one starts within ~1.25 screens, else pages one screen. |
 
 ## Motion rules
@@ -90,6 +96,9 @@ should report zero running animations.
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | **Set these.** Switches on email: visitors get their report in their inbox, and every lead (report unlocks, scan requests, contact, newsletter) is emailed to the owner with Reply-To set to the visitor. The password is a Google **app password** (myaccount.google.com/apppasswords, needs 2-Step Verification) — not the account password; spaces are fine. `/api/health` → `email.working` confirms the login. |
 | `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional alternative to Gmail — any SMTP provider (Resend, Postmark, Brevo, SES…). Port 465 uses TLS, anything else STARTTLS. |
+| `NEXT_PUBLIC_STRIPE_AUDIT_URL`, `NEXT_PUBLIC_STRIPE_DFY_URL` | Stripe Payment Link URLs for the $199 audit and the $499/mo done-for-you plan. Set the Payment Link's "after payment" redirect to `<site>/thanks?offer=audit` (or `?offer=done-for-you`). Unset = the buttons go to the contact form, pre-filled. Baked in at build, so redeploy after setting. |
+| `SCAN_CLAUDE_MODEL` | Optional. Model used for the Claude leg of scans and audits; default `claude-sonnet-5-5` (Opus was most of a scan's cost). |
+| `SCAN_PER_IP_DAILY` | Fresh (uncached) scans per visitor IP per day per instance. Default 8. |
 | `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
 | `MAIL_DAILY_LIMIT`, `SCAN_DEFERRED_DAILY_LIMIT` | Abuse/cost caps. Defaults 300 mails/day/instance (Gmail allows ~500) and 25 background scans/day for visitors who asked to be emailed once the daily scan budget was spent. |
 | `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail nor a webhook, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
@@ -129,12 +138,13 @@ site would be far worse than one duplicate being crawled.
 
 ## Re-recording the product tour
 
-`public/media/tour.{mp4,webm}` is Chromium driving the real site. To refresh
-it after a visual change: start `next start`, drive the page with Playwright
-(type a domain, run a scan, click through the switcher), then encode with
-ffmpeg — both are installed. Keep it under ~1.5MB, keep the poster as the
-video's own first frame, and re-record rather than editing: the badge says
-"actual interface", so it has to stay true.
+`public/media/tour.{mp4,webm}` is Chromium driving the real interface. The
+scan result in it is an example for "yourbrand.com" served to the browser, and
+the tour badge says "Real interface · example result" — so it can be refreshed
+after any visual change without a live four-assistant scan, and without
+presenting an invented number as a measurement of a real business. Steps and
+the exact ffmpeg commands are at the top of `scripts/record-tour.mjs`. Keep it
+under ~1.5MB and keep the poster as the video's own first frame.
 
 ## Before shipping
 
@@ -161,7 +171,12 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
 
 ## Known placeholders — replace before selling against them
 
-- **Pricing numbers** are illustrative.
+- **Offers are real; delivery is partly manual.** The $199 audit is paid via a
+  Stripe Payment Link, then the owner clicks the signed link in the order email
+  (after checking Stripe) and the audit is generated and emailed. Payment is not
+  verified automatically — that would need a Stripe secret key and webhook.
+- **Monitor ($39/mo) is a waitlist, not a product.** Scheduled scans, history
+  and alerts are not built; the pricing page says "Coming soon".
 - **Perplexity and Copilot were removed** from `PROVIDERS` at the owner's
   request — Perplexity had no key, Copilot has no public API at all. The site
   claims four assistants everywhere; keep `content.ts`, `llms.txt`, JSON-LD

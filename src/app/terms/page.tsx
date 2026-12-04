@@ -24,17 +24,18 @@ export default function TermsPage() {
         specific result inside third-party AI systems.
       </p>
 
-      <h2>Accounts & acceptable use</h2>
+      <h2>Acceptable use</h2>
       <ul>
-        <li>Provide accurate information and keep your credentials secure.</li>
+        <li>Provide accurate information when you order, so your audit reaches you.</li>
         <li>Only scan domains you own or are authorized to represent.</li>
         <li>Don’t abuse, probe or disrupt the service or use it to violate any law.</li>
       </ul>
 
       <h2>Billing</h2>
       <p>
-        Paid plans are billed in USD, monthly or annually, and can be cancelled anytime —
-        cancellation stops future renewals. Trials never convert without an explicit purchase.
+        Prices are in USD. The AI Visibility Audit is a one-time payment and does not renew.
+        Done-for-you service is billed monthly and can be cancelled anytime — cancellation stops
+        future renewals. Payments are processed by Stripe; we never see or store your card details.
       </p>
 
       <h2>No guarantees about third-party AI systems</h2>

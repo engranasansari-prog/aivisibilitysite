@@ -31,7 +31,7 @@ export default function Nav() {
     setOpen(false);
   }
 
-  // Magnetic hover on the "Start free trial" pill (skipped under reduced motion).
+  // Magnetic hover on the "Run free scan" pill (skipped under reduced motion).
   useEffect(() => {
     const m = ctaRef.current;
     if (!m || prefersReducedMotion()) return;
@@ -97,10 +97,10 @@ export default function Nav() {
           </nav>
           <div className="nav-right">
             <Link href="/contact" className="nav-signin">
-              Sign in
+              Book a call
             </Link>
-            <Link href="/pricing" className="nav-cta" ref={ctaRef}>
-              Start free trial
+            <Link href="/#scan" className="nav-cta" ref={ctaRef}>
+              Run free scan
             </Link>
             <button
               type="button"
@@ -133,10 +133,10 @@ export default function Nav() {
           ))}
           <div className="nav-menu-divider" />
           <Link href="/contact" className="nav-menu-link">
-            Sign in
+            Book a call
           </Link>
-          <Link href="/pricing" className="nav-menu-cta">
-            Start free trial
+          <Link href="/#scan" className="nav-menu-cta">
+            Run free scan
           </Link>
         </nav>
       </div>

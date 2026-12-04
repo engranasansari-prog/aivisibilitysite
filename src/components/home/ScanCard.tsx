@@ -591,8 +591,8 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
             )}
           </ReportGate>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
-            <Link href="/pricing" className="link-quiet">
-              See plans →
+            <Link href="/pricing#audit" className="btn btn-primary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
+              Get the full audit — $199
             </Link>
             <button
               type="button"

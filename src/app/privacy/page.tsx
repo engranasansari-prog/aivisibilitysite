@@ -20,7 +20,8 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Account and contact details</strong> you give us — name, work email, company —
-          when you start a trial, book a call, or subscribe to updates.
+          when you run a scan, order an audit, book a call, or join a waitlist. Card payments are
+          handled by Stripe; we never receive your card details.
         </li>
         <li>
           <strong>Scan inputs</strong> such as domains and category questions you submit, which

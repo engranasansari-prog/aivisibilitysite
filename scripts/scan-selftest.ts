@@ -18,9 +18,10 @@ import { foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/en
 import { cleanQuote, type AnswerAnalysis } from "@/lib/scan/reason";
 import { verdictFor } from "@/lib/scan/verdict";
 import { webhookBody } from "@/lib/leads";
-import { signReport, verifyReport } from "@/lib/scan/sign";
+import { signReport, signToken, verifyReport, verifyToken } from "@/lib/scan/sign";
 import { fixesFor } from "@/lib/scan/fixes";
-import { leadEmail, reportEmail } from "@/lib/emails";
+import { auditEmail, leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
+import type { AuditReport } from "@/lib/scan/audit";
 import { mailMode } from "@/lib/mail-config";
 import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
 
@@ -307,6 +308,53 @@ for (const k of envKeys) {
   if (saved[k] === undefined) delete process.env[k];
   else process.env[k] = saved[k];
 }
+
+
+console.log("\nowner links (the one-click audit button)");
+const tok = signToken("audit-run", { d: "acme.com", e: "buyer@example.com", c: ["Rival"] }, 60_000);
+check("a token this server made opens", verifyToken<{ d: string }>("audit-run", tok)?.d, "acme.com");
+check("a token for another purpose does not", verifyToken("something-else", tok), null);
+const [tb, tm] = String(tok).split(".");
+const forged = Buffer.from(JSON.stringify({ d: "victim.com", e: "x@y.z", exp: Date.now() + 1e9 })).toString("base64url");
+check("an edited payload does not", verifyToken("audit-run", `${forged}.${tm}`), null);
+check("garbage does not", verifyToken("audit-run", "forged.token"), null);
+check("an expired token does not", verifyToken("audit-run", signToken("audit-run", { d: "a.com" }, -1)), null);
+check("the original still parses after the forgery attempt", Boolean(verifyToken("audit-run", `${tb}.${tm}`)), true);
+
+console.log("\nthe paid audit email");
+const audit: AuditReport = {
+  ...sample,
+  kind: "audit",
+  grid: sample.questions.map(() => [
+    { named: true, rank: 2 },
+    { named: false, rank: null },
+    { named: true, rank: 1 },
+    null,
+  ]),
+  shareOfVoice: [
+    { name: "Asana", answers: 4, share: 4 / 6, self: false },
+    { name: "Acme", answers: 4, share: 4 / 6, self: true },
+    { name: "Rival <img src=x>", answers: 1, share: 1 / 6, self: false },
+  ],
+  answersRead: 6,
+  quotes: [{ assistant: "Claude", question: sample.questions[0], text: "Acme is the pick." }],
+  watched: ["Rival <img src=x>"],
+};
+const am = auditEmail(audit, "buyer@example.com");
+check("audit subject", am.subject, "Your AI Visibility Audit: acme.com scored 48/100");
+check("counts named answers from the grid", am.html.includes("<strong>4 of 6</strong>"), true);
+check("rank cells render as #n", am.html.includes(">#2<") && am.html.includes(">#1<"), true);
+check("an unanswered cell says n/a", am.html.includes(">n/a<"), true);
+check("competitor names are escaped", [am.html.includes("<img src=x>"), am.html.includes("&lt;img src=x&gt;")], [false, true]);
+check("the fix plan goes deeper than the free scan", fixesFor(audit, 5).length > fixesFor(audit).length, true);
+const order = leadEmail(
+  { kind: "order", email: "buyer@example.com", name: "", company: "acme.com", message: "", at: new Date().toISOString() },
+  "owner@example.com",
+  { runUrl: "https://example.test/api/audit?t=abc", offer: "AI Visibility Audit ($199)" },
+);
+check("an order is flagged as money", order.subject.startsWith("💰 New order: AI Visibility Audit ($199) for acme.com"), true);
+check("the order email carries the run button", order.html.includes("https://example.test/api/audit?t=abc"), true);
+check("the confirmation names the domain", orderConfirmationEmail("buyer@example.com", "acme.com", "audit").subject.includes("acme.com"), true);
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
 process.exit(failures ? 1 : 0);

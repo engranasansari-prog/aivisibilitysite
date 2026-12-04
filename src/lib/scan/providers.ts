@@ -132,16 +132,21 @@ const claude: Provider = {
       // Web search mirrors how the consumer assistants actually ground answers.
       const useSearch = process.env.SCAN_DISABLE_WEB_SEARCH !== "1";
       const response = await client.beta.messages.create({
-        model: "claude-opus-5-5",
+        // Sonnet is Claude's everyday model — closer to what most people get
+        // in the Claude app than Opus, and half the price per token. This leg
+        // was most of a scan's cost on Opus with three searches per question.
+        model: process.env.SCAN_CLAUDE_MODEL || "claude-sonnet-5-5",
         max_tokens: 1500,
         system: ANSWER_SYSTEM,
-        // Low effort keeps answers consumer-shaped and holds cost down;
-        // thinking cannot be disabled on this model.
+        // Low effort keeps answers consumer-shaped and holds cost down.
         output_config: { effort: "low" },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
+        // One search per question: enough to ground the answer in the live
+        // web the way the consumer app does; each extra search pulls whole
+        // pages into the prompt and multiplied the bill.
         ...(useSearch
-          ? { tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 3 }] }
+          ? { tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 1 }] }
           : {}),
         messages: [{ role: "user", content: question }],
       });

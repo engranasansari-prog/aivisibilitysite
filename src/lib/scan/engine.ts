@@ -59,7 +59,7 @@ export function normalizeDomain(raw: unknown): string | null {
 }
 
 /** Runs tasks with bounded concurrency so we don't open 20 sockets at once. */
-async function pooled<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+export async function pooled<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {

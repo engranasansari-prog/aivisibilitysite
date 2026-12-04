@@ -1,4 +1,5 @@
 import type { ScanReport } from "./scan/types";
+import type { AuditReport } from "./scan/audit";
 import { fixesFor } from "./scan/fixes";
 import { resultLabel, verdictFor } from "./scan/verdict";
 import { SITE_URL } from "./site";
@@ -112,7 +113,8 @@ export function reportEmail(r: ScanReport, to: string, opts: { requested?: boole
   const verdict = verdictFor(r);
   const subject = `Your AI visibility report: ${r.domain} scored ${r.score}/100`;
   const preheader = `${r.brand} is named by ${r.mentionCount} of ${r.checkedCount} AI assistants. ${verdict}`;
-  const contact = `${SITE_URL}/contact?ref=report&domain=${encodeURIComponent(r.domain)}`;
+  const contact = `${SITE_URL}/contact?plan=done-for-you&domain=${encodeURIComponent(r.domain)}`;
+  const audit = `${SITE_URL}/pricing#audit`;
   const checkedNames = r.results.filter((x) => x.status !== "unavailable").map((x) => x.name);
   const date = new Date(r.generatedAt).toUTCString().slice(5, 16);
 
@@ -146,8 +148,10 @@ ${
         .join("")}</div>`
     : ""
 }
-${button(contact, "Get help moving this score →")}
-<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or <a href="${SITE_URL}/#scan" style="color:${C.limeInk};">re-run the scan</a> any time — it’s free.</div>`;
+${heading("Want the full picture?")}
+<p style="font-size:14.5px;line-height:1.6;color:${C.muted};margin:0;">This scan asked ${r.questions.length || 3} questions. The <strong style="color:${C.ink};">AI Visibility Audit</strong> asks ten, shows every assistant’s answer to each, measures your share of voice against up to five competitors you choose, and gives you a full fix plan — $199, once, delivered within 24 hours.</p>
+${button(audit, "Get the full audit — $199 →")}
+<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Rather we fixed it for you? <a href="${contact}" style="color:${C.limeInk};">Talk to us about done-for-you</a>.</div>`;
 
   const footer = `Scanned ${esc(date)}: ${esc(checkedNames.join(", "))}${
     r.questions.length ? `, each asked the same ${r.questions.length} questions` : ""
@@ -170,8 +174,8 @@ You’re getting this because you asked for this report on <a href="${SITE_URL}"
     ...(r.questions.length ? ["", "THE QUESTIONS WE ASKED", ...r.questions.map((q) => `- ${q}`)] : []),
     ...(r.topCompetitors.length ? ["", "RECOMMENDED INSTEAD OF YOU", r.topCompetitors.join(", ")] : []),
     "",
-    `Get help moving this score: ${contact}`,
-    `Re-run the scan any time: ${SITE_URL}/#scan`,
+    `Want the full picture? The $199 AI Visibility Audit asks ten questions, tracks up to five competitors and gives you a full fix plan: ${audit}`,
+    `Rather we fixed it for you? ${contact}`,
     "",
     `You asked for this report on ${HOST}. It's a one-off email — you are not on a mailing list.`,
   ].join("\n");
@@ -179,7 +183,7 @@ You’re getting this because you asked for this report on <a href="${SITE_URL}"
   return { to, subject, html: shell(preheader, body, footer), text };
 }
 
-export type LeadKind = "newsletter" | "contact" | "scan_report" | "scan_request";
+export type LeadKind = "newsletter" | "contact" | "scan_report" | "scan_request" | "order" | "waitlist";
 
 export type LeadForEmail = {
   kind: LeadKind;
@@ -195,6 +199,8 @@ const LEAD_TITLE: Record<LeadKind, string> = {
   scan_request: "Someone asked for a scan",
   contact: "New enquiry",
   newsletter: "Newsletter signup",
+  order: "New paid order",
+  waitlist: "Monitor waitlist signup",
 };
 
 /**
@@ -204,11 +210,22 @@ const LEAD_TITLE: Record<LeadKind, string> = {
 export function leadEmail(
   lead: LeadForEmail,
   to: string,
-  extra: { report?: ScanReport | null; visitorEmailed?: boolean; note?: string | null } = {},
+  extra: {
+    report?: ScanReport | null;
+    visitorEmailed?: boolean;
+    note?: string | null;
+    /** Orders: the one-click link that runs the audit and emails it. */
+    runUrl?: string | null;
+    offer?: string | null;
+  } = {},
 ): Mail {
   const r = extra.report ?? null;
   const subject =
-    lead.kind === "scan_report"
+    lead.kind === "order"
+      ? `💰 New order: ${extra.offer ?? "AI Visibility Audit"} for ${lead.company || "a domain"} · ${lead.email}`
+      : lead.kind === "waitlist"
+        ? `Monitor waitlist: ${lead.email}`
+        : lead.kind === "scan_report"
       ? `🔥 Report unlocked: ${lead.company || "a domain"}${r ? ` scored ${r.score}/100` : ""} · ${lead.email}`
       : lead.kind === "scan_request"
         ? `🔥 Scan requested: ${lead.company || "a domain"} · ${lead.email}`
@@ -219,8 +236,9 @@ export function leadEmail(
   const fields: [string, string][] = [
     ["Email", `<a href="mailto:${esc(lead.email)}" style="color:${C.limeInk};">${esc(lead.email)}</a>`],
     ...(lead.name ? ([["Name", esc(lead.name)]] as [string, string][]) : []),
+    ...(extra.offer ? ([["Ordered", esc(extra.offer)]] as [string, string][]) : []),
     ...(lead.company
-      ? ([[lead.kind.startsWith("scan") ? "Domain" : "Company", esc(lead.company)]] as [string, string][])
+      ? ([[lead.kind.startsWith("scan") || lead.kind === "order" ? "Domain" : "Company", esc(lead.company)]] as [string, string][])
       : []),
     ...(lead.message
       ? ([["Message", esc(lead.message).replace(/\n/g, "<br>")]] as [string, string][])
@@ -254,7 +272,13 @@ ${r.topCompetitors.length ? `<p style="font-size:14px;line-height:1.6;color:${C.
 <div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 18px;">${esc(LEAD_TITLE[lead.kind])}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${table}</table>
 ${summary}
-${lead.kind === "newsletter" ? "" : button(`mailto:${lead.email}`, `Reply to ${lead.name || lead.email} →`)}`;
+${
+  extra.runUrl
+    ? `${button(extra.runUrl, "Run the audit and email it to them →")}
+<p style="font-size:13.5px;line-height:1.6;color:${C.faint};margin:8px 0 0;">Check the payment arrived in Stripe first. The button opens a confirmation page; the audit takes about a minute and they get it straight to their inbox, with a copy to you. The link works for 14 days.</p>`
+    : ""
+}
+${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:${lead.email}`, `Reply to ${lead.name || lead.email} →`)}`;
 
   const text = [
     LEAD_TITLE[lead.kind],
@@ -275,6 +299,7 @@ ${lead.kind === "newsletter" ? "" : button(`mailto:${lead.email}`, `Reply to ${l
     ...(lead.kind.startsWith("scan")
       ? ["", extra.visitorEmailed ? "Their report was emailed to them." : (extra.note ?? "Their report was not emailed.")]
       : []),
+    ...(extra.runUrl ? ["", `Run the audit and email it to them (check Stripe first): ${extra.runUrl}`] : []),
     "",
     "Reply to this email to answer them directly.",
   ].join("\n");
@@ -286,4 +311,170 @@ ${lead.kind === "newsletter" ? "" : button(`mailto:${lead.email}`, `Reply to ${l
     html: shell(subject, body, `Sent by your site, ${esc(HOST)}. Reply to this email to answer the visitor directly.`),
     text,
   };
+}
+
+/* ------------------------------ orders ------------------------------- */
+
+/** What a customer gets the moment they tell us where to look. */
+export function orderConfirmationEmail(to: string, domain: string, offer: "audit" | "done-for-you"): Mail {
+  const isAudit = offer === "audit";
+  const subject = isAudit
+    ? `We’ve got your order — your AI visibility audit for ${domain}`
+    : `Welcome aboard — next steps for ${domain}`;
+  const body = `${eyebrow(isAudit ? "Order received" : "You’re in")}
+<div style="font-size:24px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 14px;">Thank you.</div>
+<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0 0 12px;">${
+    isAudit
+      ? `Your AI Visibility Audit for <strong>${esc(domain)}</strong> is being prepared: ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok, every answer read, and a fix plan built from what they said.`
+      : `We’ll be in touch within one business day to get started on <strong>${esc(domain)}</strong>. The first step is a full audit, so we both know exactly where you stand before any work begins.`
+  }</p>
+<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0;">${
+    isAudit
+      ? "It will arrive in this inbox within 24 hours. If anything about your business has changed recently — a new location, a new service — just reply and tell us."
+      : "If there is anything we should know first — competitors you worry about, services that matter most — just reply to this email."
+  }</p>`;
+  const text = isAudit
+    ? `Thank you. Your AI Visibility Audit for ${domain} is being prepared: ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok. It will arrive in this inbox within 24 hours. Reply if anything about your business has changed recently.`
+    : `Thank you. We'll be in touch within one business day to get started on ${domain}, beginning with a full audit. Reply with anything we should know first.`;
+  return {
+    to,
+    subject,
+    html: shell(subject, body, `Questions? Just reply to this email — it reaches a person.`),
+    text,
+  };
+}
+
+const SHORT: Record<string, string> = { "Google Gemini": "Gemini" };
+
+function cellHtml(c: AuditReport["grid"][number][number]): string {
+  if (!c) return `<span style="color:${C.faint};font-size:12px;">n/a</span>`;
+  if (!c.named) return `<span style="color:${C.faint};font-size:14px;">—</span>`;
+  return `<span style="display:inline-block;min-width:26px;background:${C.limeSoft};color:${C.limeInk};font-size:12px;font-weight:800;padding:3px 6px;border-radius:999px;">${c.rank != null ? `#${c.rank}` : "✓"}</span>`;
+}
+
+/** The paid audit, as the customer receives it. */
+export function auditEmail(a: AuditReport, to: string): Mail {
+  const verdict = verdictFor(a);
+  const subject = `Your AI Visibility Audit: ${a.domain} scored ${a.score}/100`;
+  const namedAnswers = a.grid.flat().filter((c) => c?.named).length;
+  const preheader = `${a.brand} was named in ${namedAnswers} of ${a.answersRead} AI answers. ${verdict}`;
+  const date = new Date(a.generatedAt).toUTCString().slice(5, 16);
+  const dfy = `${SITE_URL}/contact?plan=done-for-you&domain=${encodeURIComponent(a.domain)}`;
+
+  const counts = a.results.map((r, col) => {
+    const cells = a.grid.map((row) => row[col]).filter((c) => c !== null);
+    return { named: cells.filter((c) => c?.named).length, asked: cells.length };
+  });
+
+  const rows = a.results
+    .map((p, col) => {
+      const l = resultLabel(p);
+      const { named, asked } = counts[col];
+      const badge = `<span style="display:inline-block;white-space:nowrap;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;${
+        l.named ? `background:${C.limeSoft};color:${C.limeInk};` : `background:${C.grey};color:${C.muted};`
+      }">${esc(l.text)}</span>`;
+      const detail =
+        p.status === "unavailable"
+          ? esc(p.note ?? "")
+          : `Named you in ${named} of ${asked} questions${p.rank != null ? ` · best position #${p.rank}` : ""}.`;
+      return `<tr><td style="padding:12px 0;border-bottom:1px solid ${C.line};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-size:15px;font-weight:700;color:${C.ink};">${esc(p.name)}</td><td align="right">${badge}</td></tr></table>
+<div style="font-size:13.5px;color:${C.faint};margin-top:3px;">${detail}</div></td></tr>`;
+    })
+    .join("");
+
+  const head = a.results
+    .map((r) => `<th style="padding:6px 4px;font-size:11px;font-weight:700;color:${C.muted};text-align:center;">${esc(SHORT[r.name] ?? r.name)}</th>`)
+    .join("");
+  const gridRows = a.questions
+    .map(
+      (q, i) => `<tr><td style="padding:8px 8px 8px 0;border-top:1px solid ${C.line};font-size:12.5px;line-height:1.45;color:${C.ink};">${esc(q)}</td>${a.grid[i]
+        .map((c) => `<td align="center" style="padding:8px 4px;border-top:1px solid ${C.line};">${cellHtml(c)}</td>`)
+        .join("")}</tr>`,
+    )
+    .join("");
+
+  const max = Math.max(1, ...a.shareOfVoice.map((s) => s.answers));
+  const sov = a.shareOfVoice
+    .map(
+      (s) => `<tr><td style="padding:6px 10px 6px 0;font-size:13.5px;color:${C.ink};white-space:nowrap;${s.self ? "font-weight:800;" : ""}">${esc(s.name)}${s.self ? " (you)" : ""}</td>
+<td style="padding:6px 0;width:100%;"><div style="background:${C.grey};border-radius:999px;height:10px;"><div style="width:${Math.max(2, Math.round((s.answers / max) * 100))}%;height:10px;border-radius:999px;background:${s.self ? C.lime : "#9aa0aa"};"></div></div></td>
+<td style="padding:6px 0 6px 10px;font-size:12.5px;color:${C.muted};white-space:nowrap;text-align:right;">${s.answers} · ${pct(s.share)}</td></tr>`,
+    )
+    .join("");
+
+  const quotes = a.quotes
+    .map(
+      (q) => `<div style="margin:0 0 14px;padding:2px 0 2px 12px;border-left:3px solid ${C.lime};">
+<div style="font-size:14px;line-height:1.55;color:${C.ink};font-style:italic;">“${esc(q.text)}”</div>
+<div style="font-size:12px;color:${C.faint};margin-top:4px;">${esc(q.assistant)} · asked “${esc(q.question)}”</div></div>`,
+    )
+    .join("");
+
+  const fixes = fixesFor(a, 5);
+  const fixRows = fixes
+    .map(
+      (f, i) => `<tr><td style="vertical-align:top;padding:0 12px 16px 0;width:28px;">
+<div style="width:26px;height:26px;line-height:26px;text-align:center;border-radius:999px;background:${C.lime};color:${C.ink};font-size:13px;font-weight:800;">${i + 1}</div></td>
+<td style="vertical-align:top;padding:0 0 16px;"><div style="font-size:15px;font-weight:700;color:${C.ink};margin:2px 0 4px;">${esc(f.title)}</div>
+<div style="font-size:14px;line-height:1.6;color:${C.muted};">${esc(f.body)}</div></td></tr>`,
+    )
+    .join("");
+
+  const body = `${eyebrow("AI Visibility Audit")}
+<div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;color:${C.ink};margin:0;">${esc(a.domain)}</div>
+<div style="font-size:14px;color:${C.faint};margin:4px 0 22px;">${esc(a.brand)}${hasCategory(a.category) ? ` · ${esc(a.category)}` : ""}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-size:60px;font-weight:800;line-height:1;letter-spacing:-0.03em;color:${C.ink};padding-right:14px;vertical-align:bottom;">${a.score}</td>
+<td style="vertical-align:bottom;padding-bottom:6px;"><div style="font-size:14px;color:${C.faint};">out of 100</div>
+<div style="margin-top:5px;"><span style="display:inline-block;background:${C.lime};color:${C.ink};font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;">${esc(a.grade)}</span></div></td>
+</tr></table>
+<p style="font-size:16px;line-height:1.6;color:${C.ink};margin:20px 0 0;"><strong>${esc(a.brand)}</strong> was named in <strong>${namedAnswers} of ${a.answersRead}</strong> answers, across ${a.questions.length} buyer questions and ${a.checkedCount} AI assistants. ${esc(verdict)}</p>
+${heading("How each assistant answered")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
+${heading("Question by question")}
+<p style="font-size:13px;color:${C.faint};margin:-4px 0 10px;">#1 = named first · ✓ = named · — = not named · n/a = no answer this time</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><th style="text-align:left;padding:6px 8px 6px 0;font-size:11px;font-weight:700;color:${C.muted};">Question</th>${head}</tr>${gridRows}</table>
+${heading("Share of voice")}
+<p style="font-size:13px;color:${C.faint};margin:-4px 0 10px;">How many of the ${a.answersRead} answers named each business.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${sov}</table>
+${quotes ? `${heading("Where you were named")}${quotes}` : ""}
+${heading("Your fix plan")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${fixRows}</table>
+${button(dfy, "Want us to make these fixes? →")}
+<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or reply to this email with any question about your audit.</div>`;
+
+  const footer = `Audit run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. Answers change as the models update — re-run in a month to see what moved.`;
+
+  const text = [
+    `AI Visibility Audit: ${a.domain}`,
+    `Score: ${a.score}/100 (${a.grade})`,
+    `${a.brand} was named in ${namedAnswers} of ${a.answersRead} answers. ${verdict}`,
+    "",
+    "HOW EACH ASSISTANT ANSWERED",
+    ...a.results.map((p, col) => `- ${p.name}: ${resultLabel(p).text} (${counts[col].named} of ${counts[col].asked} questions)`),
+    "",
+    "QUESTION BY QUESTION",
+    ...a.questions.map(
+      (q, i) =>
+        `- ${q}\n  ${a.results
+          .map((r, col) => {
+            const c = a.grid[i][col];
+            return `${SHORT[r.name] ?? r.name}: ${!c ? "n/a" : !c.named ? "—" : c.rank != null ? `#${c.rank}` : "named"}`;
+          })
+          .join(" · ")}`,
+    ),
+    "",
+    "SHARE OF VOICE",
+    ...a.shareOfVoice.map((s) => `- ${s.name}${s.self ? " (you)" : ""}: ${s.answers} answers (${pct(s.share)})`),
+    ...(a.quotes.length ? ["", "WHERE YOU WERE NAMED", ...a.quotes.map((q) => `- ${q.assistant}: "${q.text}"`)] : []),
+    "",
+    "YOUR FIX PLAN",
+    ...fixes.map((f, i) => `${i + 1}. ${f.title}\n   ${f.body}`),
+    "",
+    `Want us to make these fixes? ${dfy}`,
+  ].join("\n");
+
+  return { to, subject, html: shell(preheader, body, footer), text };
 }

@@ -1,6 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+/** What to pre-fill when a pricing button sends someone here. */
+const PLAN_MESSAGES: Record<string, string> = {
+  audit: "I'd like the $199 AI Visibility Audit for my website.",
+  "done-for-you": "I'd like to talk about done-for-you AI visibility work.",
+  agency: "I run an agency and want to offer AI visibility to our clients.",
+};
 
 type State = "idle" | "busy" | "done" | "error";
 
@@ -28,6 +35,18 @@ const labelStyle: React.CSSProperties = {
 export default function ContactForm() {
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
+  const messageRef = useRef<HTMLTextAreaElement | null>(null);
+  const companyRef = useRef<HTMLInputElement | null>(null);
+
+  // ?plan=audit&domain=acme.com from a pricing button or a report email.
+  // The fields stay uncontrolled; this only fills them if they're empty.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const plan = PLAN_MESSAGES[q.get("plan") ?? ""];
+    if (plan && messageRef.current && !messageRef.current.value) messageRef.current.value = plan;
+    const domain = q.get("domain");
+    if (domain && companyRef.current && !companyRef.current.value) companyRef.current.value = domain.slice(0, 200);
+  }, []);
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -114,7 +133,7 @@ export default function ContactForm() {
           <label htmlFor="cf-company" style={labelStyle}>
             Company / website
           </label>
-          <input id="cf-company" name="company" autoComplete="organization" style={fieldStyle} />
+          <input id="cf-company" name="company" autoComplete="organization" ref={companyRef} style={fieldStyle} />
         </div>
       </div>
       <div style={{ marginTop: 18 }}>
@@ -126,6 +145,7 @@ export default function ContactForm() {
           name="message"
           required
           rows={5}
+          ref={messageRef}
           placeholder="e.g. We're invisible in ChatGPT for our category — competitors get recommended instead."
           style={{ ...fieldStyle, resize: "vertical" }}
         />

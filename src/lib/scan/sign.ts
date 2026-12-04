@@ -60,3 +60,34 @@ export function verifyReport(report: unknown, sig: unknown): report is ScanRepor
   const given = Buffer.from(sig);
   return expected.length === given.length && timingSafeEqual(expected, given);
 }
+
+/**
+ * A signed, expiring token carrying a small payload — used for the one-click
+ * "run this customer's audit" link in the owner's order email. Only this
+ * server can mint one, so the link works for whoever holds the email and for
+ * nobody else, and it needs no password or extra configuration.
+ */
+export function signToken(purpose: string, payload: Record<string, unknown>, ttlMs: number): string | null {
+  const k = key();
+  if (!k) return null;
+  const body = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + ttlMs })).toString("base64url");
+  const mac = createHmac("sha256", k).update(`${purpose}\0${body}`).digest("base64url");
+  return `${body}.${mac}`;
+}
+
+export function verifyToken<T extends Record<string, unknown>>(purpose: string, token: unknown): T | null {
+  const k = key();
+  if (!k || typeof token !== "string" || token.length > 4000) return null;
+  const [body, mac] = token.split(".");
+  if (!body || !mac) return null;
+  const expected = Buffer.from(createHmac("sha256", k).update(`${purpose}\0${body}`).digest("base64url"));
+  const given = Buffer.from(mac);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as T & { exp?: number };
+    if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}

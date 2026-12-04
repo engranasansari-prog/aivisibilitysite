@@ -103,7 +103,8 @@ async function step(name, fn) {
     await p.fill('input[aria-label="Your website"]', "basecamp.com");
     const t0 = Date.now();
     await p.locator('#scan button[type="submit"], #scan form button').first().click();
-    await p.waitForSelector("text=/\\/100/", { timeout: 70000 });
+    // Wait inside #scan: the hero's example report also reads "/100".
+    await p.locator("#scan").getByText(/\/100/).first().waitFor({ timeout: 70000 });
     return `${((Date.now() - t0) / 1000).toFixed(1)}s`;
   });
   await step("scan: every assistant has a state", async () => {
@@ -192,18 +193,51 @@ async function step(name, fn) {
   });
 
   // ── 5. pricing ────────────────────────────────────────────────────────
-  await step("pricing: annual toggle changes prices", async () => {
+  await step("pricing: four offers, each with a working button", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
-    const before = await p.locator("[data-price]").first().innerText();
-    await p.locator('button:has-text("Annual")').click();
-    await p.waitForTimeout(500);
-    const after = await p.locator("[data-price]").first().innerText();
-    if (before === after) throw new Error(`unchanged ${before}`);
-    return `${before} -> ${after}`;
+    const names = await p.locator(".offer-name").allInnerTexts();
+    for (const n of ["Free scan", "AI Visibility Audit", "Done-for-you", "Agencies"]) {
+      if (!names.some((x) => x.includes(n))) throw new Error("missing offer " + n);
+    }
+    const hrefs = await p.locator(".offer-card a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    if (hrefs.length !== 4 || hrefs.some((h) => !h)) throw new Error("offer buttons: " + JSON.stringify(hrefs));
+    const text = await p.locator("main").innerText();
+    if (/free trial|sign in|14-day/i.test(text)) throw new Error("pricing still promises a trial or sign-in");
+    return hrefs.join(" · ");
+  });
+  await step("pricing: audit button pre-fills the request", async () => {
+    const href = await p.locator("#audit a").getAttribute("href");
+    if (/^https:\/\/(buy|checkout)\.stripe\.com\//.test(href)) return "Stripe link: " + href;
+    await p.locator("#audit a").click();
+    await p.waitForURL("**/contact?plan=audit", { timeout: 8000 });
+    await p.waitForFunction(() => /AI Visibility Audit/.test(document.querySelector("#cf-message")?.value ?? ""), null, { timeout: 4000 });
+    return "contact form pre-filled";
+  });
+  await step("pricing: Monitor waitlist accepts an email", async () => {
+    await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
+    await p.locator('input[aria-label="Email for the Monitor waitlist"]').fill("e2e-waitlist@example.com");
+    await p.locator('button:has-text("Join the waitlist")').click();
+    await p.waitForSelector("text=/on the list/i", { timeout: 8000 });
   });
   await step("pricing: FAQ expands", async () => {
     const q = p.locator("details summary, [aria-expanded]").filter({ hasText: /\?/ }).first();
     await q.click(); await p.waitForTimeout(300);
+  });
+
+  // ── 5b. after payment ────────────────────────────────────────────────
+  await step("thanks: order form takes the website and competitors", async () => {
+    await p.goto(BASE + "/thanks?offer=audit", { waitUntil: "networkidle" });
+    await p.locator("#of-email").fill("e2e-order@example.com");
+    await p.locator("#of-domain").fill("example.com");
+    await p.locator("#of-competitors").fill("Rival One, Rival Two");
+    await p.locator('button:has-text("Start my audit")').click();
+    await p.waitForSelector("text=/all set/i", { timeout: 8000 });
+  });
+  await step("audit link: a forged token is refused", async () => {
+    const r = await p.request.get(BASE + "/api/audit?t=forged.token");
+    if (r.status() !== 410) throw new Error("status " + r.status());
+    const post = await p.request.post(BASE + "/api/audit", { form: { t: "forged.token" } });
+    if (post.status() !== 410) throw new Error("POST status " + post.status());
   });
 
   // ── 6. forms ──────────────────────────────────────────────────────────
@@ -305,7 +339,7 @@ async function step(name, fn) {
     const stillOpen = await mp.locator(".nav-menu.open").count();
     if (stillOpen) throw new Error("menu stayed open after navigating");
   });
-  await step("mobile: trial CTA lives in the menu", async () => {
+  await step("mobile: scan CTA lives in the menu", async () => {
     await mp.locator(".nav-burger").tap();
     const cta = await mp.locator(".nav-menu-cta").isVisible();
     if (!cta) throw new Error("no CTA in mobile menu");

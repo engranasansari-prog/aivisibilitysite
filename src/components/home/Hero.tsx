@@ -5,7 +5,7 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import { EASE, prefersReducedMotion } from "@/components/motion/util";
 import { PLATFORM_CHIPS } from "@/lib/content";
 import ScanCard from "./ScanCard";
-import LiveAnswers from "./LiveAnswers";
+import HeroReport from "./HeroReport";
 
 /**
  * Home hero with the staggered entrance sequence:
@@ -171,7 +171,7 @@ export default function Hero({ connected, emailOn }: { connected: number; emailO
         </p>
         </div>
         <div ref={panelRef} className="hero-panel">
-          <LiveAnswers />
+          <HeroReport />
         </div>
       </div>
 

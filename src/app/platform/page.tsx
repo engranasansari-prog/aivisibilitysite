@@ -51,7 +51,7 @@ export default function PlatformPage() {
             color: "var(--fg)",
           }}
         >
-          Your command center for <span className="gradient-text-2">AI visibility</span>.
+          Measure it. Fix it. <span className="gradient-text-2">Prove it</span>.
         </Reveal>
         <Reveal
           as="p"
@@ -63,8 +63,8 @@ export default function PlatformPage() {
             margin: "22px 0 0",
           }}
         >
-          Everything you need to see, understand and grow how AI assistants talk about your
-          business — in one clean, fast workspace.
+          A free scan to see where you stand, a full audit to see why, and a team to fix it — with
+          a monthly report that shows the score moving.
         </Reveal>
       </div>
 
@@ -102,12 +102,12 @@ export default function PlatformPage() {
                 fontSize: 22,
               }}
             >
-              Visibility overview
+              Monthly report
             </div>
             <span
               style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--muted-3)" }}
             >
-              Last 30 days · all assistants
+              Example · what done-for-you clients get each month
             </span>
           </div>
           <div style={dashCardStyle}>
@@ -450,7 +450,7 @@ export default function PlatformPage() {
                 boxShadow: "var(--shadow-lg)",
               }}
             >
-              Start free trial →
+              See pricing →
             </Link>
           </div>
         </Reveal>

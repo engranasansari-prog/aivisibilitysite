@@ -3,14 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { observeReveal } from "@/components/motion/observer";
 import { prefersReducedMotion } from "@/components/motion/util";
+import { SITE_URL } from "@/lib/site";
 
 /**
- * A screen recording of the actual interface.
+ * A screen recording of the real interface.
  *
  * Not a mockup, not stock footage, not an animated illustration of a product:
- * this is Chromium driving the real site, captured frame for frame. A visitor
- * who has never heard of us gets the one thing a page of claims cannot give
- * them — evidence that the thing exists and responds.
+ * this is Chromium driving the real site, captured frame for frame. The
+ * result it shows is an example for "yourbrand.com" — the badge says so — so
+ * that the recording can be refreshed whenever the interface changes without
+ * waiting on a live four-assistant scan, and without presenting an invented
+ * number as a measurement of a real business.
  *
  * It is also the cheapest trust we can buy. The whole asset is ~1MB, it is
  * never fetched until the section is near the viewport, and the poster is the
@@ -62,8 +65,8 @@ export default function ProductTour() {
         <span className="tour-dot" />
         <span className="tour-dot" />
         <span className="tour-dot" />
-        <span className="tour-url">seenvia.ai</span>
-        <span className="tour-badge">Actual interface · not a mockup</span>
+        <span className="tour-url">{SITE_URL.replace(/^https?:\/\//, "")}</span>
+        <span className="tour-badge">Real interface · example result</span>
       </div>
 
       <div className="tour-frame">
@@ -75,7 +78,7 @@ export default function ProductTour() {
           muted
           loop
           playsInline
-          aria-label="Screen recording of a real scan: a domain is entered, every connected assistant is queried, and the result shows the brand cited by Claude alongside the competitors recommended instead."
+          aria-label="Screen recording of the scan: a domain is typed in, all four assistants are queried, the score and each assistant's answer appear, and unlocking the full report shows what to fix first. The result shown is an example."
         >
           {armed && <source src="/media/tour.webm" type="video/webm" />}
           {armed && <source src="/media/tour.mp4" type="video/mp4" />}

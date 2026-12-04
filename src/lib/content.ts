@@ -111,8 +111,8 @@ export const CAPABILITIES = [
   },
   {
     tag: "REPORT",
-    title: "Alerts & Reporting",
-    body: "Real-time movement alerts and clean, shareable reports for teams and clients.",
+    title: "Reports you can share",
+    body: "Every assistant, every question, every competitor — in a report you can forward to your team or clients.",
   },
 ];
 
@@ -187,14 +187,14 @@ export const SOLUTIONS = [
     tag: "ENTERPRISE",
     slug: "enterprise",
     title: "Enterprise",
-    body: "Protect and grow brand presence across markets with governance, SSO and custom reporting.",
+    body: "Protect and grow brand presence across markets with audits per market, competitor tracking and expert support.",
     win: "Enterprise-grade visibility control",
   },
   {
     tag: "AGENCIES",
     slug: "agencies",
     title: "Agencies",
-    body: "Add AI visibility to your services with white-label reporting and multi-client dashboards.",
+    body: "Add AI visibility to your services: white-label audits and done-for-you fixes for every client.",
     win: "A new, in-demand service line",
   },
 ];
@@ -205,98 +205,121 @@ export const VALUES = [
   { num: "03", title: "Move at model speed", body: "Assistants change weekly. We track the shifts and adapt your strategy continuously." },
 ];
 
-export type PricingTier = {
+/**
+ * Stripe Payment Links. Create each link in Stripe, paste it into Vercel as
+ * the environment variable named here, and redeploy. Until a link exists the
+ * button goes to the contact form, pre-filled with what they wanted.
+ */
+const AUDIT_CHECKOUT = process.env.NEXT_PUBLIC_STRIPE_AUDIT_URL || "/contact?plan=audit";
+const DFY_CHECKOUT = process.env.NEXT_PUBLIC_STRIPE_DFY_URL || "/contact?plan=done-for-you";
+
+export type Offer = {
+  id: "scan" | "audit" | "done-for-you" | "agency";
   name: string;
-  monthly?: number;
-  annual?: number;
-  priceLabel?: string;
-  subLabel?: string;
+  /** Display price, e.g. "$199" or "Custom". */
+  price: string;
+  /** Numeric price for structured data; null when it is quoted. */
+  priceValue: number | null;
+  per: string;
   tag: string;
+  pitch: string;
   cta: string;
-  ctaHref: string;
-  featured: boolean;
-  custom: boolean;
+  href: string;
+  featured?: boolean;
   features: string[];
 };
 
-export const PRICING_TIERS: PricingTier[] = [
+/**
+ * What can actually be bought today. Every line here is something the site
+ * or the team delivers now — the old tiers sold a self-serve dashboard with
+ * alerts, SSO and an API that did not exist.
+ */
+export const OFFERS: Offer[] = [
   {
-    name: "Starter",
-    monthly: 99,
-    annual: 79,
-    tag: "Local & small business",
-    cta: "Start free trial",
-    ctaHref: "/#scan",
-    featured: false,
-    custom: false,
+    id: "scan",
+    name: "Free scan",
+    price: "$0",
+    priceValue: 0,
+    per: "free",
+    tag: "See where you stand",
+    pitch: "Your score in about 30 seconds.",
+    cta: "Run a free scan",
+    href: "/#scan",
     features: [
-      "1 brand or location",
-      "25 tracked questions",
-      "5 tracked competitors",
-      "Weekly scans · all assistants",
-      "Email alerts",
-      "AEO readiness checklist",
+      "ChatGPT, Gemini, Claude and Grok",
+      "3 real buyer questions",
+      "Your score and the quotes behind it",
+      "Who gets recommended instead",
+      "What to fix first, emailed to you",
     ],
   },
   {
-    name: "Growth",
-    monthly: 299,
-    annual: 239,
-    tag: "Growing & mid-market",
-    cta: "Start free trial",
-    ctaHref: "/#scan",
+    id: "audit",
+    name: "AI Visibility Audit",
+    price: "$199",
+    priceValue: 199,
+    per: "one-time",
+    tag: "Delivered in 24 hours",
+    pitch: "The full picture — and exactly what to fix.",
+    cta: "Get the audit",
+    href: AUDIT_CHECKOUT,
     featured: true,
-    custom: false,
     features: [
-      "3 brands or locations",
-      "150 tracked questions",
-      "15 tracked competitors",
-      "Daily scans · all assistants",
-      "GEO optimization playbooks",
-      "Monthly content briefs",
-      "Slack + email alerts",
-      "API access",
+      "10 buyer questions × 4 assistants — 40 answers read",
+      "Question-by-question results for every assistant",
+      "Share of voice: you vs. every business named",
+      "Up to 5 competitors of your choice tracked",
+      "Every quote where you were named",
+      "A prioritised fix plan",
+      "Delivered by email within 24 hours",
     ],
   },
   {
-    name: "Scale",
-    monthly: 699,
-    annual: 559,
-    tag: "Multi-location & enterprise",
-    cta: "Start free trial",
-    ctaHref: "/#scan",
-    featured: false,
-    custom: false,
+    id: "done-for-you",
+    name: "Done-for-you",
+    price: "$499",
+    priceValue: 499,
+    per: "per month",
+    tag: "We fix it for you",
+    pitch: "We make the fixes, then prove they worked.",
+    cta: process.env.NEXT_PUBLIC_STRIPE_DFY_URL ? "Start done-for-you" : "Book a call",
+    href: DFY_CHECKOUT,
     features: [
-      "10 brands or locations",
-      "750 tracked questions",
-      "Unlimited competitors",
-      "Real-time monitoring",
-      "Local AI visibility suite",
-      "Custom dashboards & exports",
-      "SSO + roles",
-      "Priority support",
+      "Starts with a full audit",
+      "Structured data, FAQ and answer pages, llms.txt",
+      "Listings and review profiles assistants cite",
+      "A monthly re-audit showing what moved",
+      "A real person to email, not a ticket queue",
+      "Month to month — cancel anytime",
     ],
   },
   {
-    name: "Managed",
-    priceLabel: "Custom",
-    subLabel: "Tailored scope",
-    tag: "Full-service AI SEO",
-    cta: "Book a call",
-    ctaHref: "/contact",
-    featured: false,
-    custom: true,
+    id: "agency",
+    name: "Agencies",
+    price: "Custom",
+    priceValue: null,
+    per: "",
+    tag: "For your clients",
+    pitch: "Offer AI visibility under your own brand.",
+    cta: "Talk to us",
+    href: "/contact?plan=agency",
     features: [
-      "Dedicated visibility strategist",
-      "Content production & publishing",
-      "Technical AEO / GEO implementation",
-      "Entity & knowledge-graph work",
-      "Quarterly roadmap & reviews",
-      "Everything in Scale",
+      "White-label audits for every client",
+      "Wholesale pricing",
+      "We do the fixing — you keep the client",
+      "One point of contact",
     ],
   },
 ];
+
+/** The self-serve subscription. Not built yet, so it takes a waitlist, not money. */
+export const MONITOR_SOON = {
+  name: "Monitor",
+  price: "$39",
+  per: "per month",
+  pitch:
+    "An automatic monthly scan, an emailed report, and an alert when a competitor overtakes you. Join the waitlist and we’ll tell you the day it opens.",
+};
 
 export const FAQS = [
   {
@@ -313,15 +336,15 @@ export const FAQS = [
   },
   {
     q: "How fast will I see results?",
-    a: "You get a full baseline on day one. Retrieval-driven engines can reflect on-site fixes within weeks; knowledge the models carry from training shifts more slowly. Most businesses see meaningful movement across the first 4–8 weeks.",
+    a: "The free scan takes about 30 seconds, and the audit arrives by email within 24 hours. After fixes go live, retrieval-driven engines can reflect them within weeks; what the models learned in training shifts more slowly. Most businesses see meaningful movement across the first 4–8 weeks.",
   },
   {
-    q: "What if it doesn’t work for my business?",
-    a: "Cancel anytime — no notice period and no cancellation fee. The baseline scan and the diagnosis of what’s holding you back are yours to keep either way.",
+    q: "Am I signing up for a subscription?",
+    a: "Only if you choose done-for-you. The scan is free and the audit is a single $199 payment — nothing renews. Done-for-you is month to month: cancel anytime, no notice period, no fee.",
   },
   {
-    q: "Do I need the software or the managed service?",
-    a: "Most start on the platform to see where they stand, then add the managed service when they want us to do the implementation work. You can mix and match, and move between them.",
+    q: "Where should I start?",
+    a: "With the free scan. If you want the full picture — ten questions instead of three, every assistant’s answer to each, your share of voice against competitors and a prioritised fix plan — get the $199 audit. If you’d rather we did the fixing, book a call about done-for-you.",
   },
   {
     q: "Is my data safe, and do you need access to my site?",
@@ -332,8 +355,8 @@ export const FAQS = [
     a: "ChatGPT, Google Gemini, Claude and Grok — the same questions to all four, scored separately. We add engines as they matter, and only once we can measure them properly.",
   },
   {
-    q: "Is the pricing really US-based?",
-    a: "Yes — transparent USD pricing with no setup fees and no minimum term. EU and Australia pricing arrives as we expand into those regions.",
+    q: "What does it cost?",
+    a: "The scan is free. The AI Visibility Audit is $199, once. Done-for-you starts at $499 a month. Agencies get wholesale pricing. All in USD, with no setup fees and no minimum term.",
   },
 ];
 
@@ -380,9 +403,9 @@ export const BENTO_COPY = {
     },
   ],
   alerts: {
-    title: "Alerts & Reporting",
-    body: "Know the moment your visibility moves — and share clean reports with your team or clients.",
-    channels: "Slack · Email · API",
+    title: "Reports you can share",
+    body: "Every assistant, every question and every competitor — in a report your team or clients can read.",
+    channels: "Email · Monthly",
   },
 };
 

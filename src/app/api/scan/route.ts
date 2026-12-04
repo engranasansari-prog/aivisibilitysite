@@ -30,6 +30,44 @@ function rateLimited(ip: string): boolean {
 }
 
 /**
+ * Every fresh scan is paid for, so one visitor gets a handful a day — plenty
+ * to check their own site and a few competitors, and a ceiling on what any
+ * single address can cost. (Cached domains don't count: they cost nothing.)
+ */
+const PER_IP_DAILY = Number(process.env.SCAN_PER_IP_DAILY) || 8;
+const daily = { day: "", per: new Map<string, number>() };
+
+function overDailyAllowance(ip: string): boolean {
+  const today = new Date().toISOString().slice(0, 10);
+  if (daily.day !== today) {
+    daily.day = today;
+    daily.per.clear();
+  }
+  return (daily.per.get(ip) ?? 0) >= PER_IP_DAILY;
+}
+
+function countFreshScan(ip: string) {
+  daily.per.set(ip, (daily.per.get(ip) ?? 0) + 1);
+}
+
+/**
+ * Browsers say where a request came from. A scan started from another
+ * website — someone wiring our paid endpoint into their own page — is
+ * refused. Requests that carry no browser headers at all fall through to the
+ * rate and daily limits above.
+ */
+function crossSite(req: Request): boolean {
+  if (req.headers.get("sec-fetch-site") === "cross-site") return true;
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== (req.headers.get("x-forwarded-host") ?? req.headers.get("host"));
+  } catch {
+    return true;
+  }
+}
+
+/**
  * 60s, not 120. Vercel's Hobby plan caps a function well below two minutes
  * and simply kills anything that overruns, which surfaces to the visitor as
  * "scan failed — try again" with no explanation. The work is now budgeted to
@@ -39,7 +77,19 @@ function rateLimited(ip: string): boolean {
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  if (crossSite(req)) {
+    return NextResponse.json({ error: "Scans can only be started from this site." }, { status: 403 });
+  }
   const ip = (req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
+  if (overDailyAllowance(ip)) {
+    return NextResponse.json(
+      {
+        error:
+          "You’ve used today’s free scans. Come back tomorrow — or get the full audit, which checks far more questions.",
+      },
+      { status: 429 },
+    );
+  }
   if (rateLimited(ip)) {
     return NextResponse.json(
       { error: "That's a lot of scans — give it a minute and try again." },
@@ -66,6 +116,7 @@ export async function POST(req: Request) {
       return NextResponse.json(outcome, { status: 422 });
     }
     if (isQueued(outcome)) return NextResponse.json(outcome);
+    if (!outcome.cached) countFreshScan(ip);
     // Signed so the visitor can ask for exactly this report by email — see
     // lib/scan/sign.ts for why /api/leads will not email an unsigned one.
     return NextResponse.json({ ...outcome, sig: signReport(outcome) ?? undefined });

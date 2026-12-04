@@ -1,4 +1,4 @@
-import { FAQS, PRICING_TIERS } from "./content";
+import { FAQS, OFFERS } from "./content";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, abs } from "./site";
 
 /**
@@ -74,13 +74,13 @@ export const softwareApplicationLd = {
   operatingSystem: "Web",
   url: abs("/platform"),
   description:
-    "Track mention rate, share of voice and sentiment across ChatGPT, Gemini, Claude and Grok; benchmark competitors; optimize with AEO and GEO playbooks.",
-  offers: PRICING_TIERS.filter((t) => !t.custom).map((t) => ({
+    "Measure whether ChatGPT, Gemini, Claude and Grok recommend your business: a free scan, a full AI Visibility Audit, and done-for-you fixes.",
+  offers: OFFERS.filter((o) => o.priceValue !== null).map((o) => ({
     "@type": "Offer",
-    name: `${t.name} plan`,
-    price: String(t.monthly),
+    name: o.name,
+    price: String(o.priceValue),
     priceCurrency: "USD",
-    category: t.tag,
+    category: o.tag,
     url: abs("/pricing"),
   })),
   publisher: { "@id": `${SITE_URL}/#organization` },
@@ -115,12 +115,12 @@ export const serviceCatalogueLd = {
   name: `${SITE_NAME} services`,
   url: abs("/solutions"),
   itemListElement: [
-    ["AI Visibility Tracking", "Measure mention rate, share of voice and sentiment across every major AI assistant."],
+    ["AI Visibility Audit", "Ten buyer questions put to ChatGPT, Gemini, Claude and Grok, with share of voice and a prioritised fix plan."],
     ["Competitor Benchmarking", "Rank against rivals prompt-by-prompt and see who wins each answer and why."],
     ["Answer Engine Optimization (AEO)", "Structure content and schema so assistants quote you as the direct answer."],
     ["Generative Engine Optimization (GEO)", "Shape how generative models understand your entities, expertise and reputation."],
     ["Local AI Visibility", "Win near-me and local-intent answers across assistants and AI maps."],
-    ["Managed AI Visibility Service", "A dedicated strategist and content team doing the implementation for you."],
+    ["Done-for-you AI Visibility", "We implement the fixes and re-audit monthly to show what moved."],
   ].map(([name, description]) => ({
     "@type": "Offer",
     itemOffered: {
