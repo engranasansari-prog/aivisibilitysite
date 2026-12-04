@@ -1,0 +1,166 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { observeReveal } from "@/components/motion/observer";
+import { prefersReducedMotion } from "@/components/motion/util";
+
+/**
+ * Five kinds of business, one answer.
+ *
+ * The page is a grid of text cards and nothing else, which is a lot to ask
+ * of a visitor deciding whether any of it is about them. This says the whole
+ * argument before a word is read: a shop, a store, an app, an enterprise and
+ * an agency all funnel into a single answer, and only one brand in it is lit.
+ *
+ * Drawn by hand as vector against the design tokens rather than shipped as a
+ * raster: it stays sharp on any display, it is about two kilobytes, it
+ * follows the theme instead of being baked at one colour — and the lines can
+ * draw themselves in, which a flat image cannot.
+ */
+
+const BUSINESSES = [
+  { x: 150, label: "shop" },
+  { x: 348, label: "store" },
+  { x: 545, label: "app" },
+  { x: 742, label: "enterprise" },
+  { x: 940, label: "agency" },
+];
+
+const BASE = 556;
+const JOIN = { x: 545, y: 214 };
+
+export default function SolutionsDiagram() {
+  const ref = useRef<SVGSVGElement | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion()) return;
+
+    const paths = Array.from(el.querySelectorAll<SVGPathElement>("[data-wire]"));
+    const marks = Array.from(el.querySelectorAll<SVGElement>("[data-pop]"));
+
+    paths.forEach((p) => {
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = `${len}`;
+      p.style.strokeDashoffset = `${len}`;
+    });
+    marks.forEach((m) => {
+      m.style.opacity = "0";
+    });
+
+    return observeReveal(el, () => {
+      paths.forEach((p, i) => {
+        const len = p.getTotalLength();
+        p.style.strokeDashoffset = "0";
+        p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
+          duration: 900,
+          delay: 120 + i * 110,
+          easing: "cubic-bezier(0.22,1,0.36,1)",
+          fill: "backwards",
+        });
+      });
+      marks.forEach((m, i) => {
+        m.style.opacity = "";
+        m.animate(
+          [
+            { opacity: 0, transform: "scale(0.6)" },
+            { opacity: 1, transform: "scale(1)" },
+          ],
+          {
+            duration: 520,
+            delay: 760 + i * 90,
+            easing: "cubic-bezier(0.34,1.56,0.64,1)",
+            fill: "backwards",
+          },
+        );
+      });
+    });
+  }, []);
+
+  return (
+    <svg
+      ref={ref}
+      className="sol-diagram"
+      viewBox="0 0 1088 608"
+      role="img"
+      aria-label="Five kinds of business — a local shop, an online store, a software product, an enterprise and an agency — all feeding into a single AI answer, in which one brand is named."
+    >
+      {/* the answer the assistant gives */}
+      <rect
+        x="322"
+        y="68"
+        width="446"
+        height="144"
+        rx="34"
+        fill="var(--surface-1)"
+        stroke="var(--data-1)"
+        strokeWidth="2.5"
+      />
+      <rect data-pop x="360" y="116" width="112" height="48" rx="24" fill="var(--data-3)" />
+      <rect
+        data-pop
+        x="489"
+        y="114"
+        width="112"
+        height="52"
+        rx="26"
+        fill="var(--accent)"
+        stroke="var(--data-1)"
+        strokeWidth="2.5"
+      />
+      <rect data-pop x="618" y="116" width="112" height="48" rx="24" fill="var(--data-3)" />
+
+      {/* wires from each business up into the answer */}
+      {BUSINESSES.map((b) => (
+        <path
+          key={b.label}
+          data-wire
+          d={`M${b.x} ${BASE - 70} C ${b.x} ${BASE - 190}, ${JOIN.x} ${JOIN.y + 150}, ${JOIN.x} ${JOIN.y}`}
+          fill="none"
+          stroke="var(--data-3)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      ))}
+
+      {/* the businesses */}
+      {/* local shop — awning */}
+      <g>
+        <rect x="76" y="476" width="148" height="80" rx="8" fill="var(--data-3)" />
+        <rect x="128" y="508" width="44" height="48" rx="6" fill="var(--surface-1)" />
+        <path
+          d="M64 486 L84 440 H216 L236 486 Z"
+          fill="var(--data-1)"
+        />
+      </g>
+      {/* online store — bag */}
+      <g>
+        <path d="M296 466 H400 L418 556 H278 Z" fill="var(--data-2)" />
+        <path
+          d="M318 466 V450 a30 30 0 0 1 60 0 V466"
+          fill="none"
+          stroke="var(--data-1)"
+          strokeWidth="7"
+        />
+      </g>
+      {/* software — application window */}
+      <g>
+        <rect x="461" y="444" width="168" height="112" rx="16" fill="var(--data-3)" />
+        <rect x="461" y="444" width="168" height="26" rx="13" fill="var(--data-2)" />
+      </g>
+      {/* enterprise — tower */}
+      <g>
+        <rect x="686" y="400" width="118" height="156" rx="12" fill="var(--data-2)" />
+        <rect x="726" y="514" width="38" height="42" rx="6" fill="var(--surface-1)" />
+      </g>
+      {/* agency — a cluster */}
+      <g>
+        <circle cx="948" cy="458" r="42" fill="var(--data-3)" />
+        <circle cx="906" cy="522" r="42" fill="var(--data-2)" />
+        <circle cx="990" cy="522" r="42" fill="var(--data-2)" />
+      </g>
+
+      <line x1="36" y1="560" x2="1052" y2="560" stroke="var(--border-strong)" strokeWidth="2" />
+    </svg>
+  );
+}

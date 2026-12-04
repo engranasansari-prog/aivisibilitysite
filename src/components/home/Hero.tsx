@@ -5,6 +5,7 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import { EASE, prefersReducedMotion } from "@/components/motion/util";
 import { PLATFORM_CHIPS } from "@/lib/content";
 import ScanCard from "./ScanCard";
+import LiveAnswers from "./LiveAnswers";
 
 /**
  * Home hero with the staggered entrance sequence:
@@ -15,6 +16,7 @@ export default function Hero() {
   const subRef = useRef<HTMLParagraphElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const chipsRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (prefersReducedMotion()) return;
@@ -37,6 +39,13 @@ export default function Hero() {
         { opacity: 1, transform: "translateY(0)" },
       ],
       { duration: 500, delay: end, easing: EASE, fill: "backwards" },
+    );
+    panelRef.current?.animate(
+      [
+        { opacity: 0, transform: "translateY(22px) scale(0.985)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 700, delay: end + 60, easing: EASE, fill: "backwards" },
     );
     cardRef.current?.animate(
       [
@@ -113,7 +122,8 @@ export default function Hero() {
           animation: "cig-drift-b 40s ease-in-out infinite reverse",
         }}
       />
-      <div style={{ position: "relative", maxWidth: 980, margin: "0 auto", textAlign: "center" }}>
+      <div className="hero-grid">
+        <div className="hero-copy">
         <Eyebrow>AI SEO · AEO · GEO · LOCAL</Eyebrow>
         <h1
           ref={titleRef}
@@ -159,6 +169,10 @@ export default function Hero() {
           When customers ask ChatGPT, Gemini, Perplexity, Claude or Copilot for a recommendation,
           make sure they hear your name — not your competitor’s.
         </p>
+        </div>
+        <div ref={panelRef} className="hero-panel">
+          <LiveAnswers />
+        </div>
       </div>
 
       <div

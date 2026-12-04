@@ -4,6 +4,7 @@ import { breadcrumbLd, serviceCatalogueLd, serviceLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
+import SolutionsDiagram from "@/components/solutions/SolutionsDiagram";
 import { SOLUTIONS } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -49,9 +50,13 @@ export default function SolutionsPage() {
         </Reveal>
       </div>
 
+      <div style={{ padding: "16px 28px 8px", maxWidth: 1200, margin: "0 auto" }}>
+        <SolutionsDiagram />
+      </div>
+
       <Stagger
         style={{
-          padding: "48px 28px 150px",
+          padding: "40px 28px 110px",
           maxWidth: 1200,
           margin: "0 auto",
           display: "grid",

@@ -2835,3 +2835,378 @@ body > * {
     animation: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LIVE ANSWER PANEL  (hero)
+
+   The one thing above the fold that moves. It demonstrates the mechanism —
+   an assistant answering, the brand getting marked — rather than claiming a
+   measurement, which is why the brand it names is literally "your brand"
+   and the panel carries an "Example" tag.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.live {
+  position: relative;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.live-chrome {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.live-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+
+.live-who {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.live-tag {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-3);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+.live-body {
+  padding: 20px 22px 18px;
+  min-height: 196px;
+  display: flex;
+  flex-direction: column;
+}
+
+.live-q {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--muted-2);
+  background: var(--surface-2);
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin-bottom: 16px;
+}
+
+.live-q-icon {
+  display: inline-flex;
+  color: var(--muted-3);
+  flex: none;
+}
+
+.live-a {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--quote);
+  flex: 1;
+  text-align: left;
+}
+
+/* The highlighter grows with the word as it is typed, then locks in. */
+.live-brand {
+  position: relative;
+  font-weight: 700;
+  color: var(--fg);
+  white-space: nowrap;
+  padding: 0 0.1em;
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat;
+  background-size: 100% 0.68em;
+  background-position: 0 0.72em;
+}
+
+.live-brand.marked {
+  animation: live-lock 0.34s var(--ease) both;
+}
+
+@keyframes live-lock {
+  from {
+    background-size: 100% 0.68em;
+  }
+  50% {
+    background-size: 100% 0.86em;
+  }
+  to {
+    background-size: 100% 0.68em;
+  }
+}
+
+.live-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  background: var(--fg);
+  vertical-align: text-bottom;
+  animation: live-blink 1s steps(2, start) infinite;
+}
+
+@keyframes live-blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.live-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+
+.live-foot.in {
+  opacity: 1;
+  transform: none;
+}
+
+.live-chip {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-weight: 700;
+}
+
+.live-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-3);
+}
+
+.live-rail {
+  display: flex;
+  gap: 5px;
+  padding: 0 22px 18px;
+}
+
+.live-step {
+  height: 3px;
+  flex: 1;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background 0.4s var(--ease);
+}
+
+.live-step.on {
+  background: var(--data-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-caret {
+    display: none;
+  }
+  .live-brand.marked {
+    animation: none;
+  }
+  .live-foot {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ---------- hero: two columns ------------------------------------------
+   The headline carried the whole first screen alone, centred, with nothing
+   beside it and nothing moving. Giving it a column and putting the live
+   answer panel in the other fills the fold with the product's own idea
+   instead of with paper. */
+
+.hero-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: 56px;
+  align-items: center;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.hero-copy {
+  text-align: left;
+}
+
+.hero-copy .eyebrow {
+  margin-left: 0;
+}
+
+.hero-copy h1 {
+  text-wrap: balance;
+}
+
+.hero-copy p {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.hero-panel {
+  min-width: 0;
+}
+
+@media (max-width: 1040px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    max-width: 760px;
+  }
+
+  .hero-copy {
+    text-align: center;
+  }
+
+  .hero-copy .eyebrow {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-copy p {
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(42px, 8vw, 68px) !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .live-body {
+    padding: 17px 17px 15px;
+    min-height: 186px;
+  }
+
+  .live-a {
+    font-size: 15.5px;
+  }
+
+  .live-q {
+    font-size: 11px;
+  }
+}
+
+/* The hero headline runs at line-height 0.97, so its glyphs overflow their
+   line box and the shared highlighter offsets land too low — the stroke
+   drifts into the line beneath. Tuned here rather than globally, because
+   every other use of the mark sits in normal-leading text. */
+.hero-copy .gradient-text::before {
+  bottom: 0.2em;
+  height: 0.33em;
+}
+
+/* ---------- solutions diagram ------------------------------------------ */
+
+.sol-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 940px;
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .sol-diagram {
+    max-width: 520px;
+  }
+}
+
+/* ---------- the shift, animated ----------------------------------------
+   This section carries the argument the whole page rests on — ten links
+   collapsing into one answer — and it was the last thing on the homepage
+   that simply sat there. The links fade up in sequence, then the three
+   marks sweep across the brands that got named, so the eye sees the
+   collapse happen rather than reading about it. */
+
+.shift-grid .shift-link {
+  animation: shift-link-in 0.5s var(--ease) both;
+}
+
+.shift-grid .shift-link:nth-child(1) { animation-delay: 0.05s; }
+.shift-grid .shift-link:nth-child(2) { animation-delay: 0.1s; }
+.shift-grid .shift-link:nth-child(3) { animation-delay: 0.15s; }
+.shift-grid .shift-link:nth-child(4) { animation-delay: 0.2s; }
+.shift-grid .shift-link:nth-child(5) { animation-delay: 0.25s; }
+.shift-grid .shift-link:nth-child(6) { animation-delay: 0.3s; }
+.shift-grid .shift-link:nth-child(7) { animation-delay: 0.35s; }
+.shift-grid .shift-link:nth-child(8) { animation-delay: 0.4s; }
+.shift-grid .shift-link:nth-child(9) { animation-delay: 0.45s; }
+.shift-grid .shift-link:nth-child(10) { animation-delay: 0.5s; }
+
+@keyframes shift-link-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-10px, 0, 0);
+  }
+}
+
+.shift-arrow {
+  animation: shift-nudge 2.6s var(--ease) infinite;
+}
+
+@keyframes shift-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
+/* The marks paint across the named brands, one after another. */
+.shift-mark {
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat;
+  background-size: 0% 100%;
+  animation: shift-mark-in 0.5s var(--ease) forwards;
+}
+
+.shift-mark:nth-of-type(1) { animation-delay: 0.75s; }
+.shift-mark:nth-of-type(2) { animation-delay: 1s; }
+.shift-mark:nth-of-type(3) { animation-delay: 1.25s; }
+
+@keyframes shift-mark-in {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift-grid .shift-link,
+  .shift-arrow {
+    animation: none;
+  }
+
+  .shift-mark {
+    animation: none;
+    background-size: 100% 100%;
+  }
+}
