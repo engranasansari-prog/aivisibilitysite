@@ -1,0 +1,261 @@
+/**
+ * End-to-end test of every user-facing feature, driven through a real browser.
+ *
+ *   npm run build && npm start          # in one terminal
+ *   npm run test:e2e                    # in another
+ *
+ * Covers the scan (live when keys are configured), the report gate, every
+ * interactive component, every nav and footer link, both forms, the pricing
+ * toggle, article navigation, redirects, the machine-readable routes, the 404
+ * page and the mobile menu. Exits non-zero if anything fails.
+ */
+for (const k of ["HTTP_PROXY","HTTPS_PROXY","http_proxy","https_proxy","ALL_PROXY","all_proxy"]) delete process.env[k];
+process.env.NO_PROXY = "*";
+const { createRequire } = require("module");
+// Uses a globally installed Playwright if the project has none of its own.
+let chromium;
+try { ({ chromium } = require("playwright")); }
+catch { ({ chromium } = createRequire("/opt/node22/lib/node_modules/")("playwright")); }
+const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
+const OUT = process.env.E2E_OUT ?? require("path").join(require("os").tmpdir(), "seenvia-e2e");
+
+const results = [];
+const ok = (name, detail = "") => results.push({ pass: true, name, detail });
+const bad = (name, detail = "") => results.push({ pass: false, name, detail });
+async function step(name, fn) {
+  try { const d = await fn(); ok(name, d ?? ""); }
+  catch (e) { bad(name, String(e.message || e).split("\n")[0].slice(0, 160)); }
+}
+
+(async () => {
+  require("fs").mkdirSync(OUT, { recursive: true });
+  const fs = require("fs");
+  const exe = ["/opt/pw-browsers/chromium"].find((x) => fs.existsSync(x));
+  const b = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ["--no-sandbox", "--no-proxy-server"] });
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  const consoleErrors = [];
+  p.on("console", (m) => { if (m.type() === "error") consoleErrors.push(`${p.url().replace(BASE, "")}: ${m.text().slice(0, 140)}`); });
+  p.on("pageerror", (e) => consoleErrors.push(`${p.url().replace(BASE, "")}: PAGEERROR ${String(e).slice(0, 140)}`));
+  const failedReqs = [];
+  p.on("response", (r) => { if (r.status() >= 400 && r.url().startsWith(BASE)) failedReqs.push(`${r.status()} ${r.url().replace(BASE, "")}`); });
+
+  // ── 1. homepage ───────────────────────────────────────────────────────
+  await step("homepage loads", async () => {
+    const r = await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    if (r.status() !== 200) throw new Error("status " + r.status());
+  });
+  await step("hero live panel cycles assistants", async () => {
+    const a = await p.locator(".live-who").innerText();
+    await p.waitForFunction((x) => document.querySelector(".live-who")?.innerText !== x, a, { timeout: 15000 });
+    return `${a} -> ${await p.locator(".live-who").innerText()}`;
+  });
+  await step("hero headline marker swept", async () => {
+    const t = await p.evaluate(() => getComputedStyle(document.querySelector(".gradient-text"), "::before").transform);
+    if (t === "none" || t.includes("matrix(0,")) throw new Error(t);
+  });
+  await step("trust row shows real assistant count", async () => {
+    const t = await p.locator(".trust-item").allInnerTexts();
+    if (!t.some((x) => /4 assistants connected/.test(x))) throw new Error(JSON.stringify(t));
+    return t.join(" · ");
+  });
+
+  // ── 2. real scan ──────────────────────────────────────────────────────
+  await step("scan: runs end to end", async () => {
+    await p.fill('input[aria-label="Your website"]', "basecamp.com");
+    const t0 = Date.now();
+    await p.locator('#scan button[type="submit"], #scan form button').first().click();
+    await p.waitForSelector("text=/\\/100/", { timeout: 70000 });
+    return `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+  });
+  await step("scan: every assistant has a state", async () => {
+    const rows = await p.evaluate(() => document.querySelector("#scan").innerText);
+    for (const n of ["ChatGPT", "Google Gemini", "Claude", "Grok"]) if (!rows.includes(n)) throw new Error("missing " + n);
+    const named = (rows.match(/Cited #\d|Mentioned|Not named|Not checked/g) || []);
+    return named.join(", ");
+  });
+  await step("scan: no raw markdown in evidence", async () => {
+    const t = await p.evaluate(() => document.querySelector("#scan").innerText);
+    if (/\*\*|__\w/.test(t)) throw new Error("markdown leaked: " + (t.match(/.{0,30}\*\*.{0,30}/) || [""])[0]);
+  });
+  await step("scan: no env var names shown", async () => {
+    const t = await p.evaluate(() => document.querySelector("#scan").innerText);
+    if (/_API_KEY/.test(t)) throw new Error("env var leaked");
+  });
+  await p.locator("#scan").screenshot({ path: OUT + "/scan-result.png" });
+
+  await step("scan: report gate unlocks with email", async () => {
+    const gate = p.locator('#scan input[type="email"]').first();
+    await gate.fill("e2e-test@example.com");
+    await p.locator('#scan button:has-text("full report")').first().click();
+    await p.waitForSelector("text=/unlocked/i", { timeout: 10000 });
+  });
+  await step("scan: run another resets", async () => {
+    await p.locator('#scan button:has-text("Run another scan")').click();
+    await p.waitForSelector('input[aria-label="Your website"]', { timeout: 5000 });
+  });
+  await step("scan: invalid domain rejected cleanly", async () => {
+    await p.fill('input[aria-label="Your website"]', "not a domain");
+    await p.locator('#scan form button').first().click();
+    await p.waitForTimeout(1500);
+    const t = await p.evaluate(() => document.querySelector("#scan").innerText);
+    if (!/valid domain/i.test(t)) throw new Error("no validation message shown");
+  });
+
+  // ── 3. homepage interactions ──────────────────────────────────────────
+  await step("feature switcher: all tabs render", async () => {
+    await p.locator(".switcher").scrollIntoViewIfNeeded();
+    const tabs = await p.locator("[role=tab]").all();
+    for (const t of tabs) { await t.click(); await p.waitForTimeout(250); }
+    return `${tabs.length} tabs`;
+  });
+  await step("methodology accordion toggles", async () => {
+    const btns = await p.locator(".method-btn").all();
+    await btns[2].click(); await p.waitForTimeout(300);
+    const open = await btns[2].getAttribute("aria-expanded");
+    if (open !== "true") throw new Error("did not open");
+  });
+  await step("tour video plays and pauses", async () => {
+    await p.locator(".tour").scrollIntoViewIfNeeded();
+    await p.waitForTimeout(2500);
+    const playing = await p.evaluate(() => !document.querySelector(".tour-video").paused);
+    if (!playing) throw new Error("not playing");
+    await p.locator(".tour").hover();
+    await p.locator(".tour-toggle").click();
+    const paused = await p.evaluate(() => document.querySelector(".tour-video").paused);
+    if (!paused) throw new Error("pause did nothing");
+  });
+
+  // ── 4. navigation ─────────────────────────────────────────────────────
+  for (const label of ["Platform", "Solutions", "Pricing", "Company"]) {
+    await step(`nav: ${label}`, async () => {
+      await p.goto(BASE + "/", { waitUntil: "domcontentloaded" });
+      await p.locator(`.nav-center a:has-text("${label}")`).click();
+      await p.waitForLoadState("networkidle");
+      return p.url().replace(BASE, "");
+    });
+  }
+  await step("footer: every link resolves", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    const hrefs = await p.$$eval("footer a[href^='/']", (as) => [...new Set(as.map((a) => a.getAttribute("href").split("#")[0]))]);
+    const broken = [];
+    for (const h of hrefs) { const r = await p.request.get(BASE + h); if (r.status() >= 400) broken.push(`${h}=${r.status()}`); }
+    if (broken.length) throw new Error(broken.join(", "));
+    return `${hrefs.length} links`;
+  });
+
+  // ── 5. pricing ────────────────────────────────────────────────────────
+  await step("pricing: annual toggle changes prices", async () => {
+    await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
+    const before = await p.locator("[data-price]").first().innerText();
+    await p.locator('button:has-text("Annual")').click();
+    await p.waitForTimeout(500);
+    const after = await p.locator("[data-price]").first().innerText();
+    if (before === after) throw new Error(`unchanged ${before}`);
+    return `${before} -> ${after}`;
+  });
+  await step("pricing: FAQ expands", async () => {
+    const q = p.locator("details summary, [aria-expanded]").filter({ hasText: /\?/ }).first();
+    await q.click(); await p.waitForTimeout(300);
+  });
+
+  // ── 6. forms ──────────────────────────────────────────────────────────
+  await step("contact form submits", async () => {
+    await p.goto(BASE + "/contact", { waitUntil: "networkidle" });
+    const form = p.locator("main form").first();
+    const inputs = form.locator("input:not([type=hidden]):not([tabindex='-1']), textarea");
+    const n = await inputs.count();
+    for (let i = 0; i < n; i++) {
+      const el = inputs.nth(i);
+      const type = await el.getAttribute("type");
+      const name = (await el.getAttribute("name")) || "";
+      if (name === "website" || (await el.getAttribute("aria-hidden")) === "true") continue;
+      if (type === "email") await el.fill("e2e@example.com");
+      else if ((await el.evaluate((x) => x.tagName)) === "TEXTAREA") await el.fill("End-to-end test of the contact form.");
+      else await el.fill("E2E Test");
+    }
+    await form.locator("button[type=submit]").click();
+    await p.waitForSelector("text=/thank|received|we.ll be in touch|got it|on its way|reply/i", { timeout: 10000 });
+  });
+  await step("newsletter form submits", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await p.locator("footer input[type=email]").fill("e2e-news@example.com");
+    await p.locator("footer button:has-text('Subscribe')").click();
+    await p.waitForSelector("text=/on the list|welcome/i", { timeout: 10000 });
+  });
+
+  // ── 7. content ────────────────────────────────────────────────────────
+  await step("article: TOC jumps to section", async () => {
+    await p.goto(BASE + "/resources/aeo-vs-seo", { waitUntil: "networkidle" });
+    const link = p.locator(".toc-link").nth(2);
+    const target = (await link.getAttribute("href")).slice(1);
+    await link.click(); await p.waitForTimeout(900);
+    const top = await p.evaluate((id) => document.getElementById(id).getBoundingClientRect().top, target);
+    if (top < -5 || top > 400) throw new Error(`section at ${Math.round(top)}px`);
+  });
+  await step("solutions: anchors land on cards", async () => {
+    await p.goto(BASE + "/solutions#agencies", { waitUntil: "networkidle" });
+    await p.waitForTimeout(600);
+    const top = await p.evaluate(() => document.getElementById("agencies")?.getBoundingClientRect().top ?? -999);
+    if (top < -5 || top > 500) throw new Error(`card at ${Math.round(top)}px`);
+  });
+
+  // ── 8. machine-readable + edge routes ─────────────────────────────────
+  for (const [path, want] of [["/sitemap.xml", 200], ["/robots.txt", 200], ["/llms.txt", 200], ["/opengraph-image", 200], ["/api/health", 200], ["/icon.svg", 200], ["/this-does-not-exist", 404]]) {
+    await step(`GET ${path} -> ${want}`, async () => {
+      const r = await p.request.get(BASE + path);
+      if (r.status() !== want) throw new Error(`got ${r.status()}`);
+    });
+  }
+  for (const [from, to] of [["/how-it-works", "/platform"], ["/press", "/company"], ["/resources/geo-vs-seo", "/resources/aeo-vs-seo"], ["/resources/ai-visibility-guide", "/resources/how-to-get-cited-by-ai-assistants"]]) {
+    await step(`redirect ${from}`, async () => {
+      const r = await p.request.get(BASE + from, { maxRedirects: 0 });
+      const loc = r.headers()["location"] || "";
+      if (![301, 307, 308].includes(r.status()) || !loc.endsWith(to)) throw new Error(`${r.status()} -> ${loc}`);
+    });
+  }
+  await step("404 page is branded", async () => {
+    await p.goto(BASE + "/nope-nope", { waitUntil: "networkidle" });
+    const t = await p.evaluate(() => document.body.innerText);
+    if (!/seenvia/i.test(t)) throw new Error("unbranded 404");
+  });
+
+  // ── 9. mobile ─────────────────────────────────────────────────────────
+  const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const mp = await m.newPage();
+  mp.on("pageerror", (e) => consoleErrors.push(`[mobile] PAGEERROR ${String(e).slice(0, 140)}`));
+  await step("mobile: menu opens, navigates, closes", async () => {
+    await mp.goto(BASE + "/", { waitUntil: "networkidle" });
+    await mp.locator(".nav-burger").tap();
+    await mp.waitForSelector(".nav-menu.open", { timeout: 3000 });
+    await mp.locator('.nav-menu a:has-text("Pricing")').tap();
+    await mp.waitForURL("**/pricing", { timeout: 8000 });
+    const stillOpen = await mp.locator(".nav-menu.open").count();
+    if (stillOpen) throw new Error("menu stayed open after navigating");
+  });
+  await step("mobile: trial CTA lives in the menu", async () => {
+    await mp.locator(".nav-burger").tap();
+    const cta = await mp.locator(".nav-menu-cta").isVisible();
+    if (!cta) throw new Error("no CTA in mobile menu");
+  });
+  await step("mobile: no horizontal overflow", async () => {
+    const over = [];
+    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo"]) {
+      await mp.goto(BASE + r, { waitUntil: "networkidle" });
+      const w = await mp.evaluate(() => document.documentElement.scrollWidth);
+      if (w > 391) over.push(`${r}=${w}px`);
+    }
+    if (over.length) throw new Error(over.join(", "));
+  });
+
+  // ── report ────────────────────────────────────────────────────────────
+  const pass = results.filter((r) => r.pass).length;
+  for (const r of results) console.log(`${r.pass ? "  ✓" : "  ✗"} ${r.name}${r.detail ? "  — " + r.detail : ""}`);
+  console.log(`\n${pass}/${results.length} passed`);
+  const uniqErr = [...new Set(consoleErrors)];
+  console.log(`console errors: ${uniqErr.length ? "\n    " + uniqErr.slice(0, 12).join("\n    ") : "none"}`);
+  const uniqReq = [...new Set(failedReqs)].filter((x) => !x.includes("nope-nope") && !x.includes("this-does-not-exist") && !x.includes("not a domain"));
+  console.log(`failed requests: ${uniqReq.length ? "\n    " + uniqReq.slice(0, 12).join("\n    ") : "none"}`);
+  await b.close();
+  process.exit(pass === results.length ? 0 : 1);
+})();

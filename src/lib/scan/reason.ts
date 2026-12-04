@@ -146,14 +146,23 @@ const AnalysisSchema = z.object({
  * UI because the field is part of the API response.
  */
 export function cleanQuote(text: string): string {
-  return text
-    .replace(/\*\*(.+?)\*\*/g, "$1")
-    .replace(/__(.+?)__/g, "$1")
-    .replace(/(?<!\w)\*(.+?)\*(?!\w)/g, "$1")
-    .replace(/`(.+?)`/g, "$1")
-    .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    text
+      // List markers at the start of *any* line. Only stripping the first one
+      // left `Basecamp * The Deal:` mid-quote once a multi-line answer was
+      // collapsed onto one line.
+      .replace(/^[ \t]*(?:[-*+\u2022]|\d+[.)])[ \t]+/gm, "")
+      .replace(/^#{1,6}[ \t]+/gm, "")
+      .replace(/\*\*(.+?)\*\*/g, "$1")
+      .replace(/__(.+?)__/g, "$1")
+      .replace(/(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, "$1")
+      .replace(/`(.+?)`/g, "$1")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      // any asterisk still standing on its own is formatting debris
+      .replace(/(^|\s)\*+(?=\s|$)/g, "$1")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 /** Cheap, dependency-free check for whether a brand appears in text. */

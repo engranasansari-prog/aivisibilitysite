@@ -133,7 +133,14 @@ export function foldResults(
 
     const mine = analyses.filter((a) => a.assistant === p.id);
     if (!mine.length) {
+      // The raw failure ("ChatGPT request failed: fetch failed", an HTTP body)
+      // is for whoever operates the site, not for the person being scanned.
+      // It goes to the server log; the visitor gets a sentence that says
+      // what it means for their result.
       const failure = asked.find((a) => a.assistant === p.id && !a.result.ok);
+      if (failure && !failure.result.ok) {
+        console.warn(`[scan] ${p.name} did not answer:`, failure.result.note);
+      }
       return {
         id: p.id as AssistantId,
         name: p.name,
@@ -142,7 +149,8 @@ export function foldResults(
         hitRate: 0,
         evidence: null,
         competitors: [],
-        note: failure && !failure.result.ok ? failure.result.note : "No answer returned",
+        note: "Didn't respond this time — not counted in your score",
+        attempted: true,
       };
     }
 

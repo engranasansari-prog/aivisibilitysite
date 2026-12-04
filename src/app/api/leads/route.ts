@@ -54,7 +54,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const kind = body.kind === "newsletter" ? "newsletter" : "contact";
+  // Every kind the site actually sends. This used to collapse anything that
+  // wasn't "newsletter" into "contact" — so a visitor who ran a scan and then
+  // asked for their full report, the warmest lead the site produces, arrived
+  // indistinguishable from someone asking a general question.
+  const KINDS = ["newsletter", "contact", "scan_report", "scan_request"] as const;
+  type Kind = (typeof KINDS)[number];
+  const kind: Kind = (KINDS as readonly string[]).includes(String(body.kind))
+    ? (body.kind as Kind)
+    : "contact";
   const email = typeof body.email === "string" ? body.email.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 200) : "";
   const company = typeof body.company === "string" ? body.company.trim().slice(0, 200) : "";
@@ -68,6 +76,12 @@ export async function POST(req: Request) {
   }
 
   const lead = { kind, email, name, company, message, at: new Date().toISOString() };
+  const LABEL: Record<Kind, string> = {
+    scan_request: "🔥 Scan requested",
+    scan_report: "🔥 Full report unlocked",
+    contact: "New contact",
+    newsletter: "Newsletter signup",
+  };
 
   const webhook = process.env.LEADS_WEBHOOK_URL;
   if (webhook) {
@@ -76,7 +90,7 @@ export async function POST(req: Request) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          text: `New ${kind} lead: ${email}${name ? ` (${name}${company ? `, ${company}` : ""})` : ""}${message ? `\n${message}` : ""}`,
+          text: `${LABEL[kind]}: ${email}${name ? ` (${name}${company ? `, ${company}` : ""})` : company ? ` — ${company}` : ""}${message ? `\n${message}` : ""}`,
           lead,
         }),
         signal: AbortSignal.timeout(5000),

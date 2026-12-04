@@ -25,8 +25,15 @@ export type AssistantResult = {
   evidence: string | null;
   /** Competing brands this assistant named instead. */
   competitors: string[];
-  /** Why it is unavailable, when it is. */
+  /** Why it is unavailable, when it is. Always safe to show a visitor. */
   note: string | null;
+  /**
+   * True when we did query this assistant and it failed to answer, as
+   * opposed to never querying it because it is not connected. A visitor
+   * should be able to tell "we tried and it didn't respond" from "we don't
+   * check this one" — the first is a transient blip, the second is scope.
+   */
+  attempted?: boolean;
 };
 
 export type DomainProfile = {

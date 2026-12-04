@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
 import ReportGate from "./ReportGate";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
+import { verdictFor } from "@/lib/scan/verdict";
 
 type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
@@ -33,6 +34,7 @@ type ScanResult = {
     evidence: string | null;
     competitors: string[];
     note: string | null;
+    attempted?: boolean;
   }[];
 };
 
@@ -42,15 +44,6 @@ type ScanResult = {
  * finishes last. A live scan queries real assistants, so it can take a while —
  * the stepper keeps cycling until the answer lands.
  */
-/** A closing line that matches the result, rather than one fixed sentence. */
-function verdictFor(r: { mentionCount: number; checkedCount: number; score: number }): string {
-  if (r.checkedCount === 0) return "Nothing could be measured this time.";
-  if (r.mentionCount === 0) return "Right now you are not in the conversation at all.";
-  if (r.mentionCount < r.checkedCount) return "There is real upside in the ones missing you.";
-  if (r.score >= 85) return "You are the answer in your category — the job now is holding it.";
-  return "You are being named, but not yet first.";
-}
-
 export default function ScanCard({ connected }: { connected: number }) {
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [step, setStep] = useState(0);
@@ -407,7 +400,9 @@ export default function ScanCard({ connected }: { connected: number }) {
             {result.results.map((p) => {
               const badge =
                 p.status === "unavailable"
-                  ? { text: "Not checked", tone: "muted" as const }
+                  ? p.attempted
+                    ? { text: "No response", tone: "muted" as const }
+                    : { text: "Not checked", tone: "muted" as const }
                   : p.status === "absent"
                     ? { text: "Not mentioned", tone: "muted" as const }
                     : p.rank != null

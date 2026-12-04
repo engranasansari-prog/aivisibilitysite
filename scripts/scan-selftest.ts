@@ -15,7 +15,8 @@
  */
 
 import { foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/engine";
-import type { AnswerAnalysis } from "@/lib/scan/reason";
+import { cleanQuote, type AnswerAnalysis } from "@/lib/scan/reason";
+import { verdictFor } from "@/lib/scan/verdict";
 import type { AssistantId, AssistantResult } from "@/lib/scan/types";
 
 let failures = 0;
@@ -94,7 +95,9 @@ console.log("\na provider that answered nothing");
   const r = foldResults(providers, asked, []);
   const c = r.find((x) => x.id === "claude")!;
   check("is unavailable, not absent", c.status, "unavailable");
-  check("and says why", c.note, "rate limited");
+  // The visitor is told what it means for their result; the raw reason
+  // ("rate limited") goes to the server log, not the page.
+  check("and says what that means for the score", c.note, "Didn't respond this time — not counted in your score");
 }
 
 console.log("\nscoring");
@@ -138,6 +141,63 @@ console.log("\nscoring");
   ]);
   check("unreachable assistants don't dilute the score", twoLive, twoLivePlusDead);
 }
+
+console.log("\nfailed providers are honest about it");
+{
+  const providers = [{ id: "chatgpt" }];
+  const asked = [
+    { assistant: "chatgpt" as AssistantId, question: "q1", result: { ok: false as const, note: "ChatGPT request failed: fetch failed" } },
+  ];
+  const r = foldResults(providers, asked, []).find((x) => x.id === "chatgpt")!;
+  check("a provider that failed is marked attempted", r.attempted, true);
+  check("its raw transport error is not shown to the visitor", /fetch failed|request failed|API error/.test(r.note ?? ""), false);
+  const never = foldResults([], [], []).find((x) => x.id === "chatgpt")!;
+  check("an unconfigured provider is not marked attempted", Boolean(never.attempted), false);
+}
+
+console.log("\nevidence quotes (real outputs that leaked markdown)");
+check("bold + numbered list", cleanQuote("1. **Notion**: The best overall pick."), "Notion: The best overall pick.");
+check(
+  "a bullet mid-answer, after collapsing lines",
+  cleanQuote('**Basecamp**\n*   **The Deal:** Basecamp\'s "Pro Unlimited" plan charges a flat monthly fee'),
+  'Basecamp The Deal: Basecamp\'s "Pro Unlimited" plan charges a flat monthly fee',
+);
+check("italic", cleanQuote("Through its *Worn Wear* program"), "Through its Worn Wear program");
+check("a markdown link keeps only its label", cleanQuote("See [Figma](https://figma.com) for teams"), "See Figma for teams");
+check("a heading marker", cleanQuote("## Best pick\nLinear"), "Best pick Linear");
+check("plain text is left alone", cleanQuote("For most teams, I'd go with Figma."), "For most teams, I'd go with Figma.");
+check("an arithmetic star survives", cleanQuote("rated 4*5 by users"), "rated 4*5 by users");
+
+console.log("\nverdict tells the truth");
+const R = (rank: number | null, hitRate: number, status = "cited") => ({ status, rank, hitRate });
+check(
+  "first everywhere, every question",
+  verdictFor({ mentionCount: 2, checkedCount: 2, results: [R(1, 1), R(1, 1)] }),
+  "You are the answer in your category — the job now is holding it.",
+);
+// The real case that produced a false sentence: both assistants cite the
+// brand at #1, but one only names it in half the questions. Score 83.
+check(
+  "first when named, but missing from some questions (was: 'not yet first')",
+  verdictFor({ mentionCount: 2, checkedCount: 2, results: [R(1, 0.5), R(1, 1)] }),
+  "You come first when you are named — but some of your buyers' questions don't name you at all.",
+);
+check(
+  "named but behind someone",
+  verdictFor({ mentionCount: 2, checkedCount: 2, results: [R(3, 1), R(1, 1)] }),
+  "You are being named, but not yet first.",
+);
+check(
+  "missing from an assistant entirely",
+  verdictFor({ mentionCount: 1, checkedCount: 2, results: [R(1, 1), R(null, 0, "absent")] }),
+  "There is real upside in the assistants that are missing you.",
+);
+check(
+  "named by nobody",
+  verdictFor({ mentionCount: 0, checkedCount: 2, results: [R(null, 0, "absent"), R(null, 0, "absent")] }),
+  "Right now you are not in the conversation at all.",
+);
+check("nothing measured", verdictFor({ mentionCount: 0, checkedCount: 0, results: [] }), "Nothing could be measured this time.");
 
 console.log("\ngrades");
 check("0 is Low", gradeFor(0), "Low");
