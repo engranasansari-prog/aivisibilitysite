@@ -29,14 +29,40 @@ const ANSWER_SYSTEM =
 
 const TIMEOUT_MS = 45_000;
 
-/** Shared fetch for the OpenAI-compatible providers (OpenAI, xAI). */
+/**
+ * Shared fetch for the OpenAI-compatible providers (OpenAI, xAI).
+ *
+ * `models` is tried in order. Both vendors retire model names on their own
+ * schedule, and a retired name answers a perfectly good key with a 404 or a
+ * "model not found" 400 — which looks exactly like a broken key and sends
+ * whoever is debugging it to the wrong place entirely. That already cost
+ * real time on Gemini; this is the same guard for the other two.
+ */
 async function openAiCompatible(
+  url: string,
+  apiKey: string,
+  models: string[],
+  question: string,
+  label: string,
+): Promise<AskResult> {
+  let last: AskResult = { ok: false, note: `${label}: no model available` };
+  for (const model of models) {
+    const attempt = await askOpenAiCompatible(url, apiKey, model, question, label);
+    if (attempt.ok) return attempt;
+    last = attempt;
+    if (!attempt.retryable) return attempt;
+  }
+  return last;
+}
+
+/** One call. `retryable` marks the failures worth trying another model for. */
+async function askOpenAiCompatible(
   url: string,
   apiKey: string,
   model: string,
   question: string,
   label: string,
-): Promise<AskResult> {
+): Promise<AskResult & { retryable?: boolean }> {
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -56,13 +82,24 @@ async function openAiCompatible(
     });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      return { ok: false, note: `${label} API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}` };
+      // 404 = gone, 429/503 = busy, and a 400 naming the model is how both
+      // vendors report a retired name. All mean "try the next model".
+      const retryable =
+        res.status === 404 ||
+        res.status === 429 ||
+        res.status === 503 ||
+        (res.status === 400 && /model/i.test(body));
+      return {
+        ok: false,
+        retryable,
+        note: `${label} API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}`,
+      };
     }
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
     };
     const text = data.choices?.[0]?.message?.content ?? "";
-    if (!text.trim()) return { ok: false, note: `${label} returned an empty answer` };
+    if (!text.trim()) return { ok: false, retryable: true, note: `${label} returned an empty answer` };
     return { ok: true, text };
   } catch (err) {
     return { ok: false, note: `${label} request failed: ${err instanceof Error ? err.message : "unknown"}` };
@@ -123,7 +160,9 @@ const chatgpt: Provider = {
     openAiCompatible(
       "https://api.openai.com/v1/chat/completions",
       process.env.OPENAI_API_KEY!,
-      process.env.OPENAI_MODEL ?? "gpt-4o",
+      [process.env.OPENAI_MODEL, "gpt-4o", "gpt-4o-mini", "gpt-4.1-mini"].filter(
+        (m): m is string => Boolean(m),
+      ),
       question,
       "ChatGPT",
     ),
@@ -220,7 +259,9 @@ const grok: Provider = {
     openAiCompatible(
       "https://api.x.ai/v1/chat/completions",
       process.env.XAI_API_KEY!,
-      process.env.XAI_MODEL ?? "grok-3",
+      [process.env.XAI_MODEL, "grok-4", "grok-3", "grok-2-latest"].filter(
+        (m): m is string => Boolean(m),
+      ),
       question,
       "Grok",
     ),
