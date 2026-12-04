@@ -9,15 +9,28 @@
  * toggle, article navigation, redirects, the machine-readable routes, the 404
  * page and the mobile menu. Exits non-zero if anything fails.
  */
-for (const k of ["HTTP_PROXY","HTTPS_PROXY","http_proxy","https_proxy","ALL_PROXY","all_proxy"]) delete process.env[k];
+import { existsSync, mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// A local test run must reach localhost directly, not via a corporate proxy.
+for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
+  delete process.env[k];
+}
 process.env.NO_PROXY = "*";
-const { createRequire } = require("module");
-// Uses a globally installed Playwright if the project has none of its own.
-let chromium;
-try { ({ chromium } = require("playwright")); }
-catch { ({ chromium } = createRequire("/opt/node22/lib/node_modules/")("playwright")); }
+
+// Uses the project's Playwright if it has one, else a globally installed copy.
+async function loadChromium() {
+  try {
+    return (await import("playwright")).chromium;
+  } catch {
+    return createRequire("/opt/node22/lib/node_modules/")("playwright").chromium;
+  }
+}
+const chromium = await loadChromium();
 const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
-const OUT = process.env.E2E_OUT ?? require("path").join(require("os").tmpdir(), "seenvia-e2e");
+const OUT = process.env.E2E_OUT ?? join(tmpdir(), "seenvia-e2e");
 
 const results = [];
 const ok = (name, detail = "") => results.push({ pass: true, name, detail });
@@ -27,10 +40,9 @@ async function step(name, fn) {
   catch (e) { bad(name, String(e.message || e).split("\n")[0].slice(0, 160)); }
 }
 
-(async () => {
-  require("fs").mkdirSync(OUT, { recursive: true });
-  const fs = require("fs");
-  const exe = ["/opt/pw-browsers/chromium"].find((x) => fs.existsSync(x));
+{
+  mkdirSync(OUT, { recursive: true });
+  const exe = ["/opt/pw-browsers/chromium"].find((x) => existsSync(x));
   const b = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ["--no-sandbox", "--no-proxy-server"] });
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
@@ -56,11 +68,37 @@ async function step(name, fn) {
   });
   await step("trust row shows real assistant count", async () => {
     const t = await p.locator(".trust-item").allInnerTexts();
-    if (!t.some((x) => /4 assistants connected/.test(x))) throw new Error(JSON.stringify(t));
+    const n = Number(String((await (await p.request.get(BASE + "/api/health")).json()).connected).split("/")[0]);
+    const want = n === 0 ? /Report sent by email/ : new RegExp(`${n} assistants? connected`);
+    if (!t.some((x) => want.test(x))) throw new Error(JSON.stringify(t));
     return t.join(" · ");
   });
 
-  // ── 2. real scan ──────────────────────────────────────────────────────
+  // ── 2. the scan — whichever mode this deployment is actually in ──────
+  const health = await (await p.request.get(BASE + "/api/health")).json();
+  const live = health.status === "live";
+  ok(`deployment mode: ${live ? "live" : "keyless"}`, `${health.connected} assistants connected`);
+
+  if (!live) {
+    await step("keyless scan: queues instead of inventing a score", async () => {
+      await p.fill('input[aria-label="Your website"]', "basecamp.com");
+      await p.locator("#scan form button").first().click();
+      await p.waitForSelector(".queued", { timeout: 15000 });
+      const t = await p.evaluate(() => document.querySelector("#scan").innerText);
+      if (/\/100/.test(t)) throw new Error("a score was shown with no assistants connected");
+    });
+    await step("keyless scan: email request is accepted", async () => {
+      await p.locator('.queued input[type="email"]').fill("e2e-queued@example.com");
+      await p.locator(".queued button[type=submit]").click();
+      await p.waitForSelector("text=/scan requested/i", { timeout: 10000 });
+    });
+    await step("keyless scan: reset returns to the form", async () => {
+      await p.locator('.queued button:has-text("Scan another")').click();
+      await p.waitForSelector('input[aria-label="Your website"]', { timeout: 5000 });
+    });
+  }
+
+  if (live) {
   await step("scan: runs end to end", async () => {
     await p.fill('input[aria-label="Your website"]', "basecamp.com");
     const t0 = Date.now();
@@ -94,6 +132,8 @@ async function step(name, fn) {
     await p.locator('#scan button:has-text("Run another scan")').click();
     await p.waitForSelector('input[aria-label="Your website"]', { timeout: 5000 });
   });
+  }
+
   await step("scan: invalid domain rejected cleanly", async () => {
     await p.fill('input[aria-label="Your website"]', "not a domain");
     await p.locator('#scan form button').first().click();
@@ -258,4 +298,4 @@ async function step(name, fn) {
   console.log(`failed requests: ${uniqReq.length ? "\n    " + uniqReq.slice(0, 12).join("\n    ") : "none"}`);
   await b.close();
   process.exit(pass === results.length ? 0 : 1);
-})();
+}
