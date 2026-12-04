@@ -41,10 +41,41 @@ export async function GET() {
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? null,
   };
 
+  // Which of the variables this app reads are actually visible here, and how
+  // many custom variables the function can see at all.
+  //
+  // "No key is set" and "no variable of any kind is reaching this project"
+  // look identical from outside and have completely different fixes — the
+  // first is a typo, the second means the variables were saved somewhere
+  // else. Three rounds of checking went by without being able to tell them
+  // apart, so the endpoint now says which.
+  //
+  // Names only, never values, and nothing secret: this repository is public,
+  // so the variable names are already readable by anyone.
+  const EXPECTED = [
+    "ANTHROPIC_API_KEY",
+    "OPENAI_API_KEY",
+    "GOOGLE_AI_API_KEY",
+    "XAI_API_KEY",
+    "NEXT_PUBLIC_SITE_URL",
+  ];
+  const present = EXPECTED.filter((k) => Boolean(process.env[k]));
+
   return NextResponse.json(
     {
       status: live.length ? "live" : "not-configured",
       deployment,
+      diagnostics: {
+        present,
+        missing: EXPECTED.filter((k) => !process.env[k]),
+        // NEXT_PUBLIC_SITE_URL is the tell. It is not a key and not secret,
+        // so if even that one is absent the problem is not a bad credential —
+        // nothing is reaching this project.
+        hint:
+          present.length === 0
+            ? "Not one variable is reaching this deployment, including the non-secret NEXT_PUBLIC_SITE_URL. They were saved on a different Vercel project, or saved without the Production environment ticked. Open the project whose Settings > Domains lists this exact hostname, and check its Environment Variables there."
+            : `${present.length} of ${EXPECTED.length} variables are reaching this deployment, so the project is right — the ones under \`missing\` are misnamed or were not ticked for Production.`,
+      },
       connected: `${live.length}/${measurable.length}`,
       siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? null,
       leadDelivery: process.env.LEADS_WEBHOOK_URL ? "webhook" : "log-only",
