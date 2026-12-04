@@ -29,7 +29,7 @@ const ANSWER_SYSTEM =
 
 const TIMEOUT_MS = 45_000;
 
-/** Shared fetch for the OpenAI-compatible providers (OpenAI, Perplexity, xAI). */
+/** Shared fetch for the OpenAI-compatible providers (OpenAI, xAI). */
 async function openAiCompatible(
   url: string,
   apiKey: string,
@@ -137,7 +137,35 @@ const gemini: Provider = {
   missingNote: "GOOGLE_AI_API_KEY not configured",
   configured: () => Boolean(process.env.GOOGLE_AI_API_KEY),
   ask: async (question) => {
-    const model = process.env.GOOGLE_AI_MODEL ?? "gemini-2.0-flash";
+    // Google retires Gemini models aggressively, and a retired model answers
+    // a perfectly valid key with 404 NOT_FOUND — which reads as "your key is
+    // broken" when it is not. That cost real debugging time, so the model is
+    // no longer a single hard-coded string: we try an explicit override
+    // first, then the floating aliases, and move on whenever one is missing
+    // or temporarily overloaded. Only the last failure is reported.
+    const candidates = [
+      process.env.GOOGLE_AI_MODEL,
+      "gemini-flash-latest",
+      "gemini-flash-lite-latest",
+    ].filter((m): m is string => Boolean(m));
+
+    let last: AskResult = { ok: false, note: "Gemini: no model available" };
+    for (const model of candidates) {
+      const attempt = await askGemini(model, question);
+      if (attempt.ok) return attempt;
+      last = attempt;
+      if (!attempt.retryable) return attempt;
+    }
+    return last;
+  },
+};
+
+/** One Gemini call. `retryable` marks the failures worth trying another model for. */
+async function askGemini(
+  model: string,
+  question: string,
+): Promise<AskResult & { retryable?: boolean }> {
+  {
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -157,7 +185,14 @@ const gemini: Provider = {
       );
       if (!res.ok) {
         const body = await res.text().catch(() => "");
-        return { ok: false, note: `Gemini API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}` };
+        // 404 = model retired, 429/503 = this model is busy. Both mean
+        // "try another model", not "this provider is broken".
+        const retryable = res.status === 404 || res.status === 429 || res.status === 503;
+        return {
+          ok: false,
+          retryable,
+          note: `Gemini API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}`,
+        };
       }
       const data = (await res.json()) as {
         candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -166,30 +201,13 @@ const gemini: Provider = {
         .map((p) => p.text ?? "")
         .join("")
         .trim();
-      if (!text) return { ok: false, note: "Gemini returned an empty answer" };
+      if (!text) return { ok: false, retryable: true, note: "Gemini returned an empty answer" };
       return { ok: true, text };
     } catch (err) {
       return { ok: false, note: `Gemini request failed: ${err instanceof Error ? err.message : "unknown"}` };
     }
-  },
-};
-
-/* ----------------------------- Perplexity ----------------------------- */
-
-const perplexity: Provider = {
-  id: "perplexity",
-  name: "Perplexity",
-  missingNote: "PERPLEXITY_API_KEY not configured",
-  configured: () => Boolean(process.env.PERPLEXITY_API_KEY),
-  ask: (question) =>
-    openAiCompatible(
-      "https://api.perplexity.ai/chat/completions",
-      process.env.PERPLEXITY_API_KEY!,
-      process.env.PERPLEXITY_MODEL ?? "sonar",
-      question,
-      "Perplexity",
-    ),
-};
+  }
+}
 
 /* -------------------------------- Grok -------------------------------- */
 
@@ -222,7 +240,7 @@ const copilot: Provider = {
   ask: async () => ({ ok: false, note: "No public API" }),
 };
 
-export const PROVIDERS: Provider[] = [chatgpt, gemini, perplexity, claude, grok, copilot];
+export const PROVIDERS: Provider[] = [chatgpt, gemini, claude, grok, copilot];
 
 export const configuredProviders = () => PROVIDERS.filter((p) => p.configured());
 

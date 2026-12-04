@@ -74,7 +74,7 @@ export const softwareApplicationLd = {
   operatingSystem: "Web",
   url: abs("/platform"),
   description:
-    "Track mention rate, share of voice and sentiment across ChatGPT, Gemini, Perplexity, Claude, Copilot and Grok; benchmark competitors; optimize with AEO and GEO playbooks.",
+    "Track mention rate, share of voice and sentiment across ChatGPT, Gemini, Claude, Copilot and Grok; benchmark competitors; optimize with AEO and GEO playbooks.",
   offers: PRICING_TIERS.filter((t) => !t.custom).map((t) => ({
     "@type": "Offer",
     name: `${t.name} plan`,

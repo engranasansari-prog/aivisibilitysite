@@ -149,7 +149,9 @@ export default function ScanQueued({
       <p className="queued-note">
         {scan.reason === "budget"
           ? "We’ve hit today’s scan budget, so yours goes in the queue rather than being guessed at."
-          : "A genuine scan across five assistants takes about 90 seconds. We’d rather send you measured numbers than show you an estimate now."}
+          : `A genuine scan across ${scan.willCheck.length} assistant${
+              scan.willCheck.length === 1 ? "" : "s"
+            } takes about 90 seconds. We’d rather send you measured numbers than show you an estimate now.`}
       </p>
     </div>
   );

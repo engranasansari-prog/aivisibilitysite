@@ -12,7 +12,7 @@ const STEPS = [
   {
     n: "02",
     title: "We ask every assistant",
-    body: "The same questions go to ChatGPT, Gemini, Perplexity, Claude and Grok. They retrieve differently and disagree often, so each gets its own score rather than one blended number.",
+    body: "The same questions go to ChatGPT, Gemini, Claude and Grok. They retrieve differently and disagree often, so each gets its own score rather than one blended number.",
   },
   {
     n: "03",

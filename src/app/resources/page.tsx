@@ -12,7 +12,7 @@ import type { Article } from "@/content/types";
 export const metadata: Metadata = {
   title: "Resources",
   description:
-    "Guides and reference material on AI visibility, AEO, GEO and AI SEO — how to get your business cited by ChatGPT, Gemini, Perplexity, Claude, Copilot and Grok.",
+    "Guides and reference material on AI visibility, AEO, GEO and AI SEO — how to get your business cited by ChatGPT, Gemini, Claude, Copilot and Grok.",
   alternates: { canonical: "/resources" },
 };
 

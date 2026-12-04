@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import Hero from "@/components/home/Hero";
+import { configuredProviders } from "@/lib/scan/providers";
 import Ticker from "@/components/home/Ticker";
 import ProductTour from "@/components/home/ProductTour";
 import FeatureSwitcher from "@/components/home/FeatureSwitcher";
@@ -23,7 +24,7 @@ const h2Style: CSSProperties = {
 export default function Home() {
   return (
     <>
-      <Hero />
+      <Hero connected={configuredProviders().length} />
       <Ticker />
 
       {/* The product, on video. Placed immediately after the hero because the

@@ -1,6 +1,6 @@
 /** Shared types for the AI visibility scan. */
 
-export type AssistantId = "chatgpt" | "gemini" | "perplexity" | "claude" | "copilot" | "grok";
+export type AssistantId = "chatgpt" | "gemini" | "claude" | "copilot" | "grok";
 
 /**
  * Outcome for one assistant.

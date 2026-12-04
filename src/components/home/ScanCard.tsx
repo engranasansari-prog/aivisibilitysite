@@ -42,7 +42,16 @@ type ScanResult = {
  * finishes last. A live scan queries real assistants, so it can take a while —
  * the stepper keeps cycling until the answer lands.
  */
-export default function ScanCard() {
+/** A closing line that matches the result, rather than one fixed sentence. */
+function verdictFor(r: { mentionCount: number; checkedCount: number; score: number }): string {
+  if (r.checkedCount === 0) return "Nothing could be measured this time.";
+  if (r.mentionCount === 0) return "Right now you are not in the conversation at all.";
+  if (r.mentionCount < r.checkedCount) return "There is real upside in the ones missing you.";
+  if (r.score >= 85) return "You are the answer in your category — the job now is holding it.";
+  return "You are being named, but not yet first.";
+}
+
+export default function ScanCard({ connected }: { connected: number }) {
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
@@ -249,7 +258,18 @@ export default function ScanCard() {
               fontSize: 13,
             }}
           >
-            {["No credit card", "All 5 major assistants", "Real measured results"].map((t) => (
+            {[
+              "No credit card",
+              // Says what this deployment can genuinely query, not what the
+              // category can. Promising five assistants and checking two is
+              // the same overclaim this product exists to call out.
+              connected === 0
+                ? "Report sent by email"
+                : connected === 1
+                  ? "1 assistant connected"
+                  : `${connected} assistants connected`,
+              "Real measured results",
+            ].map((t) => (
               <span key={t} className="trust-item">
                 {t}
               </span>
@@ -374,14 +394,13 @@ export default function ScanCard() {
               assistants we could check
               {result.topCompetitors.length > 0 && (
                 <>
-                  {" "}— and{" "}
+                  {" "}— alongside{" "}
                   <strong style={{ color: "var(--fg)" }}>
                     {result.topCompetitors.slice(0, 2).join(", ")}
-                  </strong>{" "}
-                  get recommended instead
+                  </strong>
                 </>
               )}
-              . There’s real upside here.
+              . {verdictFor(result)}
             </div>
           </div>
           <div style={{ display: "grid", gap: 8 }}>

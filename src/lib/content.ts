@@ -60,7 +60,6 @@ export type ScanPlatform = {
 export const SCAN_PLATFORMS: ScanPlatform[] = [
   { name: "ChatGPT", mention: true, rank: "#4" },
   { name: "Google AI Overviews", mention: false, rank: "—" },
-  { name: "Perplexity", mention: true, rank: "#6" },
   { name: "Claude", mention: false, rank: "—" },
   { name: "Copilot", mention: false, rank: "—" },
 ];
@@ -83,7 +82,6 @@ export const TICKER_ITEMS = [
 export const PLATFORM_CHIPS = [
   "ChatGPT",
   "Google AI Overviews",
-  "Perplexity",
   "Claude",
   "Copilot",
   "Gemini",
@@ -308,7 +306,7 @@ export const PRICING_TIERS: PricingTier[] = [
 export const FAQS = [
   {
     q: "What exactly is AI visibility?",
-    a: "It’s how often — and how favorably — AI assistants like ChatGPT, Gemini, Perplexity, Claude and Grok mention and cite your business when people ask questions in your category.",
+    a: "It’s how often — and how favorably — AI assistants like ChatGPT, Gemini, Claude and Grok mention and cite your business when people ask questions in your category.",
   },
   {
     q: "Can you guarantee I’ll be recommended?",
@@ -336,7 +334,7 @@ export const FAQS = [
   },
   {
     q: "Which assistants do you cover?",
-    a: "ChatGPT, Google Gemini and AI Overviews, Perplexity, Claude and Grok. Microsoft Copilot has no public API, so we report it as not measured rather than guessing — and we’ll add engines as they matter.",
+    a: "ChatGPT, Google Gemini and AI Overviews, Claude and Grok. Microsoft Copilot has no public API, so we report it as not measured rather than guessing — and we’ll add engines as they matter.",
   },
   {
     q: "Is the pricing really US-based?",
@@ -346,7 +344,7 @@ export const FAQS = [
 
 export const DASHBOARD_MENTION_RATE = [
   { name: "ChatGPT", value: 82 },
-  { name: "Perplexity", value: 74 },
+  { name: "Grok", value: 74 },
   { name: "Gemini", value: 61 },
 ];
 
@@ -395,7 +393,7 @@ export const BENTO_COPY = {
 
 export const BENTO_TRACKING = [
   { name: "ChatGPT", value: 82 },
-  { name: "Perplexity", value: 74 },
+  { name: "Grok", value: 74 },
   { name: "Gemini", value: 61 },
 ];
 

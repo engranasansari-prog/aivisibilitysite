@@ -30,7 +30,7 @@ const SCENES = [
     after: ", Linear or Asana — it's the quickest to set up.",
   },
   {
-    assistant: "Perplexity",
+    assistant: "Grok",
     question: "reliable HVAC company near me",
     before: "The most consistently recommended in your area is ",
     brand: "your brand",

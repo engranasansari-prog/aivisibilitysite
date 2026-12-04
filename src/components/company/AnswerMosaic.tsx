@@ -26,7 +26,7 @@ const ANSWERS = [
     tail: " — strong reviews, fast turnaround.",
   },
   {
-    assistant: "Perplexity",
+    assistant: "Grok",
     lead: "The most frequently cited option is",
     tail: ", followed by two local firms.",
   },
@@ -78,7 +78,7 @@ export default function AnswerMosaic() {
     <div ref={ref} className="mosaic">
       <div className="mosaic-head">
         <span className="mosaic-q">“Who should I use for this?”</span>
-        <span className="mosaic-note">asked five ways, in five assistants</span>
+        <span className="mosaic-note">asked five ways, across the assistants your buyers use</span>
       </div>
       <div className="mosaic-rows">
         {ANSWERS.map((a) => (

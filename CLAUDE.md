@@ -83,7 +83,8 @@ should report zero running animations.
 | `NEXT_PUBLIC_SITE_URL` | Canonical origin, e.g. `https://seenvia.ai`. **Set this in Vercel.** Without it, canonicals/sitemap/JSON-LD fall back to a default, and `src/proxy.ts` cannot noindex duplicate deployments. |
 | `LEADS_WEBHOOK_URL` | **Set this.** Where `/api/leads` forwards submissions. Unset = leads land in a log nobody reads. |
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = the scan is labelled a simulation. |
-| `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `PERPLEXITY_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
+| `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
+| `GOOGLE_AI_MODEL` | Optional override. The provider otherwise tries `gemini-flash-latest` then `gemini-flash-lite-latest`; **never pin a dated model here** — Google retires them and a retired model answers a valid key with 404, which reads as a broken key. |
 | `SCAN_MAX_QUESTIONS`, `SCAN_DAILY_LIMIT`, `SCAN_CACHE_TTL_MS` | Cost controls. Defaults 3 / 100 / 24h. |
 
 ## Several Vercel projects, one repo
@@ -133,6 +134,11 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
 ## Known placeholders — replace before selling against them
 
 - **Pricing numbers** are illustrative.
+- **Perplexity was removed** from `PROVIDERS` at the owner's request (no key
+  available). It is still a major answer engine, and the adapter is a
+  four-line `openAiCompatible()` entry — add it back when a key exists.
+  `PerplexityBot` stays allowed in robots.txt either way: being crawled by it
+  matters whether or not we measure it.
 - **The company page has no photograph.** `AnswerMosaic` stands in deliberately
   rather than borrowing stock imagery of people who do not work here. Swap it
   for a real team photo the day there is one.

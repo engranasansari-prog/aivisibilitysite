@@ -11,7 +11,7 @@ import LiveAnswers from "./LiveAnswers";
  * Home hero with the staggered entrance sequence:
  * words (100 + i*60ms, blur-to-sharp) → subheadline → scan card → chips.
  */
-export default function Hero() {
+export default function Hero({ connected }: { connected: number }) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
   const subRef = useRef<HTMLParagraphElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -166,7 +166,7 @@ export default function Hero() {
             textWrap: "pretty",
           }}
         >
-          When customers ask ChatGPT, Gemini, Perplexity, Claude or Copilot for a recommendation,
+          When customers ask ChatGPT, Gemini, Claude or Grok for a recommendation,
           make sure they hear your name — not your competitor’s.
         </p>
         </div>
@@ -193,7 +193,7 @@ export default function Hero() {
             "var(--shadow-xl)",
         }}
       >
-        <ScanCard />
+        <ScanCard connected={connected} />
       </div>
 
       <div

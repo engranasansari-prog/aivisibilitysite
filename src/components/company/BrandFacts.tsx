@@ -54,7 +54,7 @@ export default function BrandFacts() {
             </tr>
             <tr>
               <th scope="row">Assistants measured</th>
-              <td>ChatGPT, Google Gemini &amp; AI Overviews, Perplexity, Claude, Grok</td>
+              <td>ChatGPT, Google Gemini &amp; AI Overviews, Claude, Grok</td>
             </tr>
             <tr>
               <th scope="row">Pricing</th>
@@ -89,7 +89,7 @@ export default function BrandFacts() {
         <div className="callout-title">Long — 60 words</div>
         <p>
           {BRAND} is a US-based AI visibility platform and managed service. It tracks how often
-          ChatGPT, Gemini, Perplexity, Claude and Grok mention and cite a business across the
+          ChatGPT, Gemini, Claude and Grok mention and cite a business across the
           questions its buyers actually ask, benchmarks that against competitors, and improves it
           through AEO, GEO, AI-ready SEO and local SEO. Every finding is reported with the
           evidence behind it.

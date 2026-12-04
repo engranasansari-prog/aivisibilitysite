@@ -146,6 +146,24 @@ const AnalysisSchema = z.object({
   ),
 });
 
+/**
+ * Evidence is a verbatim slice of an assistant's answer, so it arrives as
+ * whatever markdown that model happened to write. Left raw it renders as
+ * `1. **Notion**: …` inside a quotation mark, which reads as a bug in the
+ * product rather than as a faithful quote. Cleaned here rather than in the
+ * UI because the field is part of the API response.
+ */
+export function cleanQuote(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/(?<!\w)\*(.+?)\*(?!\w)/g, "$1")
+    .replace(/`(.+?)`/g, "$1")
+    .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Cheap, dependency-free check for whether a brand appears in text. */
 export function mentionsBrand(text: string, brand: string): boolean {
   const haystack = text.toLowerCase();
@@ -213,7 +231,7 @@ export async function analyzeAnswers(
         question: a.question,
         mentioned: f ? f.mentioned || literal : literal,
         rank: f?.rank ?? null,
-        evidence: f?.evidence ?? null,
+        evidence: f?.evidence ? cleanQuote(f.evidence) : null,
         competitors: (f?.competitors ?? []).filter(
           (c) => c.toLowerCase().trim() !== brand.toLowerCase().trim(),
         ),
