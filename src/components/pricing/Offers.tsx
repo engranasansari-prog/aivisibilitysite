@@ -61,6 +61,11 @@ export default function Offers() {
                   </li>
                 ))}
               </ul>
+              {o.id === "audit" && (
+                <Link href="/sample-audit" className="offer-sample">
+                  See a complete sample audit →
+                </Link>
+              )}
             </div>
           );
         })}

@@ -108,6 +108,23 @@ function fixesHtml(r: ScanReport): string {
     .join("");
 }
 
+/** The websites behind the answers — and whether the business's own site was one. */
+function sourcesHtml(r: ScanReport): string {
+  if (!r.sources?.length) return "";
+  const chips = r.sources
+    .map(
+      (x) =>
+        `<span style="display:inline-block;border:1px solid ${C.line};border-radius:999px;padding:4px 12px;margin:0 6px 8px 0;font-size:13.5px;color:${C.ink};">${esc(x.domain)}${x.count > 1 ? ` <b style="color:${C.limeInk};">×${x.count}</b>` : ""}</span>`,
+    )
+    .join("");
+  return `${heading("Where the answers came from")}
+<p style="font-size:14px;line-height:1.6;color:${C.muted};margin:0 0 10px;">${
+    r.selfCited
+      ? "Your own website is one of the sources the assistants used. These are the others:"
+      : `The assistants built their answers from these websites — <strong style="color:${C.ink};">${esc(r.domain)} isn’t one of them</strong>. Being mentioned on pages like these is what moves AI recommendations.`
+  }</p><div>${chips}</div>`;
+}
+
 /** "Named by 2 of 4 assistants", or for a free scan that asked one: "named by Google Gemini". */
 function summaryText(r: ScanReport): string {
   const checked = r.results.filter((x) => x.status !== "unavailable");
@@ -140,6 +157,7 @@ export function reportEmail(r: ScanReport, to: string, opts: { requested?: boole
 <p style="font-size:16px;line-height:1.6;color:${C.ink};margin:20px 0 0;">${summaryHtml(r)} ${esc(verdict)}</p>
 ${heading("How each assistant answered")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${assistantRows(r)}</table>
+${sourcesHtml(r)}
 ${heading("What to fix first")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${fixesHtml(r)}</table>
 ${
@@ -160,7 +178,7 @@ ${
     : ""
 }
 ${heading("Want the full picture?")}
-<p style="font-size:14.5px;line-height:1.6;color:${C.muted};margin:0;">This scan asked ${r.questions.length || 3} questions. The <strong style="color:${C.ink};">AI Visibility Audit</strong> asks ten, shows every assistant’s answer to each, measures your share of voice against up to five competitors you choose, and gives you a full fix plan — $199, once, delivered within 24 hours.</p>
+<p style="font-size:14.5px;line-height:1.6;color:${C.muted};margin:0;">The <strong style="color:${C.ink};">AI Visibility Audit</strong> asks ChatGPT, Gemini, Claude and Grok ten questions each, opens the websites behind their answers to show why they pick your competitors, fact-checks what each one says about you, and writes your fixes out ready to paste — $199, once, with a re-check 30 days later. <a href="${SITE_URL}/sample-audit" style="color:${C.limeInk};font-weight:700;">See a complete sample</a>.</p>
 ${button(audit, "Get the full audit — $199 →")}
 <div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Rather we fixed it for you? <a href="${contact}" style="color:${C.limeInk};">Talk to us about done-for-you</a>.</div>`;
 
@@ -179,6 +197,9 @@ You’re getting this because you asked for this report on <a href="${SITE_URL}"
       const l = resultLabel(p);
       return `- ${p.name}: ${l.text}${p.status === "cited" || p.status === "mentioned" ? ` (named in ${pct(p.hitRate)} of questions)` : ""}`;
     }),
+    ...(r.sources?.length
+      ? ["", "WHERE THE ANSWERS CAME FROM", ...r.sources.map((x) => `- ${x.domain}${x.count > 1 ? ` (×${x.count})` : ""}`), r.selfCited ? "Your own website is one of them." : `${r.domain} isn't one of them.`]
+      : []),
     "",
     "WHAT TO FIX FIRST",
     ...fixesFor(r).map((f, i) => `${i + 1}. ${f.title}\n   ${f.body}`),
@@ -363,8 +384,111 @@ function cellHtml(c: AuditReport["grid"][number][number]): string {
   return `<span style="display:inline-block;min-width:26px;background:${C.limeSoft};color:${C.limeInk};font-size:12px;font-weight:800;padding:3px 6px;border-radius:999px;">${c.rank != null ? `#${c.rank}` : "✓"}</span>`;
 }
 
+const pre = (code: string) =>
+  `<pre style="margin:8px 0 6px;padding:14px 16px;background:${C.grey};border:1px solid ${C.line};border-radius:10px;font-family:${MONO};font-size:12px;line-height:1.55;color:${C.ink};white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;">${esc(code)}</pre>`;
+const small = (html: string, extra = "") => `<p style="font-size:13.5px;line-height:1.6;color:${C.muted};margin:0 0 10px;${extra}">${html}</p>`;
+const pill = (label: string, tone: "good" | "bad" | "plain") =>
+  `<span style="display:inline-block;white-space:nowrap;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;${
+    tone === "good" ? `background:${C.limeSoft};color:${C.limeInk};` : tone === "bad" ? `background:#fde8e4;color:#9f2d1b;` : `background:${C.grey};color:${C.muted};`
+  }">${esc(label)}</span>`;
+
+/** Then vs now, on a 30-day re-check. */
+function progressHtml(a: AuditReport, namedAnswers: number): string {
+  const p = a.previous;
+  if (!p) return "";
+  const diff = a.score - p.score;
+  const sign = diff > 0 ? `+${diff}` : String(diff);
+  return `${heading("30 days on: what moved")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="padding:8px 0;border-bottom:1px solid ${C.line};font-size:14px;color:${C.muted};">Score</td><td align="right" style="padding:8px 0;border-bottom:1px solid ${C.line};font-size:15px;font-weight:800;">${p.score} → ${a.score} <span style="color:${diff >= 0 ? C.limeInk : "#9f2d1b"};">(${sign})</span></td></tr>
+<tr><td style="padding:8px 0;font-size:14px;color:${C.muted};">Answers that named you</td><td align="right" style="padding:8px 0;font-size:15px;font-weight:800;">${p.namedAnswers} of ${p.answersRead} → ${namedAnswers} of ${a.answersRead}</td></tr>
+</table>${small(`First audit: ${esc(new Date(p.at).toUTCString().slice(5, 16))}. Same questions, same assistants.`, "margin-top:8px;")}`;
+}
+
+/** The citation gap: the pages behind the answers, and who they name. */
+function citationGapHtml(a: AuditReport): string {
+  if (!a.sources.length) return "";
+  const read = a.sources.filter((s) => s.mentionsYou != null);
+  const withYou = read.filter((s) => s.mentionsYou).length;
+  const lead = a.topCompetitors[0];
+  const leadOn = lead ? read.filter((s) => s.mentions?.includes(lead)).length : 0;
+  const intro =
+    read.length > 0
+      ? `These are the websites the assistants read before answering your buyers. <strong style="color:${C.ink};">${withYou} of ${read.length}</strong> we opened name you${
+          lead && leadOn > withYou ? `; <strong style="color:${C.ink};">${esc(lead)}</strong> is on ${leadOn}` : ""
+        }. Getting onto the pages marked “No” is the most direct way to change what the assistants say.`
+      : "These are the websites the assistants read before answering your buyers. Getting mentioned on them is the most direct way to change what the assistants say.";
+  const rows = a.sources
+    .map((s) => {
+      const you = s.mentionsYou === true ? pill("Yes", "good") : s.mentionsYou === false ? pill("No", "bad") : `<span style="font-size:12px;color:${C.faint};">not checked</span>`;
+      const instead = s.mentions?.length ? esc(s.mentions.join(", ")) : `<span style="color:${C.faint};">—</span>`;
+      return `<tr><td style="padding:9px 8px 9px 0;border-top:1px solid ${C.line};font-size:13.5px;"><a href="${esc(s.url)}" style="color:${C.ink};font-weight:700;text-decoration:none;">${esc(s.domain)}</a>${s.count > 1 ? ` <span style="color:${C.faint};font-size:12px;">×${s.count}</span>` : ""}</td>
+<td style="padding:9px 8px;border-top:1px solid ${C.line};" align="center">${you}</td>
+<td style="padding:9px 0 9px 8px;border-top:1px solid ${C.line};font-size:12.5px;line-height:1.45;color:${C.muted};">${instead}</td></tr>`;
+    })
+    .join("");
+  return `${heading("Why the assistants pick your competitors")}${small(intro)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<th style="text-align:left;padding:6px 8px 6px 0;font-size:11px;color:${C.muted};">Website (× answers it fed)</th>
+<th style="padding:6px 8px;font-size:11px;color:${C.muted};">Names you?</th>
+<th style="text-align:left;padding:6px 0 6px 8px;font-size:11px;color:${C.muted};">Names instead</th></tr>${rows}</table>
+${a.selfCited ? small("Your own website was also one of the sources — keep it current; the assistants are reading it.", "margin-top:10px;") : small(`Your own website wasn’t among the sources for any answer.`, "margin-top:10px;")}`;
+}
+
+/** The fact-check: what each assistant believes, against the website. */
+function truthHtml(a: AuditReport): string {
+  const t = a.truth;
+  if (!t?.results.length) return "";
+  const order = { conflicts: 0, not_on_site: 1, matches: 2 } as const;
+  const blocks = t.results
+    .map((r) => {
+      const claims = [...r.claims].sort((x, y) => order[x.verdict] - order[y.verdict]).slice(0, 6);
+      const lines = claims
+        .map((c) => {
+          const tag = c.verdict === "conflicts" ? pill("Wrong", "bad") : c.verdict === "matches" ? pill("Right", "good") : pill("Not on your site", "plain");
+          const site = c.verdict === "conflicts" && c.siteSays ? `<div style="font-size:12.5px;color:${C.muted};margin-top:3px;">Your site says: ${esc(c.siteSays)}</div>` : "";
+          return `<tr><td style="padding:7px 10px 7px 0;vertical-align:top;width:1%;">${tag}</td><td style="padding:7px 0;font-size:13.5px;line-height:1.5;color:${C.ink};">${esc(c.claim)}${site}</td></tr>`;
+        })
+        .join("");
+      return `<div style="margin:0 0 16px;"><div style="font-size:14.5px;font-weight:700;color:${C.ink};">${esc(r.assistant)}</div>
+<div style="font-size:13.5px;line-height:1.55;color:${C.muted};margin:3px 0 6px;">${esc(r.summary)}</div>
+${lines ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${lines}</table>` : ""}</div>`;
+    })
+    .join("");
+  const wrong = t.results.flatMap((r) => r.claims).filter((c) => c.verdict === "conflicts").length;
+  return `${heading("What the assistants believe about you")}${small(
+    t.siteRead
+      ? wrong
+        ? `We asked each assistant to describe your business, then checked every claim against your website. <strong style="color:${C.ink};">${wrong} ${wrong === 1 ? "claim contradicts" : "claims contradict"} your site</strong> — that is what buyers are being told.`
+        : "We asked each assistant to describe your business, then checked every claim against your website. Nothing contradicted it."
+      : "We asked each assistant to describe your business. Your homepage couldn’t be read, so these claims are unchecked — read them for anything wrong.",
+  )}${blocks}`;
+}
+
+/** Fixes written out: llms.txt, JSON-LD, FAQ answers. */
+function kitHtml(a: AuditReport): string {
+  const k = a.kit;
+  if (!k) return "";
+  const host = a.domain;
+  const faqs = k.faqs
+    .map(
+      (f) => `<div style="margin:0 0 12px;"><div style="font-size:14px;font-weight:700;color:${C.ink};">${esc(f.question)}</div>
+<div style="font-size:13.5px;line-height:1.6;color:${C.muted};margin-top:3px;">${esc(f.answer)}</div></div>`,
+    )
+    .join("");
+  return `${heading("Your fixes, written and ready to paste")}${small(
+    k.fromSite
+      ? "Written from your own website — nothing invented. Anything in [brackets] needs a fact only you have. The two files are attached to this email too."
+      : "We couldn’t read your homepage, so these are templates: fill in the [brackets]. The two files are attached to this email too.",
+  )}
+<div style="font-size:14.5px;font-weight:700;color:${C.ink};margin:16px 0 2px;">1. llms.txt</div>${small(`Upload as <strong style="color:${C.ink};">${esc(host)}/llms.txt</strong> — a plain summary written for AI assistants.`, "margin:0;")}${pre(k.llmsTxt)}
+<div style="font-size:14.5px;font-weight:700;color:${C.ink};margin:18px 0 2px;">2. Structured data (JSON-LD)</div>${small(`Paste into your homepage’s &lt;head&gt; inside <code style="font-family:${MONO};font-size:12px;">&lt;script type="application/ld+json"&gt;</code> — it states who you are and answers your buyers’ questions in a form machines read.`, "margin:0;")}${pre(k.jsonLd)}
+<div style="font-size:14.5px;font-weight:700;color:${C.ink};margin:18px 0 8px;">3. Five answers to publish on your site</div>${small("The questions the assistants most often left you out of. Put them on an FAQ page, in your own words if you like.", "margin:0 0 12px;")}${faqs}
+${k.missingFacts.length ? `<div style="font-size:14.5px;font-weight:700;color:${C.ink};margin:18px 0 6px;">4. Missing from your website</div>${small(`Buyers ask about these and your site doesn’t say: <strong style="color:${C.ink};">${esc(k.missingFacts.join(" · "))}</strong>. Add them and the assistants have something to quote.`)}` : ""}`;
+}
+
 /** The paid audit, as the customer receives it. */
-export function auditEmail(a: AuditReport, to: string): Mail {
+export function auditEmail(a: AuditReport, to: string, opts: { recheckUrl?: string; recheckFrom?: string } = {}): Mail {
   const verdict = verdictFor(a);
   const subject = `Your AI Visibility Audit: ${a.domain} scored ${a.score}/100`;
   const namedAnswers = a.grid.flat().filter((c) => c?.named).length;
@@ -442,6 +566,7 @@ export function auditEmail(a: AuditReport, to: string): Mail {
 <div style="margin-top:5px;"><span style="display:inline-block;background:${C.lime};color:${C.ink};font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;">${esc(a.grade)}</span></div></td>
 </tr></table>
 <p style="font-size:16px;line-height:1.6;color:${C.ink};margin:20px 0 0;"><strong>${esc(a.brand)}</strong> was named in <strong>${namedAnswers} of ${a.answersRead}</strong> answers, across ${a.questions.length} buyer questions and ${a.checkedCount} AI assistants. ${esc(verdict)}</p>
+${progressHtml(a, namedAnswers)}
 ${heading("How each assistant answered")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
 ${heading("Question by question")}
@@ -451,12 +576,22 @@ ${heading("Share of voice")}
 <p style="font-size:13px;color:${C.faint};margin:-4px 0 10px;">How many of the ${a.answersRead} answers named each business.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${sov}</table>
 ${quotes ? `${heading("Where you were named")}${quotes}` : ""}
+${citationGapHtml(a)}
+${truthHtml(a)}
 ${heading("Your fix plan")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${fixRows}</table>
+${kitHtml(a)}
+${
+  opts.recheckUrl
+    ? `${heading("Your 30-day re-check")}${small(
+        `In 30 days we ask the same questions again and show you what moved. Your re-check opens on <strong style="color:${C.ink};">${esc(opts.recheckFrom ?? "")}</strong> — this link starts it:`,
+      )}<a href="${esc(opts.recheckUrl)}" style="font-size:14.5px;font-weight:700;color:${C.ink};">Run my 30-day re-check →</a>`
+    : ""
+}
 ${button(dfy, "Want us to make these fixes? →")}
 <div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or reply to this email with any question about your audit.</div>`;
 
-  const footer = `Audit run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. Answers change as the models update — re-run in a month to see what moved.`;
+  const footer = `Audit run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. Answers change as the models update${a.previous ? "." : " — that is what the 30-day re-check is for."}`;
 
   const text = [
     `AI Visibility Audit: ${a.domain}`,
@@ -480,12 +615,57 @@ ${button(dfy, "Want us to make these fixes? →")}
     "SHARE OF VOICE",
     ...a.shareOfVoice.map((s) => `- ${s.name}${s.self ? " (you)" : ""}: ${s.answers} answers (${pct(s.share)})`),
     ...(a.quotes.length ? ["", "WHERE YOU WERE NAMED", ...a.quotes.map((q) => `- ${q.assistant}: "${q.text}"`)] : []),
+    ...(a.previous
+      ? ["", "30 DAYS ON", `- Score: ${a.previous.score} → ${a.score}`, `- Answers naming you: ${a.previous.namedAnswers} of ${a.previous.answersRead} → ${namedAnswers} of ${a.answersRead}`]
+      : []),
+    ...(a.sources.length
+      ? [
+          "",
+          "WHY THE ASSISTANTS PICK YOUR COMPETITORS (websites behind the answers)",
+          ...a.sources.map(
+            (s) =>
+              `- ${s.domain} (×${s.count}): names you: ${s.mentionsYou === true ? "yes" : s.mentionsYou === false ? "NO" : "not checked"}${s.mentions?.length ? ` · names: ${s.mentions.join(", ")}` : ""}`,
+          ),
+        ]
+      : []),
+    ...(a.truth?.results.length
+      ? [
+          "",
+          "WHAT THE ASSISTANTS BELIEVE ABOUT YOU",
+          ...a.truth.results.flatMap((r) => [
+            `${r.assistant}: ${r.summary}`,
+            ...r.claims.map((c) => `  [${c.verdict === "conflicts" ? "WRONG" : c.verdict === "matches" ? "right" : "not on site"}] ${c.claim}${c.siteSays ? ` (your site: ${c.siteSays})` : ""}`),
+          ]),
+        ]
+      : []),
     "",
     "YOUR FIX PLAN",
     ...fixes.map((f, i) => `${i + 1}. ${f.title}\n   ${f.body}`),
+    ...(a.kit
+      ? [
+          "",
+          "READY TO PASTE (also attached): llms.txt and structured-data.json",
+          "",
+          "FIVE ANSWERS TO PUBLISH",
+          ...a.kit.faqs.map((f) => `Q: ${f.question}\nA: ${f.answer}`),
+          ...(a.kit.missingFacts.length ? ["", `MISSING FROM YOUR WEBSITE: ${a.kit.missingFacts.join(" · ")}`] : []),
+        ]
+      : []),
+    ...(opts.recheckUrl ? ["", `YOUR 30-DAY RE-CHECK opens on ${opts.recheckFrom ?? ""}: ${opts.recheckUrl}`] : []),
     "",
     `Want us to make these fixes? ${dfy}`,
   ].join("\n");
 
-  return { to, subject, html: shell(preheader, body, footer), text };
+  const attachments = a.kit
+    ? [
+        { filename: "llms.txt", content: a.kit.llmsTxt, contentType: "text/plain; charset=utf-8" },
+        {
+          filename: "structured-data.html",
+          content: `<script type="application/ld+json">\n${a.kit.jsonLd}\n</script>\n`,
+          contentType: "text/plain; charset=utf-8",
+        },
+      ]
+    : undefined;
+
+  return { to, subject, html: shell(preheader, body, footer), text, ...(attachments ? { attachments } : {}) };
 }

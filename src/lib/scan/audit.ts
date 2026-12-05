@@ -1,19 +1,30 @@
 import { configuredProviders, PROVIDERS } from "./providers";
-import { foldResults, gradeFor, normalizeDomain, pooled, scoreFrom } from "./engine";
+import { foldResults, gradeFor, nameKey, normalizeDomain, pooled, scoreFrom } from "./engine";
 import { analyzeAnswers, mentionsBrand, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
 import type { ScanReport } from "./types";
+import { tallySources, type SourceTally } from "./sources";
+import { compareWithSite, describeWith, type TruthCheck } from "./truth";
+import { draftKit, finishKit, type FixKit } from "./kit";
+import { fetchPage, fetchSite, pageText } from "./web";
 
 /**
  * The paid AI Visibility Audit: the free scan, taken much further.
  *
- * Ten buyer questions instead of three, all four assistants, and three things
- * the free scan cannot show — every question's result for every assistant,
- * share of voice across every answer read, and the competitors the customer
- * named themselves tracked even when no model volunteered them.
+ * Ten buyer questions to all four assistants, and what no one can see by
+ * asking an assistant themselves:
+ *  - every question's result for every assistant, and share of voice;
+ *  - the websites the answers were built from, each one read to see whether
+ *    it names the business and its competitors (the citation gap — why the
+ *    assistants pick someone else);
+ *  - what each assistant believes about the business, checked against the
+ *    business's own website (the fact-check);
+ *  - fixes written out, ready to paste: llms.txt, JSON-LD, FAQ answers.
  *
- * It has to finish inside one serverless invocation, like the scan: profiling
- * ~6s, all forty asks at once (18s ceiling each), then the answers analysed
- * in four parallel batches rather than one long call.
+ * It has to finish inside one serverless invocation (60s). Everything that
+ * doesn't depend on the answers runs while the forty questions are out:
+ *   profile ~5s → [asks ≤26s ‖ site read, fact-check, fix drafts]
+ *               → [answer analysis ‖ reading the source pages] ≤12s
+ * and the optional parts give up on a deadline rather than sink the audit.
  */
 
 export const AUDIT_QUESTIONS = 10;
@@ -31,14 +42,42 @@ export type AuditReport = ScanReport & {
   quotes: { assistant: string; question: string; text: string }[];
   /** The competitors the customer asked us to watch. */
   watched: string[];
+  /** The websites behind the answers, each read for whether it names you and your competitors. */
+  sources: SourceTally[];
+  selfCited: boolean;
+  /** What each assistant believes about the business, checked against its website. */
+  truth: TruthCheck | null;
+  /** Ready-to-paste fixes. */
+  kit: FixKit | null;
+  /** On a 30-day re-check: the first audit's numbers, for then-vs-now. */
+  previous?: AuditPrevious;
 };
 
-const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+export type AuditPrevious = { score: number; namedAnswers: number; answersRead: number; at: string };
+
+/** Resolves to `fallback` if `p` hasn't settled within `ms`. */
+const within = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> =>
+  Promise.race([p.catch(() => fallback), new Promise<T>((r) => setTimeout(() => r(fallback), Math.max(0, ms)))]);
+
+/** Reads the most-used source pages (the text of each, or null if it couldn't be read). */
+async function readSourcePages(list: SourceTally[], timeoutMs: number): Promise<(string | null)[]> {
+  return Promise.all(
+    list.slice(0, 6).map(async (s) => {
+      const page = await fetchPage(s.url, { timeoutMs, maxBytes: 700_000 });
+      return page ? `${page.title}\n${page.description}\n${page.text}` : null;
+    }),
+  );
+}
+
+// "Intelligentsia" and "Intelligentsia Coffee" are one business in share of voice.
+const key = nameKey;
 
 export async function runAudit(
   rawDomain: string,
-  opts: { competitors?: string[] } = {},
+  opts: { competitors?: string[]; previous?: AuditPrevious } = {},
 ): Promise<AuditReport | { error: string }> {
+  const started = Date.now();
+  const left = (budget: number) => budget - (Date.now() - started);
   const domain = normalizeDomain(rawDomain);
   if (!domain) return { error: "That isn't a valid domain." };
   const providers = configuredProviders();
@@ -49,7 +88,25 @@ export async function runAudit(
     .filter((c) => c.length > 1 && c.length < 80)
     .slice(0, 5);
 
+  // The business's own homepage: read once, used by the fact-check and the fixes.
+  const site = within(fetchSite(domain), 9_000, null);
   const profile = await profileDomain(domain, AUDIT_QUESTIONS);
+
+  // Started now, finished while the forty questions are out.
+  const truthP: Promise<TruthCheck | null> = within(
+    (async () => {
+      const [page, descriptions] = await Promise.all([site, describeWith(providers, profile.brand, domain)]);
+      const results = await compareWithSite(page ? pageText(page) : null, descriptions);
+      return results.length ? { siteRead: Boolean(page), results } : null;
+    })(),
+    left(50_000),
+    null,
+  );
+  const draftP = within(
+    site.then((page) => draftKit({ brand: profile.brand, domain, category: profile.category, questions: profile.questions, site: page })),
+    left(48_000),
+    null,
+  );
 
   const jobs = providers.flatMap((p) => profile.questions.map((q) => ({ provider: p, question: q })));
   const asked = await pooled(jobs, jobs.length, async ({ provider, question }) => ({
@@ -67,11 +124,18 @@ export async function runAudit(
     }));
 
   // One analysis call per assistant, in parallel: forty answers in a single
-  // call is slow and long enough to truncate the structured output.
+  // call is slow and long enough to truncate the structured output. The
+  // source pages are read at the same time.
   const batches = providers.map((p) => answers.filter((a) => a.assistant === p.id)).filter((b) => b.length);
-  const analyses: AnswerAnalysis[] = (
-    await Promise.all(batches.map((b) => analyzeAnswers(profile.brand, b)))
-  ).flat();
+  const tallied = tallySources(
+    asked.flatMap((a) => (a.result.ok ? (a.result.sources ?? []) : [])),
+    domain,
+  );
+  const pagesP = within(readSourcePages(tallied.list, Math.max(2_000, Math.min(7_000, left(50_000)))), Math.max(0, left(51_000)), []);
+  const [analyses, pages] = await Promise.all([
+    Promise.all(batches.map((b) => analyzeAnswers(profile.brand, b))).then((x) => x.flat() as AnswerAnalysis[]),
+    pagesP,
+  ]);
 
   const results = foldResults(providers, asked, analyses);
   const checked = results.filter((r) => r.status !== "unavailable");
@@ -91,6 +155,7 @@ export async function runAudit(
     if (!k) return;
     const t = tally.get(k) ?? { name, answers: 0, self };
     t.answers += 1;
+    if (!t.self && name.length > t.name.length) t.name = name;
     tally.set(k, t);
   };
   for (const a of analyses) {
@@ -134,6 +199,35 @@ export async function runAudit(
   const topCompetitors = ranked.filter((t) => !t.self && t.answers > 0).map((t) => t.name).slice(0, 5);
   const score = scoreFrom(results);
 
+  // The citation gap: for each source page read, does it name you, and which
+  // of the competitors the assistants recommended does it name instead?
+  const rivals = Array.from(new Set([...watched, ...topCompetitors.slice(0, 4)]));
+  const sources: SourceTally[] = tallied.list.map((t, i) => {
+    if (i >= pages.length) return t;
+    const text = pages[i];
+    if (text == null) return { ...t, mentionsYou: null, mentions: [] };
+    return { ...t, mentionsYou: mentionsBrand(text, profile.brand), mentions: rivals.filter((r) => mentionsBrand(text, r)) };
+  });
+
+  // The questions the business most needs a published answer for: the ones
+  // the fewest assistants named it in.
+  const namedIn = (i: number) => a2n(grid[i]);
+  const weakQuestions = profile.questions
+    .map((q, i) => ({ q, n: namedIn(i) }))
+    .filter((x) => x.n < checked.length)
+    .sort((a, b) => a.n - b.n)
+    .map((x) => x.q);
+
+  const [truth, draft, page] = await Promise.all([truthP, draftP, site]);
+  const kit = finishKit(draft, {
+    brand: profile.brand,
+    domain,
+    category: profile.category,
+    questions: profile.questions,
+    site: page,
+    weakQuestions,
+  });
+
   return {
     kind: "audit",
     domain,
@@ -156,5 +250,13 @@ export async function runAudit(
     answersRead,
     quotes,
     watched,
+    sources,
+    selfCited: tallied.selfCited,
+    truth,
+    kit,
+    ...(opts.previous ? { previous: opts.previous } : {}),
   };
 }
+
+/** How many assistants named the business in one row of the grid. */
+const a2n = (row: AuditCell[]) => row.filter((c) => c?.named).length;

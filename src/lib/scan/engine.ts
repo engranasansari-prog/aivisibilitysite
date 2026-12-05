@@ -2,6 +2,7 @@ import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport 
 import { PROVIDERS, freeScanIds, freeScanProviders, publicNote } from "./providers";
 import { analyzeAnswers, brandFromDomain, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
 import type { AskResult } from "./providers";
+import { tallySources } from "./sources";
 
 /**
  * Runs a real AI visibility scan: works out what the business is, asks every
@@ -102,12 +103,15 @@ const GENERIC = new Set(
   "the and of co company inc llc ltd plc corp corporation group gmbh hq official coffee roasters roastery cafe restaurant bakery dental dentistry clinic law firm studio studios agency software app apps labs lab tech technologies solutions services store shop hotel".split(" "),
 );
 
+/** A business name reduced to its distinctive words: "Intelligentsia Coffee" → "intelligentsia". */
+export function nameKey(s: string): string {
+  const words = s.toLowerCase().normalize("NFKD").split(/[^a-z0-9]+/).filter(Boolean);
+  const core = words.filter((w) => !GENERIC.has(w));
+  return (core.length ? core : words).join("");
+}
+
 export function dedupeNames(names: string[]): string[] {
-  const key = (s: string) => {
-    const words = s.toLowerCase().normalize("NFKD").split(/[^a-z0-9]+/).filter(Boolean);
-    const core = words.filter((w) => !GENERIC.has(w));
-    return (core.length ? core : words).join("");
-  };
+  const key = nameKey;
   const out: string[] = [];
   for (const raw of names) {
     const name = raw.trim();
@@ -322,6 +326,13 @@ export async function runScan(
     mode: "live",
     generatedAt: new Date().toISOString(),
     cached: false,
+    ...(() => {
+      const { list, selfCited } = tallySources(
+        asked.flatMap((a) => (a.result.ok ? (a.result.sources ?? []) : [])),
+        domain,
+      );
+      return { sources: list, selfCited };
+    })(),
   };
 
   cache.set(domain, { at: Date.now(), report });

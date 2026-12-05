@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
 import ReportGate from "./ReportGate";
 import Via from "@/components/via/Via";
+import TruthPanel from "./TruthPanel";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
@@ -29,6 +30,8 @@ type ScanResult = {
   cached: boolean;
   /** Server signature — lets /api/leads email exactly this report. */
   sig?: string;
+  sources?: { domain: string; title: string; url: string; count: number }[];
+  selfCited?: boolean;
   results: {
     id: string;
     name: string;
@@ -536,6 +539,28 @@ export default function ScanCard({
               );
             })}
           </div>
+          {result.sources && result.sources.length > 0 && (
+            <div className="src-row">
+              <div className="src-label">
+                Where {liveNames.length === 1 ? `${liveNames[0]}’s` : "the"} answers came from
+              </div>
+              <div className="src-chips">
+                {result.sources.slice(0, 4).map((s) => (
+                  <span key={s.domain} className="src-chip">
+                    {s.domain}
+                    {s.count > 1 && <b>×{s.count}</b>}
+                  </span>
+                ))}
+                {result.sources.length > 4 && <span className="src-more">+{result.sources.length - 4} more in your report</span>}
+              </div>
+              <div className={result.selfCited ? "src-verdict src-yes" : "src-verdict src-no"}>
+                {result.selfCited
+                  ? "✓ Your own website is one of them."
+                  : `${result.domain} isn’t one of them. The audit shows exactly which pages to get onto.`}
+              </div>
+            </div>
+          )}
+          <TruthPanel domain={result.domain} brand={result.brand} />
           <ReportGate domain={result.domain} score={result.score} report={result} emailOn={emailOn}>
             <div style={{ marginTop: 16 }}>
               <div
@@ -647,6 +672,9 @@ export default function ScanCard({
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
             <Link href="/pricing#audit" className="btn btn-primary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               Get the full audit — $199
+            </Link>
+            <Link href="/sample-audit" className="btn btn-secondary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
+              See a sample audit
             </Link>
             <button
               type="button"

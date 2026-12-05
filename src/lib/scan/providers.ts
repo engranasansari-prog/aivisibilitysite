@@ -10,9 +10,61 @@ import type { AssistantId } from "./types";
  * simulated — we never present invented data as a real result.
  */
 
+/** A web page an assistant's answer was built from. */
+export type Source = { url: string; title: string; domain: string };
+
 export type AskResult =
-  | { ok: true; text: string; model?: string }
+  | { ok: true; text: string; model?: string; sources?: Source[] }
   | { ok: false; note: string; hint?: string };
+
+export type AskOptions = {
+  /** Replaces the consumer-assistant system prompt (e.g. for "what do you know about X"). */
+  system?: string;
+  /** Let the assistant search the web where it can (Gemini, Claude). Default true. */
+  search?: boolean;
+};
+
+/** "www.G2.com" → "g2.com"; works on URLs and on bare hostnames used as titles. */
+export function domainOf(s: string): string {
+  const raw = s.trim().toLowerCase();
+  try {
+    const host = new URL(raw.includes("://") ? raw : `https://${raw}`).hostname;
+    return host.replace(/^www\./, "");
+  } catch {
+    return raw.replace(/^www\./, "");
+  }
+}
+
+/** Gemini's grounding chunks → sources. The URI is usually a Google redirect, so the title carries the real domain. */
+export function geminiSources(meta: unknown): Source[] {
+  const chunks = (meta as { groundingChunks?: { web?: { uri?: string; title?: string; domain?: string } }[] })?.groundingChunks;
+  if (!Array.isArray(chunks)) return [];
+  const out: Source[] = [];
+  for (const c of chunks) {
+    const w = c?.web;
+    if (!w?.uri) continue;
+    const titleHost = w.domain || (w.title && /^[\w.-]+\.[a-z]{2,}$/i.test(w.title.trim()) ? w.title : "");
+    const domain = domainOf(titleHost || w.uri);
+    if (!domain || domain.includes("vertexaisearch")) continue;
+    out.push({ url: w.uri, title: (w.title ?? domain).trim(), domain });
+  }
+  return out;
+}
+
+/** Claude's web_search_tool_result blocks → sources. */
+export function claudeSources(content: unknown): Source[] {
+  if (!Array.isArray(content)) return [];
+  const out: Source[] = [];
+  for (const b of content as { type?: string; content?: unknown }[]) {
+    if (b?.type !== "web_search_tool_result" || !Array.isArray(b.content)) continue;
+    for (const r of b.content as { type?: string; url?: string; title?: string }[]) {
+      if (r?.type === "web_search_result" && r.url) {
+        out.push({ url: r.url, title: (r.title ?? "").trim() || domainOf(r.url), domain: domainOf(r.url) });
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * Keys pasted into a dashboard pick up stray spaces, newlines, quotes or a
@@ -36,7 +88,7 @@ export type Provider = {
   id: AssistantId;
   name: string;
   configured: () => boolean;
-  ask: (question: string) => Promise<AskResult>;
+  ask: (question: string, opts?: AskOptions) => Promise<AskResult>;
   /** Shown when `configured()` is false. */
   missingNote: string;
 };
@@ -120,7 +172,7 @@ function explain(v: Vendor, status: number, body: string): { fatal: boolean; hin
   return { fatal: false, hint: "" };
 }
 
-async function askOnce(v: Vendor, key: string, model: string, question: string, ms: number): Promise<Attempt> {
+async function askOnce(v: Vendor, key: string, model: string, question: string, ms: number, system = ANSWER_SYSTEM): Promise<Attempt> {
   try {
     const res = await fetch(`${v.base}/chat/completions`, {
       method: "POST",
@@ -128,7 +180,7 @@ async function askOnce(v: Vendor, key: string, model: string, question: string, 
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: ANSWER_SYSTEM },
+          { role: "system", content: system },
           { role: "user", content: question },
         ],
         ...v.params(model),
@@ -182,7 +234,7 @@ async function listModels(v: Vendor, key: string): Promise<string[]> {
   }
 }
 
-async function openAiCompatible(v: Vendor, question: string): Promise<AskResult> {
+async function openAiCompatible(v: Vendor, question: string, system?: string): Promise<AskResult> {
   const key = v.key();
   const deadline = Date.now() + PROVIDER_BUDGET_MS;
   const tried = new Set<string>();
@@ -194,7 +246,7 @@ async function openAiCompatible(v: Vendor, question: string): Promise<AskResult>
     const left = deadline - Date.now();
     if (left < 3_000) return null;
     tried.add(model);
-    const a = await askOnce(v, key, model, question, Math.min(16_000, left));
+    const a = await askOnce(v, key, model, question, Math.min(16_000, left), system);
     if (a.ok) remembered.set(v.label, model);
     else if (!a.gone) allGone = false;
     return a;
@@ -277,18 +329,18 @@ const claude: Provider = {
   name: "Claude",
   missingNote: "ANTHROPIC_API_KEY not configured",
   configured: () => Boolean(cleanKey(process.env.ANTHROPIC_API_KEY)),
-  ask: async (question) => {
+  ask: async (question, opts) => {
     try {
       const client = new Anthropic({ apiKey: cleanKey(process.env.ANTHROPIC_API_KEY) });
       // Web search mirrors how the consumer assistants actually ground answers.
-      const useSearch = process.env.SCAN_DISABLE_WEB_SEARCH !== "1";
+      const useSearch = process.env.SCAN_DISABLE_WEB_SEARCH !== "1" && opts?.search !== false;
       const response = await client.beta.messages.create({
         // Sonnet is Claude's everyday model — closer to what most people get
         // in the Claude app than Opus, and half the price per token. This leg
         // was most of a scan's cost on Opus with three searches per question.
         model: process.env.SCAN_CLAUDE_MODEL || "claude-sonnet-5-5",
         max_tokens: 1500,
-        system: ANSWER_SYSTEM,
+        system: opts?.system ?? ANSWER_SYSTEM,
         // Low effort keeps answers consumer-shaped and holds cost down.
         output_config: { effort: "low" },
         betas: ["server-side-fallback-2026-07-01"],
@@ -311,7 +363,7 @@ const claude: Provider = {
         .join("\n")
         .trim();
       if (!text) return { ok: false, note: "Claude returned an empty answer" };
-      return { ok: true, text };
+      return { ok: true, text, sources: claudeSources(response.content) };
     } catch (err) {
       return { ok: false, note: `Claude request failed: ${err instanceof Error ? err.message : "unknown"}` };
     }
@@ -325,7 +377,7 @@ const chatgpt: Provider = {
   name: "ChatGPT",
   missingNote: "OPENAI_API_KEY not configured",
   configured: () => Boolean(cleanKey(process.env.OPENAI_API_KEY)),
-  ask: (question) => openAiCompatible(OPENAI, question),
+  ask: (question, opts) => openAiCompatible(OPENAI, question, opts?.system),
 };
 
 /* ------------------------------- Gemini ------------------------------- */
@@ -335,7 +387,15 @@ const gemini: Provider = {
   name: "Google Gemini",
   missingNote: "GOOGLE_AI_API_KEY not configured",
   configured: () => Boolean(cleanKey(process.env.GOOGLE_AI_API_KEY)),
-  ask: (question) => geminiGenerate({ system: ANSWER_SYSTEM, prompt: question, maxTokens: 1200 }),
+  // Grounded in Google Search, as the Gemini app is — which also tells us
+  // which websites the answer was built from.
+  ask: (question, opts) =>
+    geminiGenerate({
+      system: opts?.system ?? ANSWER_SYSTEM,
+      prompt: question,
+      maxTokens: 1200,
+      search: opts?.search !== false,
+    }),
 };
 
 /**
@@ -376,8 +436,16 @@ export type GeminiRequest = {
  * the same refusal on every call; Flash-Lite's free allowance is far larger.
  */
 const geminiCooldown = new Map<string, number>();
+/**
+ * Search grounding has its own quota, and on the free tier it can be zero:
+ * plain calls succeed while every grounded one is refused. Once that happens,
+ * stop asking for grounding for an hour instead of spending requests — which
+ * count against the per-minute limit — on refusals.
+ */
+let groundingOffUntil = 0;
 
 export async function geminiGenerate(req: GeminiRequest): Promise<AskResult> {
+  if (req.search && Date.now() < groundingOffUntil) req = { ...req, search: false };
   const ordered =
     req.prefer === "speed"
       ? ["gemini-flash-lite-latest", "gemini-flash-latest"]
@@ -392,10 +460,17 @@ export async function geminiGenerate(req: GeminiRequest): Promise<AskResult> {
     const left = deadline - Date.now();
     if (left < 2_500) break;
     const attempt = await geminiOnce(model, { ...req, timeoutMs: Math.min(req.timeoutMs ?? TIMEOUT_MS, left) });
-    if (!attempt.ok && / 429 /.test(attempt.note)) geminiCooldown.set(model, Date.now() + 10 * 60_000);
+    if (!attempt.ok && / 429 /.test(attempt.note) && !req.search) geminiCooldown.set(model, Date.now() + 10 * 60_000);
     if (attempt.ok) return attempt;
     last = attempt;
-    if (!attempt.retryable) return attempt;
+    if (!attempt.retryable) break;
+  }
+  // Search grounding has its own (smaller) free quota and isn't on every
+  // model. If it is what failed, answer without it rather than not at all.
+  if (req.search && !last.ok && / 429 /.test(last.note)) groundingOffUntil = Date.now() + 60 * 60_000;
+  if (req.search && deadline - Date.now() > 3_000) {
+    const plain = await geminiGenerate({ ...req, search: false, budgetMs: deadline - Date.now() });
+    if (plain.ok) return plain;
   }
   return last;
 }
@@ -423,13 +498,15 @@ async function geminiOnce(model: string, req: GeminiRequest): Promise<AskResult 
       const retryable = [404, 429, 500, 503].includes(res.status);
       return { ok: false, retryable, note: redact(`Gemini ${model}: HTTP ${res.status} ${body.slice(0, 160)}`) };
     }
-    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const data = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] }; groundingMetadata?: unknown }[];
+    };
     const text = (data.candidates?.[0]?.content?.parts ?? [])
       .map((p) => p.text ?? "")
       .join("")
       .trim();
     if (!text) return { ok: false, retryable: true, note: `Gemini ${model}: empty answer` };
-    return { ok: true, text, model };
+    return { ok: true, text, model, sources: geminiSources(data.candidates?.[0]?.groundingMetadata) };
   } catch (err) {
     const name = (err as { name?: string })?.name;
     const timedOut = name === "TimeoutError" || name === "AbortError";
@@ -444,7 +521,7 @@ const grok: Provider = {
   name: "Grok",
   missingNote: "XAI_API_KEY not configured",
   configured: () => Boolean(cleanKey(process.env.XAI_API_KEY)),
-  ask: (question) => openAiCompatible(XAI, question),
+  ask: (question, opts) => openAiCompatible(XAI, question, opts?.system),
 };
 
 export const PROVIDERS: Provider[] = [chatgpt, gemini, claude, grok];
