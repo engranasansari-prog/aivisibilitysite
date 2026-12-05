@@ -10,7 +10,7 @@ import ScanQueued, { type QueuedScan } from "./ScanQueued";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
 
-type ScanPhase = "idle" | "scanning" | "done" | "queued";
+export type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
 type AssistantStatus = "cited" | "mentioned" | "absent" | "unavailable";
 
@@ -56,14 +56,21 @@ export default function ScanCard({
   connected,
   emailOn,
   freeNames,
+  onPhase,
 }: {
   connected: number;
   emailOn: boolean;
   /** The assistants the free scan asks (the ones with a free API). */
   freeNames: string[];
+  /** Told when the card leaves or returns to its idle form (the hero re-lays itself out). */
+  onPhase?: (phase: ScanPhase) => void;
 }) {
   const liveNames = freeNames.length ? freeNames : SCAN_PLATFORMS.map((p) => p.name);
   const [phase, setPhase] = useState<ScanPhase>("idle");
+  // The hero re-lays itself out around the card while a scan is on screen.
+  useEffect(() => {
+    onPhase?.(phase);
+  }, [phase, onPhase]);
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<ScanResult | null>(null);
