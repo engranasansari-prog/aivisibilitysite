@@ -224,17 +224,29 @@ the free Gemini tier or cost nothing; Claude Haiku is only their fallback.
 
 ## Open items (as of 2026-12-05)
 
-State: commit `c9a9c49` is live on `aivisibilitysite-tsrf`. `/api/health`
-reports 4/4 assistants connected. **Email is off** (`GMAIL_USER` /
-`GMAIL_APP_PASSWORD` unset), so every lead currently exists only as a
-`SEENVIA_LEAD` log line (kept one hour on Hobby) and paid audits cannot be
-delivered. Stripe Payment Links have not been created yet.
+State: `main` deploys to `aivisibilitysite-tsrf` (the live site). It carries
+the audit upgrade (citation gap, fact-check, fix kit, 30-day re-check,
+`/sample-audit`) and the hero redesign (answer stage, scan above the fold).
+All four assistant keys are set, but ChatGPT's OpenAI account has no credit
+and Grok's xAI key is rejected (`/api/health?check=assistants` says so), so a
+paid audit currently measures Gemini and Claude only. Gemini's free search
+grounding quota is used up on the owner's Google project, so the free scan's
+"where the answers came from" row stays hidden until it resets. **Email is
+off** (`GMAIL_USER` / `GMAIL_APP_PASSWORD` unset), so every lead currently
+exists only as a `SEENVIA_LEAD` log line (kept one hour on Hobby) and paid
+audits cannot be delivered. Stripe Payment Links have not been created yet.
+
+Four Vercel projects build every push (`aivisibilitysite`, `-su46`, `-tsrf`,
+`-uiw4`); only `-tsrf` is the live site. The other three only spend build
+minutes and can be deleted in the Vercel dashboard.
 
 Waiting on the owner:
 1. Gmail app password → the two variables above → redeploy → `/api/health`
    shows `email.working: true`.
 2. Stripe Payment Links ($199 one-time audit, $499/mo done-for-you) with the
    after-payment redirects to `/thanks?offer=…` → `NEXT_PUBLIC_STRIPE_*` vars.
+3. OpenAI credit and a new xAI key, for the audit's ChatGPT and Grok results
+   (can wait until the first sale).
 
 For the next session (needs a cloud environment with **Full** network access —
 the previous one could not reach `vercel.app`, OpenAI, xAI or any competitor
