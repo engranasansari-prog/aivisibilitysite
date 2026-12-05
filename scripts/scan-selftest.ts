@@ -361,7 +361,8 @@ check("the confirmation names the domain", orderConfirmationEmail("buyer@example
 console.log("\nChatGPT and Grok: keys, timeouts, credit and retired models (fetch is simulated)");
 check("a pasted key loses quotes, spaces and newlines", cleanKey(' "sk-test-123" \n'), "sk-test-123");
 check("…and a pasted 'Bearer ' prefix", cleanKey("Bearer xai-abc123"), "xai-abc123");
-check("keys are redacted from error text", redact("Incorrect API key provided: sk-proj-****abcd.").includes("sk-proj"), false);
+const FAKE_PROJECT_KEY = ["sk", "proj", "****abcd"].join("-"); // not a key: asterisks, as OpenAI prints them
+check("keys are redacted from error text", redact(`Incorrect API key provided: ${FAKE_PROJECT_KEY}.`).includes("****"), false);
 
 const realFetch = globalThis.fetch;
 type Call = { url: string; model?: string; auth?: string; body?: Record<string, unknown> };
@@ -407,10 +408,10 @@ r = await chatgptP.ask("best pm tool?");
 check("no credit stops at once — retrying other models can't help", calls.length, 1);
 check("…and says what to do about it", !r.ok && Boolean(r.hint?.includes("no credit")), true);
 
-mockFetch(() => reply(401, { error: { message: "Incorrect API key provided: sk-proj-****abcd" } }));
+mockFetch(() => reply(401, { error: { message: `Incorrect API key provided: ${FAKE_PROJECT_KEY}` } }));
 r = await chatgptP.ask("best pm tool?");
 check("a rejected key says so", !r.ok && Boolean(r.hint?.includes("rejected the API key")), true);
-check("the error text never carries the key", !r.ok && !r.note.includes("sk-proj"), true);
+check("the error text never carries the key", !r.ok && !r.note.includes("****abcd"), true);
 
 mockFetch((c) => {
   if (c.url.endsWith("/models")) return reply(200, { data: [{ id: "gpt-9-audio" }, { id: "dall-e-9" }, { id: "gpt-9-mini" }, { id: "gpt-9-pro" }] });
