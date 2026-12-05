@@ -197,3 +197,33 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
   mode: the one number this product sells is the one it must never fake.
 - An assistant it could not reach is `unavailable`, not zero, and a scan that
   reached none errors rather than reporting 0/100.
+
+## Open items (as of 2026-12-05)
+
+State: commit `c9a9c49` is live on `aivisibilitysite-tsrf`. `/api/health`
+reports 4/4 assistants connected. **Email is off** (`GMAIL_USER` /
+`GMAIL_APP_PASSWORD` unset), so every lead currently exists only as a
+`SEENVIA_LEAD` log line (kept one hour on Hobby) and paid audits cannot be
+delivered. Stripe Payment Links have not been created yet.
+
+Waiting on the owner:
+1. Gmail app password → the two variables above → redeploy → `/api/health`
+   shows `email.working: true`.
+2. Stripe Payment Links ($199 one-time audit, $499/mo done-for-you) with the
+   after-payment redirects to `/thanks?offer=…` → `NEXT_PUBLIC_STRIPE_*` vars.
+
+For the next session (needs a cloud environment with **Full** network access —
+the previous one could not reach `vercel.app`, OpenAI, xAI or any competitor
+site, so everything was tested locally with Gemini only):
+1. Test production: `E2E_BASE=https://aivisibilitysite-tsrf.vercel.app npm run test:e2e`
+   (form steps are skipped on a live site unless `E2E_SEND_LEADS=1`).
+2. Competitor teardown, with real page visits: HubSpot AI Search Grader (free,
+   the direct alternative to our free scan), Otterly.AI, Peec AI, Profound,
+   Semrush AI Visibility Toolkit, Ahrefs Brand Radar, Rankscale. Compare the
+   free-tool flow, report depth, pricing pages, messaging and trust signals,
+   then turn the findings into specific changes here.
+3. Once email works, run a real scan on production with the owner's address
+   and confirm the report email arrives; then run one paid-audit order through
+   `/thanks` → owner email → run link.
+4. Optional: re-record the tour from production with a real scan, after which
+   the badge can say "real result".

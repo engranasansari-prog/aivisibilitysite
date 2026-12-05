@@ -4,15 +4,30 @@
  *   npm run build && npm start          # in one terminal
  *   npm run test:e2e                    # in another
  *
+ *   E2E_BASE=https://aivisibilitysite-tsrf.vercel.app npm run test:e2e
+ *                                       # against the live site
+ *
  * Covers the scan (live when keys are configured), the report gate, every
- * interactive component, every nav and footer link, both forms, the pricing
- * toggle, article navigation, redirects, the machine-readable routes, the 404
- * page and the mobile menu. Exits non-zero if anything fails.
+ * interactive component, every nav and footer link, every form, the pricing
+ * offers, the post-payment order page, article navigation, redirects, the
+ * machine-readable routes, the 404 page and the mobile menu. Exits non-zero
+ * if anything fails.
+ *
+ * Against a deployed site the steps that submit a form are skipped unless
+ * E2E_SEND_LEADS=1: each one is a real lead, and once mail is on it lands in
+ * the owner's inbox (the order step would also email an @example.com address).
+ * Scans still run there, and each fresh one is a few cents of API spend.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+const BASE_URL = process.env.E2E_BASE ?? "http://localhost:3000";
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(BASE_URL);
+const SEND_LEADS = LOCAL || process.env.E2E_SEND_LEADS === "1";
+// A remote run goes out through the session's HTTPS proxy, if there is one.
+const REMOTE_PROXY = LOCAL ? null : (process.env.HTTPS_PROXY ?? process.env.https_proxy ?? null);
 
 // A local test run must reach localhost directly, not via a corporate proxy.
 for (const k of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
@@ -29,7 +44,7 @@ async function loadChromium() {
   }
 }
 const chromium = await loadChromium();
-const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
+const BASE = BASE_URL;
 const OUT = process.env.E2E_OUT ?? join(tmpdir(), "seenvia-e2e");
 
 const results = [];
@@ -39,11 +54,20 @@ async function step(name, fn) {
   try { const d = await fn(); ok(name, d ?? ""); }
   catch (e) { bad(name, String(e.message || e).split("\n")[0].slice(0, 160)); }
 }
+/** A step that submits a real lead: skipped against a deployed site by default. */
+async function leadStep(name, fn) {
+  if (!SEND_LEADS) return ok(name, "skipped on a live site (set E2E_SEND_LEADS=1 to include)");
+  return step(name, fn);
+}
 
 {
   mkdirSync(OUT, { recursive: true });
   const exe = ["/opt/pw-browsers/chromium"].find((x) => existsSync(x));
-  const b = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ["--no-sandbox", "--no-proxy-server"] });
+  const b = await chromium.launch({
+    ...(exe ? { executablePath: exe } : {}),
+    ...(REMOTE_PROXY ? { proxy: { server: REMOTE_PROXY } } : {}),
+    args: ["--no-sandbox", ...(REMOTE_PROXY ? [] : ["--no-proxy-server"])],
+  });
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
   const consoleErrors = [];
@@ -87,13 +111,16 @@ async function step(name, fn) {
       const t = await p.evaluate(() => document.querySelector("#scan").innerText);
       if (/\/100/.test(t)) throw new Error("a score was shown with no assistants connected");
     });
-    await step("keyless scan: email request is accepted", async () => {
+    await leadStep("keyless scan: email request is accepted", async () => {
       await p.locator('.queued input[type="email"]').fill("e2e-queued@example.com");
       await p.locator(".queued button[type=submit]").click();
       await p.waitForSelector("text=/scan requested/i", { timeout: 10000 });
     });
     await step("keyless scan: reset returns to the form", async () => {
-      await p.locator('.queued button:has-text("Scan another")').click();
+      // The reset button appears once the request is sent; when that step
+      // was skipped, a reload is the reset.
+      if (SEND_LEADS) await p.locator('.queued button:has-text("Scan another")').click();
+      else await p.goto(BASE + "/", { waitUntil: "networkidle" });
       await p.waitForSelector('input[aria-label="Your website"]', { timeout: 5000 });
     });
   }
@@ -124,7 +151,7 @@ async function step(name, fn) {
   });
   await p.locator("#scan").screenshot({ path: OUT + "/scan-result.png" });
 
-  await step("scan: report gate unlocks with email", async () => {
+  await leadStep("scan: report gate unlocks with email", async () => {
     const gate = p.locator('#scan input[type="email"]').first();
     await gate.fill("e2e-test@example.com");
     await p.locator('#scan button:has-text("full report")').first().click();
@@ -213,19 +240,20 @@ async function step(name, fn) {
     await p.waitForFunction(() => /AI Visibility Audit/.test(document.querySelector("#cf-message")?.value ?? ""), null, { timeout: 4000 });
     return "contact form pre-filled";
   });
-  await step("pricing: Monitor waitlist accepts an email", async () => {
+  await leadStep("pricing: Monitor waitlist accepts an email", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     await p.locator('input[aria-label="Email for the Monitor waitlist"]').fill("e2e-waitlist@example.com");
     await p.locator('button:has-text("Join the waitlist")').click();
     await p.waitForSelector("text=/on the list/i", { timeout: 8000 });
   });
   await step("pricing: FAQ expands", async () => {
+    if (!p.url().includes("/pricing")) await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     const q = p.locator("details summary, [aria-expanded]").filter({ hasText: /\?/ }).first();
     await q.click(); await p.waitForTimeout(300);
   });
 
   // ── 5b. after payment ────────────────────────────────────────────────
-  await step("thanks: order form takes the website and competitors", async () => {
+  await leadStep("thanks: order form takes the website and competitors", async () => {
     await p.goto(BASE + "/thanks?offer=audit", { waitUntil: "networkidle" });
     await p.locator("#of-email").fill("e2e-order@example.com");
     await p.locator("#of-domain").fill("example.com");
@@ -241,7 +269,7 @@ async function step(name, fn) {
   });
 
   // ── 6. forms ──────────────────────────────────────────────────────────
-  await step("contact form submits", async () => {
+  await leadStep("contact form submits", async () => {
     await p.goto(BASE + "/contact", { waitUntil: "networkidle" });
     const form = p.locator("main form").first();
     const inputs = form.locator("input:not([type=hidden]):not([tabindex='-1']), textarea");
@@ -258,7 +286,7 @@ async function step(name, fn) {
     await form.locator("button[type=submit]").click();
     await p.waitForSelector("text=/thank|received|we.ll be in touch|got it|on its way|reply/i", { timeout: 10000 });
   });
-  await step("newsletter form submits", async () => {
+  await leadStep("newsletter form submits", async () => {
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
     await p.locator("footer input[type=email]").fill("e2e-news@example.com");
     await p.locator("footer button:has-text('Subscribe')").click();
