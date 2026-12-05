@@ -67,8 +67,13 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/emails.ts` | The two emails: the visitor's report and the owner's lead notification. Table layout, inline styles, everything escaped. |
 | `src/lib/scan/sign.ts` | HMAC over each report `/api/scan` returns. `/api/leads` only emails a report carrying a valid, recent signature — without it the endpoint would be an open mail relay. |
 | `src/lib/scan/fixes.ts` | "What to fix first": up to three actions derived from the scan itself (who left you out, who ranks you low, who's named instead). Shown on the card and in the email. |
-| `src/lib/scan/audit.ts` | The paid AI Visibility Audit: 10 questions × 4 assistants, question-by-question grid, share of voice (customer-named competitors counted from the answer text), quotes. Budgeted to finish inside one 60s invocation. |
-| `src/app/api/audit/` | Owner-only audit delivery. The order email carries a signed 14-day link; GET shows a confirmation page (mail scanners follow links), POST runs the audit in `after()` and emails customer + owner copy. |
+| `src/lib/scan/audit.ts` | The paid AI Visibility Audit: 10 questions × 4 assistants, question-by-question grid, share of voice (name variants merged by `nameKey`; customer-named competitors counted from the answer text), quotes — plus the three things nobody gets by asking an assistant themselves: the **citation gap** (the source pages behind the answers, each opened and checked for the brand and its competitors), the **fact-check** (`truth.ts`) and the **fix kit** (`kit.ts`). Everything not needing the answers runs while the 40 asks are out; optional parts give up on a deadline, so it fits one 60s invocation (~15s measured). |
+| `src/lib/scan/kit.ts` | Ready-to-paste fixes: llms.txt, schema.org JSON-LD (Organization/LocalBusiness + FAQPage) and five FAQ answers for the questions the assistants left the business out of. A model drafts from the homepage; `finishKit` keeps only what the page backs up (phone/email/city must appear on it, URLs must be links on it) and leaves `[brackets]` for missing facts. Never invent facts here. |
+| `src/lib/scan/truth.ts` | The fact-check: each assistant describes the business from its own knowledge, Gemini compares every claim with the homepage (`matches` / `conflicts` / `not_on_site`). Free scan: Gemini only, via `/api/truth` (24h cache per domain, 5/min per IP, `TRUTH_DAILY_LIMIT`, default 150/day). Audit: all four. |
+| `src/lib/scan/web.ts` | The only code that fetches pages a visitor or model pointed at. SSRF-safe: every hop (redirects included) is DNS-resolved and refused if private; size/time capped; HTML only. Use `fetchPage`/`fetchSite`, never raw `fetch`, for such URLs. |
+| `src/lib/scan/sources.ts` | Groups the sources behind the answers (Gemini grounding chunks, Claude web-search results) by website. Gemini's search grounding has its own, often zero, free quota: after one 429 it is switched off for an hour and sources simply don't show. |
+| `src/app/api/audit/` | Audit delivery. The order email carries a signed 14-day link; GET shows a confirmation page (mail scanners follow links), POST runs the audit in `after()` and emails customer + owner copy (llms.txt and JSON-LD attached). A first audit's email also carries the **30-day re-check** link: signed, holding the first audit's numbers, opening on day 30 and valid to day 45 — it re-runs the audit and the email shows then-vs-now. No database: the token carries everything. |
+| `src/app/sample-audit/` + `src/lib/sample-audit.ts` + `src/components/audit/` | The public sample audit for a made-up business (reserved `.example` domain, 555-01xx phone). Typed as a real `AuditReport`, its fixes produced by the real `finishKit`, and the self-test checks its score/grade/hit rates against the real scoring — so it can't drift from what customers get. `/sample-audit/email` renders the same data as the email. Linked from pricing, the scan result, the fact-check panel and the report email. |
 | `src/app/thanks/` + `src/components/OrderForm.tsx` | Where Stripe redirects after payment (`/thanks?offer=audit` or `?offer=done-for-you`). Collects website + competitors and posts a `kind: "order"` lead. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
 | `src/components/home/HeroReport.tsx` | The hero banner: an example report card (labelled as an example, brand is literally "yourbrand.com"). |
@@ -103,6 +108,7 @@ should report zero running animations.
 | `SCAN_REASONING` | Which model does the scan's own thinking (profiling the business, reading the answers). Default Gemini (free tier; Flash-Lite first for its larger free quota). `claude` switches to Claude Haiku. Without either, it falls back to generic questions and name-matching. |
 | `SCAN_CLAUDE_MODEL` | Optional. Model used for the Claude leg of scans and audits; default `claude-sonnet-5-5` (Opus was most of a scan's cost). |
 | `SCAN_PER_IP_DAILY` | Fresh (uncached) scans per visitor IP per day per instance. Default 8. |
+| `TRUTH_DAILY_LIMIT` | Free-scan fact-checks per day per instance (two free Gemini calls each). Default 150; over it the panel just doesn't appear. |
 | `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
 | `MAIL_DAILY_LIMIT`, `SCAN_DEFERRED_DAILY_LIMIT` | Abuse/cost caps. Defaults 300 mails/day/instance (Gmail allows ~500) and 25 background scans/day for visitors who asked to be emailed once the daily scan budget was spent. |
 | `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail nor a webhook, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
@@ -211,7 +217,9 @@ and per model: when `gemini-flash` runs out (it did during testing, at a few
 hundred requests a day) calls fall over to `gemini-flash-lite`, and an
 exhausted model is skipped for 10 minutes. The paid audit asks all four
 assistants; OpenAI and xAI need prepaid credit for that (about $0.60 per
-audit across all four), which the owner tops up from audit revenue.
+audit across all four), which the owner tops up from audit revenue. The
+audit's extras (fact-check comparison, fix kit, reading source pages) run on
+the free Gemini tier or cost nothing; Claude Haiku is only their fallback.
 
 ## Open items (as of 2026-12-05)
 

@@ -21,6 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/platform", 0.9),
     page("/solutions", 0.8),
     page("/pricing", 0.9),
+    page("/sample-audit", 0.8),
     page("/company", 0.6),
     page("/contact", 0.6),
     page("/resources", 0.7),

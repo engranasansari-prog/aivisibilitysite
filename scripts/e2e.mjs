@@ -156,6 +156,18 @@ async function leadStep(name, fn) {
     const t = await p.evaluate(() => document.querySelector("#scan").innerText);
     if (/_API_KEY/.test(t)) throw new Error("env var leaked");
   });
+  await step("scan: the fact-check appears, or stays out of the way", async () => {
+    const shown = await p
+      .locator("#scan .truth-summary")
+      .first()
+      .waitFor({ timeout: 45000 })
+      .then(() => true)
+      .catch(() => false);
+    const t = await p.evaluate(() => document.querySelector("#scan").innerText);
+    if (/\*\*/.test(t)) throw new Error("markdown leaked into the fact-check");
+    if (!shown && /Checking what/i.test(t)) throw new Error("fact-check stuck loading");
+    return shown ? "shown" : "hidden (no result)";
+  });
   await p.locator("#scan").screenshot({ path: OUT + "/scan-result.png" });
 
   await leadStep("scan: report gate unlocks with email", async () => {
@@ -233,16 +245,38 @@ async function leadStep(name, fn) {
     for (const n of ["Free scan", "AI Visibility Audit", "Done-for-you", "Agencies"]) {
       if (!names.some((x) => x.includes(n))) throw new Error("missing offer " + n);
     }
-    const hrefs = await p.locator(".offer-card a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    const hrefs = await p.locator(".offer-card a.btn").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     if (hrefs.length !== 4 || hrefs.some((h) => !h)) throw new Error("offer buttons: " + JSON.stringify(hrefs));
     const text = await p.locator("main").innerText();
     if (/free trial|sign in|14-day/i.test(text)) throw new Error("pricing still promises a trial or sign-in");
     return hrefs.join(" · ");
   });
+  await step("pricing: the audit card links to the sample audit", async () => {
+    const href = await p.locator("#audit a.offer-sample").getAttribute("href");
+    if (href !== "/sample-audit") throw new Error("sample link: " + href);
+  });
+  await step("sample audit: every section, real files, working copy", async () => {
+    await p.goto(BASE + "/sample-audit", { waitUntil: "networkidle" });
+    for (const id of ["assistants", "questions", "voice", "sources", "facts", "plan", "kit", "recheck"]) {
+      if (!(await p.locator("#" + id).count())) throw new Error("missing section #" + id);
+    }
+    const text = await p.locator("main").innerText();
+    if (!/made up/i.test(text)) throw new Error("the sample doesn't say it is made up");
+    const [llms, ld] = await p.locator("#kit pre").allInnerTexts();
+    if (!llms.startsWith("# Northwind Coffee Roasters")) throw new Error("llms.txt: " + llms.slice(0, 40));
+    const json = JSON.parse(ld.replace(/^<script[^>]*>/, "").replace(/<\/script>\s*$/, ""));
+    if (json["@graph"]?.[1]?.["@type"] !== "FAQPage") throw new Error("JSON-LD has no FAQPage");
+    await p.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(BASE).origin }).catch(() => {});
+    await p.locator("#kit .aud-copy").first().click();
+    await p.waitForSelector("#kit .aud-copy.is-done", { timeout: 3000 });
+    const cta = await p.locator(".aud-hero-ctas a").first().getAttribute("href");
+    return `8 sections · JSON-LD parses · buy → ${cta}`;
+  });
   await step("pricing: audit button pre-fills the request", async () => {
-    const href = await p.locator("#audit a").getAttribute("href");
+    await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
+    const href = await p.locator("#audit a.btn").getAttribute("href");
     if (/^https:\/\/(buy|checkout)\.stripe\.com\//.test(href)) return "Stripe link: " + href;
-    await p.locator("#audit a").click();
+    await p.locator("#audit a.btn").click();
     await p.waitForURL("**/contact?plan=audit", { timeout: 8000 });
     await p.waitForFunction(() => /AI Visibility Audit/.test(document.querySelector("#cf-message")?.value ?? ""), null, { timeout: 4000 });
     return "contact form pre-filled";
@@ -317,7 +351,7 @@ async function leadStep(name, fn) {
   });
 
   // ── 8. machine-readable + edge routes ─────────────────────────────────
-  for (const [path, want] of [["/sitemap.xml", 200], ["/robots.txt", 200], ["/llms.txt", 200], ["/opengraph-image", 200], ["/api/health", 200], ["/icon.svg", 200], ["/this-does-not-exist", 404]]) {
+  for (const [path, want] of [["/sitemap.xml", 200], ["/robots.txt", 200], ["/llms.txt", 200], ["/opengraph-image", 200], ["/api/health", 200], ["/icon.svg", 200], ["/sample-audit/email", 200], ["/this-does-not-exist", 404]]) {
     await step(`GET ${path} -> ${want}`, async () => {
       const r = await p.request.get(BASE + path);
       if (r.status() !== want) throw new Error(`got ${r.status()}`);

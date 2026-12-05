@@ -249,9 +249,9 @@ export const OFFERS: Offer[] = [
       "Google Gemini, asked live",
       "3 real buyer questions",
       "Your score and the quotes behind it",
-      "Who gets recommended instead",
+      "Who gets recommended instead — and the websites behind it",
+      "A fact-check: what Gemini gets wrong about you",
       "What to fix first, emailed to you",
-      "ChatGPT, Claude and Grok are in the audit",
     ],
   },
   {
@@ -266,12 +266,12 @@ export const OFFERS: Offer[] = [
     href: AUDIT_CHECKOUT,
     featured: true,
     features: [
-      "10 buyer questions × 4 assistants — 40 answers read",
-      "Question-by-question results for every assistant",
-      "Share of voice: you vs. every business named",
-      "Up to 5 competitors of your choice tracked",
-      "Every quote where you were named",
-      "A prioritised fix plan",
+      "ChatGPT, Gemini, Claude and Grok — 40 answers read",
+      "Why they pick your competitors: the pages they read, checked for your name",
+      "Fact-check: what each assistant gets wrong about you",
+      "Fixes written for you: llms.txt, JSON-LD, 5 answers to publish",
+      "Share of voice vs. up to 5 competitors you choose",
+      "30-day re-check: then vs now",
       "Delivered by email within 24 hours",
     ],
   },
@@ -345,7 +345,11 @@ export const FAQS = [
   },
   {
     q: "Where should I start?",
-    a: "With the free scan. If you want the full picture — ten questions instead of three, every assistant’s answer to each, your share of voice against competitors and a prioritised fix plan — get the $199 audit. If you’d rather we did the fixing, book a call about done-for-you.",
+    a: "With the free scan. If you want the full picture — all four assistants, the websites behind their answers, a fact-check of what each one says about you, and your fixes written out ready to paste — get the $199 audit (there’s a complete sample at /sample-audit). If you’d rather we did the fixing, book a call about done-for-you.",
+  },
+  {
+    q: "What’s in the $199 audit that I can’t get by asking ChatGPT myself?",
+    a: "Three things. Why: we open the websites the assistants read before answering and show which ones name your competitors and not you. What’s wrong: each assistant describes your business and we check every claim against your own site. And the fixes, written: an llms.txt file, JSON-LD and five answers to publish, all from your own website, nothing invented. Thirty days later we re-run it and show what moved.",
   },
   {
     q: "Is my data safe, and do you need access to my site?",

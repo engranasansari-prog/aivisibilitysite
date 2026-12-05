@@ -22,7 +22,13 @@ import { signReport, signToken, verifyReport, verifyToken } from "@/lib/scan/sig
 import { fixesFor } from "@/lib/scan/fixes";
 import { auditEmail, leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
 import type { AuditReport } from "@/lib/scan/audit";
-import { PROVIDERS, cleanKey, freeScanIds, redact } from "@/lib/scan/providers";
+import { PROVIDERS, cleanKey, freeScanIds, geminiSources, redact } from "@/lib/scan/providers";
+import { fetchPage, htmlToText } from "@/lib/scan/web";
+import { tallySources } from "@/lib/scan/sources";
+import { compareWithSite } from "@/lib/scan/truth";
+import { finishKit, type KitDraft } from "@/lib/scan/kit";
+import { SAMPLE_AUDIT } from "@/lib/sample-audit";
+import { extractLinks } from "@/lib/scan/web";
 import { parseJsonObject } from "@/lib/scan/reason";
 import { resultLabel } from "@/lib/scan/verdict";
 import { mailMode } from "@/lib/mail-config";
@@ -342,6 +348,26 @@ const audit: AuditReport = {
   answersRead: 6,
   quotes: [{ assistant: "Claude", question: sample.questions[0], text: "Acme is the pick." }],
   watched: ["Rival <img src=x>"],
+  sources: [
+    { domain: "yelp.com", title: "Yelp", url: "https://yelp.com/x", count: 3, mentionsYou: false, mentions: ["Asana", "Rival <img src=x>"] },
+    { domain: "g2.com", title: "G2", url: "https://g2.com/y", count: 1, mentionsYou: true, mentions: [] },
+    { domain: "evil.com", title: "x", url: 'https://evil.com/"><script>', count: 1, mentionsYou: null, mentions: [] },
+  ],
+  selfCited: false,
+  truth: {
+    siteRead: true,
+    results: [
+      {
+        assistant: "ChatGPT",
+        summary: "Calls Acme a <b>CRM</b>.",
+        claims: [
+          { claim: "Acme is free.", verdict: "conflicts", siteSays: "Plans from $9 <script>" },
+          { claim: "Founded in 2019.", verdict: "matches", siteSays: null },
+        ],
+      },
+    ],
+  },
+  kit: { llmsTxt: "# Acme\n\n> Project tools <script>", jsonLd: '{"@context":"https://schema.org"}', faqs: [{ question: "Best PM tool?", answer: "Acme [add price]" }], missingFacts: ["prices"], fromSite: true },
 };
 const am = auditEmail(audit, "buyer@example.com");
 check("audit subject", am.subject, "Your AI Visibility Audit: acme.com scored 48/100");
@@ -350,6 +376,89 @@ check("rank cells render as #n", am.html.includes(">#2<") && am.html.includes(">
 check("an unanswered cell says n/a", am.html.includes(">n/a<"), true);
 check("competitor names are escaped", [am.html.includes("<img src=x>"), am.html.includes("&lt;img src=x&gt;")], [false, true]);
 check("the fix plan goes deeper than the free scan", fixesFor(audit, 5).length > fixesFor(audit).length, true);
+check("the citation gap names the pages that leave you out", am.html.includes("Why the assistants pick your competitors") && am.html.includes(">No<"), true);
+check("…counts only the pages it could read", am.html.includes("<strong style=\"color:#15171c;\">1 of 2</strong> we opened name you"), true);
+check("the fact-check shows what the site says instead", am.html.includes("Your site says: Plans from $9 &lt;script&gt;"), true);
+check("the fixes are in the email and attached", [am.html.includes("# Acme"), am.attachments?.map((x) => x.filename)], [true, ["llms.txt", "structured-data.html"]]);
+check("nothing from a model or a source page is unescaped", ["<b>CRM</b>", "<script>", '"><script>'].some((x) => am.html.includes(x)), false);
+check("no re-check link unless one is given", am.html.includes("Run my 30-day re-check"), false);
+const firstAudit = auditEmail(audit, "buyer@example.com", { recheckUrl: "https://example.test/api/audit?t=re", recheckFrom: "02 Jan 2027" });
+check("the first audit carries its re-check link and date", firstAudit.html.includes("https://example.test/api/audit?t=re") && firstAudit.html.includes("02 Jan 2027"), true);
+const recheck = auditEmail({ ...audit, previous: { score: 31, namedAnswers: 2, answersRead: 6, at: "2026-10-01T00:00:00Z" } }, "buyer@example.com");
+check("a re-check shows then vs now", recheck.html.includes("31 → 48") && recheck.html.includes("(+17)") && recheck.text.includes("Score: 31 → 48"), true);
+
+check(
+  "one assistant checked is never called 'every assistant'",
+  verdictFor({ mentionCount: 1, checkedCount: 1, results: [{ status: "mentioned", rank: null, hitRate: 2 / 3 }] }),
+  "It knows you — but not for every question your buyers ask.",
+);
+
+console.log("\nready-to-paste fixes: nothing invented gets through");
+{
+  const site = {
+    url: "https://acme.com/",
+    title: "Acme Dental — Austin",
+    description: "Family dentist in Austin, TX",
+    text: "Acme Dental\nFamily dentistry in Austin, TX 78701.\nCall 512-555-0100.\nhello@acme.com",
+    links: [
+      { url: "https://acme.com/services", text: "Services" },
+      { url: "https://www.facebook.com/acmedental", text: "Facebook" },
+      { url: "https://rival.com/", text: "Partner" },
+    ],
+  };
+  const draft: KitDraft = {
+    type: "Dentist",
+    description: "Family dentist in Austin.",
+    address: { streetAddress: "99 Made Up Rd", addressLocality: "Austin", addressRegion: "TX", postalCode: "78701", addressCountry: "US" },
+    telephone: "(512) 555-0100",
+    email: "hello@acme.com",
+    sameAs: ["https://www.facebook.com/acmedental", "https://www.instagram.com/invented"],
+    keyPages: [
+      { url: "https://acme.com/services", title: "Services", note: "What we do" },
+      { url: "https://acme.com/pricing", title: "Pricing", note: "Invented page" },
+      { url: "https://rival.com/", title: "Rival", note: "Not ours" },
+    ],
+    answers: [{ question: "Best dentist in Austin?", answer: "Acme Dental is a family practice in Austin." }],
+    missingFacts: ["prices", "opening hours"],
+  };
+  const k = finishKit(draft, { brand: "Acme Dental", domain: "acme.com", category: "dentist", questions: ["Best dentist in Austin?", "Emergency dentist Austin?"], site, weakQuestions: ["Emergency dentist Austin?"] });
+  const ld = JSON.parse(k.jsonLd) as { "@graph": Record<string, unknown>[] };
+  const org = ld["@graph"][0];
+  check("a phone number written on the site is kept", org.telephone, "(512) 555-0100");
+  check("an invented street address is dropped, the real city kept", org.address, { "@type": "PostalAddress", addressLocality: "Austin", addressRegion: "TX", postalCode: "78701", addressCountry: "US" });
+  check("only profiles linked from the site go in sameAs", org.sameAs, ["https://www.facebook.com/acmedental"]);
+  check("llms.txt lists only real pages of the business", [k.llmsTxt.includes("acme.com/services"), k.llmsTxt.includes("/pricing"), k.llmsTxt.includes("rival.com")], [true, false, false]);
+  check("the weakest question is answered first", k.faqs[0].question, "Emergency dentist Austin?");
+  check("…and with no answer drafted, it's a placeholder, never a made-up fact", k.faqs[0].answer.startsWith("[Write"), true);
+  check("FAQ markup carries the same answers", (ld["@graph"][1].mainEntity as unknown[]).length, 2);
+  const invented = finishKit({ ...draft, telephone: "(512) 555-9999", email: "ceo@acme.com" }, { brand: "Acme Dental", domain: "acme.com", category: "dentist", questions: ["q"], site, weakQuestions: [] });
+  const org2 = (JSON.parse(invented.jsonLd) as { "@graph": Record<string, unknown>[] })["@graph"][0];
+  check("a phone or email that isn't on the site is dropped", [org2.telephone, org2.email], [undefined, undefined]);
+  const nasty = finishKit({ ...draft, answers: [{ question: "q", answer: "Try </script><script>alert(1)</script>" }] }, { brand: "Acme", domain: "acme.com", category: "x", questions: ["q"], site, weakQuestions: [] });
+  check("the JSON-LD can't close its own <script> tag", nasty.jsonLd.includes("</script>"), false);
+  check("…and still parses to the same text", (JSON.parse(nasty.jsonLd)["@graph"][1].mainEntity[0].acceptedAnswer.text as string).includes("</script>"), true);
+  const blank = finishKit(null, { brand: "Acme", domain: "acme.com", category: "x", questions: ["q1"], site: null, weakQuestions: [] });
+  check("with no website read, the kit is a template to fill in", [blank.fromSite, blank.llmsTxt.includes("[One or two sentences")], [false, true]);
+  check("links are made absolute; anchors and javascript: are skipped", extractLinks('<a href="/a#top">A</a><a href="javascript:x()">J</a><a href="#x">H</a><a href="mailto:hi@acme.com">M</a>', "https://acme.com/"), [{ url: "https://acme.com/a", text: "A" }, { url: "mailto:hi@acme.com", text: "M" }]);
+}
+
+console.log("\nthe sample audit is a real audit, made up");
+{
+  const sm = auditEmail(SAMPLE_AUDIT, "you@example.com");
+  check("its score is what the real scoring gives", SAMPLE_AUDIT.score, scoreFrom(SAMPLE_AUDIT.results));
+  check("…and so is its grade", SAMPLE_AUDIT.grade, gradeFor(SAMPLE_AUDIT.score));
+  check("one grid row per question, one column per assistant", SAMPLE_AUDIT.grid.every((r) => r.length === SAMPLE_AUDIT.results.length) && SAMPLE_AUDIT.grid.length === SAMPLE_AUDIT.questions.length, true);
+  check("hit rates match the grid", SAMPLE_AUDIT.results.map((r, col) => {
+    const cells = SAMPLE_AUDIT.grid.map((row) => row[col]).filter((c) => c !== null);
+    return Math.round((cells.filter((c) => c?.named).length / cells.length) * 100) / 100 === Math.round(r.hitRate * 100) / 100;
+  }), [true, true, true, true]);
+  check("best ranks match the grid", SAMPLE_AUDIT.results.map((r, col) => {
+    const ranks = SAMPLE_AUDIT.grid.map((row) => row[col]?.rank).filter((x): x is number => typeof x === "number");
+    return (ranks.length ? Math.min(...ranks) : null) === r.rank;
+  }), [true, true, true, true]);
+  check("its fixes came out of the real kit code with every fact kept", [SAMPLE_AUDIT.kit?.jsonLd.includes("555-0142"), SAMPLE_AUDIT.kit?.jsonLd.includes("hello@northwind-coffee.example"), SAMPLE_AUDIT.kit?.faqs.length], [true, true, 5]);
+  check("its email renders every section", ["Why the assistants pick your competitors", "What the assistants believe about you", "Your fixes, written and ready to paste"].every((h) => sm.html.includes(h)), true);
+}
 const order = leadEmail(
   { kind: "order", email: "buyer@example.com", name: "", company: "acme.com", message: "", at: new Date().toISOString() },
   "owner@example.com",
@@ -472,6 +581,89 @@ check("plain JSON", parseJsonObject('{"brand":"Acme","questions":["a"]}')?.brand
 check("inside a code fence", parseJsonObject('```json\n{"brand":"Acme"}\n```')?.brand, "Acme");
 check("with prose around it", parseJsonObject('Here you go: {"brand":"Acme"} Hope that helps!')?.brand, "Acme");
 check("garbage is null, not a crash", parseJsonObject("no json here"), null);
+
+console.log("\nreading a business's website safely (fetch is simulated)");
+{
+  const page = (html: string, type = "text/html; charset=utf-8") => new Response(html, { status: 200, headers: { "content-type": type } });
+  const redirect = (to: string) => new Response(null, { status: 302, headers: { location: to } });
+  const HTML = `<html><head><title>Acme &amp; Co</title><meta name="description" content="Roasters in Austin"><script>var secret=1</script><style>p{}</style></head><body><h1>Acme</h1><p>Fresh beans daily.</p><!-- hidden --></body></html>`;
+  const seen: string[] = [];
+  const serve = (handler: (url: string) => Response) => {
+    seen.length = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      seen.push(String(input));
+      return handler(String(input));
+    }) as typeof fetch;
+  };
+
+  serve(() => page(HTML));
+  const ok = await fetchPage("http://93.184.216.34/");
+  check("a public page is read: title", ok?.title, "Acme & Co");
+  check("…meta description", ok?.description, "Roasters in Austin");
+  check("…and text without scripts, styles or comments", ok?.text, "Acme\nFresh beans daily.");
+
+  serve(() => page(HTML));
+  check("loopback is refused before any request", [await fetchPage("http://127.0.0.1/"), seen.length], [null, 0]);
+  check("…so is 'localhost'", await fetchPage("http://localhost:3000/"), null);
+  check("…and a private network address", await fetchPage("http://192.168.1.10/"), null);
+  check("…and credentials in the URL", await fetchPage("http://user:pass@93.184.216.34/"), null);
+  check("…and non-web schemes", await fetchPage("file:///etc/passwd"), null);
+
+  serve((u) => (u.includes("169.254") ? page("instance secrets") : redirect("http://169.254.169.254/latest/meta-data/")));
+  check("a redirect into the cloud metadata address is refused", await fetchPage("http://93.184.216.34/"), null);
+  check("…and the metadata address is never requested", seen.some((u) => u.includes("169.254")), false);
+
+  serve((u) => (u.includes("/home") ? page(HTML) : redirect("/home")));
+  check("a safe relative redirect is followed", (await fetchPage("http://93.184.216.34/"))?.url, "http://93.184.216.34/home");
+
+  serve(() => redirect("http://93.184.216.34/again"));
+  check("redirect loops give up", [await fetchPage("http://93.184.216.34/"), seen.length], [null, 5]);
+
+  serve(() => page("%PDF-1.7", "application/pdf"));
+  check("only HTML is read", await fetchPage("http://93.184.216.34/"), null);
+
+  serve(() => page(`<p>${"x".repeat(50_000)}</p><p>TAIL</p>`));
+  const capped = await fetchPage("http://93.184.216.34/", { maxBytes: 10_000 });
+  check("big pages are cut off at the size cap", Boolean(capped && capped.text.length < 20_000 && !capped.text.includes("TAIL")), true);
+  globalThis.fetch = realFetch;
+
+  check("numeric and named entities decode", htmlToText("<p>Caf&#233; &rsquo;n&#x27; more&hellip;</p>").text, "Café ’n' more…");
+}
+
+console.log("\nwhere the answers came from");
+{
+  const src = geminiSources({
+    groundingChunks: [
+      { web: { uri: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc", title: "yelp.com" } },
+      { web: { uri: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/def", title: "www.Yelp.com" } },
+      { web: { uri: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/ghi", title: "acme.com" } },
+      { web: { uri: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/jkl", title: "Best coffee in Austin" } },
+      { web: { uri: "https://www.eater.com/austin-coffee", title: "Eater Austin" } },
+    ],
+  });
+  check("Gemini's redirect links are named by their real website", src.map((s) => s.domain), ["yelp.com", "yelp.com", "acme.com", "eater.com"]);
+  const tally = tallySources(src, "acme.com");
+  check("sources are grouped by website, most used first", tally.list.map((t) => [t.domain, t.count]), [["yelp.com", 2], ["eater.com", 1]]);
+  check("your own site is reported separately", tally.selfCited, true);
+  check("…and a subdomain of it counts as yours", tallySources([{ url: "https://shop.acme.com/x", title: "Shop", domain: "shop.acme.com" }], "acme.com").selfCited, true);
+  check("…but a lookalike does not", tallySources([{ url: "https://notacme.com/", title: "x", domain: "notacme.com" }], "acme.com").selfCited, false);
+  check("no grounding data is no sources, not a crash", geminiSources(undefined), []);
+}
+
+console.log("\nthe truth check when the comparison can't run");
+{
+  const savedGemini = process.env.GOOGLE_AI_API_KEY;
+  process.env.GOOGLE_AI_API_KEY = "test-key";
+  globalThis.fetch = (async () => new Response("{}", { status: 500 })) as typeof fetch;
+  const fallback = await compareWithSite("Acme roasts coffee in Austin.", [
+    { assistant: "Google Gemini", text: "**What it sells or does:** Acme is a specialty coffee roaster in Austin, Texas. It also sells gear.\n- **Where:** Austin" },
+  ]);
+  globalThis.fetch = realFetch;
+  if (savedGemini === undefined) delete process.env.GOOGLE_AI_API_KEY;
+  else process.env.GOOGLE_AI_API_KEY = savedGemini;
+  check("the summary is the answer's first sentence, without markdown or labels", fallback[0]?.summary, "Acme is a specialty coffee roaster in Austin, Texas.");
+  check("…and no verdicts are invented", fallback[0]?.claims, []);
+}
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
 process.exit(failures ? 1 : 0);

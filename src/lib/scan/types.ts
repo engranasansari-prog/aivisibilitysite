@@ -72,6 +72,10 @@ export type ScanReport = {
   generatedAt: string;
   /** True when results came from cache rather than a fresh run. */
   cached: boolean;
+  /** The websites the assistants' answers were built from (other than the business's own). */
+  sources?: { domain: string; title: string; url: string; count: number; mentionsYou?: boolean | null; mentions?: string[] }[];
+  /** Whether the business's own website was one of those sources. */
+  selfCited?: boolean;
 };
 
 /**

@@ -55,6 +55,8 @@ export type Mail = {
   html: string;
   text: string;
   replyTo?: string;
+  /** Small text files (llms.txt, JSON-LD) the customer can upload as they are. */
+  attachments?: { filename: string; content: string; contentType?: string }[];
 };
 
 /** Sends one message. Never throws: returns whether it went. */

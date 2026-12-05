@@ -25,10 +25,13 @@ export function verdictFor(r: {
   const everyQuestion = named.every((x) => x.hitRate >= 0.999);
   // Named, but never in a list we could rank — so "not yet first" would be a
   // claim the data doesn't support, and so would "you are the answer".
+  // With one assistant checked (the free scan), "every assistant" would claim
+  // more than was measured.
+  const who = r.checkedCount === 1 ? "It" : "Every assistant";
   if (ranked.length === 0) {
     return everyQuestion
-      ? "Every assistant names you — the next step is being the first name, not one of several."
-      : "Every assistant knows you — but not for every question your buyers ask.";
+      ? `${who} names you — the next step is being the first name, not one of several.`
+      : `${who} knows you — but not for every question your buyers ask.`;
   }
   if (alwaysFirst && everyQuestion) {
     return "You are the answer in your category — the job now is holding it.";

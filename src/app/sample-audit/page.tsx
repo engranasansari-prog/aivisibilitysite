@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import JsonLd from "@/components/JsonLd";
+import Eyebrow from "@/components/motion/Eyebrow";
+import Via from "@/components/via/Via";
+import AuditView, { AUDIT_SECTIONS } from "@/components/audit/AuditView";
+import { breadcrumbLd } from "@/lib/jsonld";
+import { OFFERS } from "@/lib/content";
+import { SAMPLE_AUDIT } from "@/lib/sample-audit";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/sample-audit" },
+  title: "Sample AI Visibility Audit",
+  description:
+    "See every part of the $199 AI Visibility Audit: 40 answers from ChatGPT, Gemini, Claude and Grok, the websites behind them, a fact-check, and fixes written and ready to paste.",
+};
+
+const audit = OFFERS.find((o) => o.id === "audit")!;
+
+const COMPARE: [string, string, string][] = [
+  ["Assistants asked", "Google Gemini", "ChatGPT, Gemini, Claude and Grok"],
+  ["Buyer questions", "3", "10 — 40 answers read"],
+  ["Where the answers came from", "The main websites", "Every page opened and checked for your name and your competitors’"],
+  ["Fact-check against your website", "Gemini", "All four assistants"],
+  ["Fixes", "What to fix first", "Written for you: llms.txt, JSON-LD and five answers to publish"],
+  ["Competitors of your choice", "—", "Up to 5, tracked in every answer"],
+  ["30-day re-check", "—", "Included: then vs now"],
+];
+
+export default function SampleAuditPage() {
+  return (
+    <>
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }, { name: "Sample audit", path: "/sample-audit" }])]} />
+      <div className="aud-hero">
+        <Eyebrow>Sample audit · a made-up business</Eyebrow>
+        <h1 className="aud-h1">This is what $199 gets you.</h1>
+        <p className="aud-hero-lede">
+          A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets, by email, within 24 hours.
+        </p>
+        <div className="aud-hero-ctas">
+          <a className="btn btn-primary" href={audit.href}>
+            Get your audit — $199
+          </a>
+          <Link className="btn btn-secondary" href="/#scan">
+            Run the free scan first
+          </Link>
+        </div>
+        <div className="aud-fiction">
+          <Via pose="think" size={64} />
+          <p>
+            <strong>Everything below is made up</strong> — the shop, its competitors and their results. The format is exactly what you get.{" "}
+            <a href="/sample-audit/email" target="_blank" rel="noopener">
+              See it as the email →
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <nav className="aud-toc" aria-label="Sections of the sample audit">
+        {AUDIT_SECTIONS.map((s, i) => (
+          <a key={s.id} href={`#${s.id}`}>
+            <span>{i + 1}</span>
+            {s.label}
+          </a>
+        ))}
+      </nav>
+
+      <div className="aud-wrap">
+        <AuditView report={SAMPLE_AUDIT} notes />
+      </div>
+
+      <div className="aud-compare-wrap">
+        <h2 className="aud-compare-title">The free scan vs. the audit</h2>
+        <div className="aud-scroll">
+          <table className="aud-compare">
+            <thead>
+              <tr>
+                <th scope="col" />
+                <th scope="col">Free scan</th>
+                <th scope="col" className="is-audit">
+                  Audit · $199
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE.map(([row, free, paid]) => (
+                <tr key={row}>
+                  <th scope="row">{row}</th>
+                  <td>{free}</td>
+                  <td className="is-audit">{paid}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="aud-final">
+          <Via pose="celebrate" size={88} />
+          <div>
+            <h2>Get this for your business.</h2>
+            <p>$199, once. Delivered by email within 24 hours, with the 30-day re-check included.</p>
+          </div>
+          <a className="btn btn-primary" href={audit.href}>
+            Get your audit — $199
+          </a>
+        </div>
+      </div>
+    </>
+  );
+}

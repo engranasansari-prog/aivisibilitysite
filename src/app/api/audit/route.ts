@@ -1,8 +1,9 @@
 import { after } from "next/server";
-import { verifyToken } from "@/lib/scan/sign";
+import { signToken, verifyToken } from "@/lib/scan/sign";
 import { runAudit } from "@/lib/scan/audit";
 import { auditEmail } from "@/lib/emails";
 import { leadInbox, mailMode, sendMail } from "@/lib/mail";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * The owner's one-click audit delivery.
@@ -13,13 +14,24 @@ import { leadInbox, mailMode, sendMail } from "@/lib/mail";
  *
  * The token in the link is signed by this server (lib/scan/sign.ts) and
  * expires after 14 days, so no password or extra setup is needed.
+ *
+ * Every audit includes a re-check 30 days later. Its link goes to the
+ * customer (and the owner's copy) with the first audit's numbers signed into
+ * it; it opens on day 30, runs the same audit again and shows then-vs-now.
+ * No database: the token carries everything.
  */
 
 export const dynamic = "force-dynamic";
 // The audit asks forty questions; it is budgeted to finish well inside this.
 export const maxDuration = 60;
 
-type RunToken = { d: string; e: string; c?: string[]; o?: string };
+/** p: the first audit's numbers (re-check only) · nb: not before (ms since epoch). */
+type RunToken = { d: string; e: string; c?: string[]; o?: string; p?: { s: number; n: number; a: number; t: string }; nb?: number };
+
+const DAY = 24 * 60 * 60 * 1000;
+const RECHECK_AFTER = 30 * DAY;
+const RECHECK_VALID = 45 * DAY;
+const dateOf = (ms: number) => new Date(ms).toUTCString().slice(5, 16);
 
 const used = new Set<string>();
 
@@ -52,16 +64,32 @@ ${t.c?.length ? `<tr><td style="padding:8px 0;color:#7c818c;border-top:1px solid
 const expired = () =>
   page(
     "This link has expired or isn't valid",
-    p("Audit links work for 14 days. If the customer still needs theirs, reply to their order email and we'll take it from there."),
+    p("Audit links work for 14 days, and re-check links until 45 days after the first audit. If you still need yours, reply to the audit email and we'll take it from there."),
     410,
+  );
+
+const tooEarly = (t: RunToken) =>
+  page(
+    "Your re-check isn’t open yet",
+    `${details(t)}${p(`It opens on <strong>${esc(dateOf(t.nb!))}</strong> — 30 days after the first audit, so the changes you made have had time to reach the assistants. Open this link again then.`)}`,
+    425,
   );
 
 export async function GET(req: Request) {
   const token = new URL(req.url).searchParams.get("t");
   const t = verifyToken<RunToken>("audit-run", token);
   if (!t) return expired();
+  if (t.nb && Date.now() < t.nb) return tooEarly(t);
   if (mailMode() === "off") {
     return page("Email isn't switched on", p("The audit is delivered by email, so set GMAIL_USER and GMAIL_APP_PASSWORD first, then open this link again."), 503);
+  }
+  if (t.p) {
+    return page(
+      "Run the 30-day re-check?",
+      `${details(t)}${p(`The first audit (${esc(dateOf(Date.parse(t.p.t)))}) scored <strong>${t.p.s}/100</strong>, named in ${t.p.n} of ${t.p.a} answers. This asks the same assistants again and emails the before and after. It takes about a minute.`)}
+<form method="post" action="/api/audit"><input type="hidden" name="t" value="${esc(token)}">
+<button type="submit" style="margin-top:8px;background:#15171c;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">Run the re-check →</button></form>`,
+    );
   }
   return page(
     "Run this customer’s audit?",
@@ -80,6 +108,7 @@ export async function POST(req: Request) {
   }
   const t = verifyToken<RunToken>("audit-run", token);
   if (!t || !token) return expired();
+  if (t.nb && Date.now() < t.nb) return tooEarly(t);
 
   const mac = token.split(".")[1];
   if (used.has(mac)) {
@@ -90,7 +119,10 @@ export async function POST(req: Request) {
   after(async () => {
     const owner = leadInbox();
     try {
-      const report = await runAudit(t.d, { competitors: t.c });
+      const report = await runAudit(t.d, {
+        competitors: t.c,
+        previous: t.p ? { score: t.p.s, namedAnswers: t.p.n, answersRead: t.p.a, at: t.p.t } : undefined,
+      });
       if ("error" in report) {
         used.delete(mac);
         console.error(`[audit] ${t.d} failed: ${report.error}`);
@@ -104,7 +136,16 @@ export async function POST(req: Request) {
         }
         return;
       }
-      const mail = auditEmail(report, t.e);
+      // The first audit carries the link for its re-check; a re-check doesn't get another.
+      const namedAnswers = report.grid.flat().filter((c) => c?.named).length;
+      const recheck = t.p
+        ? null
+        : signToken(
+            "audit-run",
+            { d: t.d, e: t.e, c: t.c, p: { s: report.score, n: namedAnswers, a: report.answersRead, t: report.generatedAt }, nb: Date.now() + RECHECK_AFTER },
+            RECHECK_VALID,
+          );
+      const mail = auditEmail(report, t.e, recheck ? { recheckUrl: `${SITE_URL}/api/audit?t=${recheck}`, recheckFrom: dateOf(Date.now() + RECHECK_AFTER) } : {});
       const sent = await sendMail({ ...mail, replyTo: owner ?? undefined });
       if (owner) {
         await sendMail({
@@ -121,7 +162,7 @@ export async function POST(req: Request) {
   });
 
   return page(
-    "Running the audit now",
+    t.p ? "Running the re-check now" : "Running the audit now",
     `${details(t)}${p(`It takes about a minute. <strong>${esc(t.e)}</strong> will get it by email, and a copy is coming to your inbox — if anything goes wrong you'll get an email saying so instead, and nothing will have been sent.`)}`,
   );
 }
