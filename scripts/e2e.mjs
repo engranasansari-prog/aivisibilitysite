@@ -81,10 +81,18 @@ async function leadStep(name, fn) {
     const r = await p.goto(BASE + "/", { waitUntil: "networkidle" });
     if (r.status() !== 200) throw new Error("status " + r.status());
   });
-  await step("hero live panel cycles assistants", async () => {
-    const a = await p.locator(".live-who").innerText();
-    await p.waitForFunction((x) => document.querySelector(".live-who")?.innerText !== x, a, { timeout: 15000 });
-    return `${a} -> ${await p.locator(".live-who").innerText()}`;
+  await step("hero answer stage deals the next assistant", async () => {
+    const front = () => p.evaluate(() => document.querySelector(".st-card[data-active] .st-name")?.textContent ?? "");
+    const a = await front();
+    if (!a) throw new Error("no answer card in front");
+    await p.waitForFunction((x) => document.querySelector(".st-card[data-active] .st-name")?.textContent !== x, a, { timeout: 15000 });
+    return `${a} -> ${await front()}`;
+  });
+  await step("hero: the free scan is above the fold", async () => {
+    const box = await p.locator("#scan input[aria-label='Your website']").boundingBox();
+    const vh = p.viewportSize().height;
+    if (!box || box.y + box.height > vh) throw new Error(`input bottom at ${box ? Math.round(box.y + box.height) : "?"}px, viewport ${vh}px`);
+    return `input at ${Math.round(box.y)}px of ${vh}px`;
   });
   await step("hero headline marker swept", async () => {
     const t = await p.evaluate(() => getComputedStyle(document.querySelector(".gradient-text"), "::before").transform);
@@ -117,6 +125,10 @@ async function leadStep(name, fn) {
       await p.waitForSelector(".queued", { timeout: 15000 });
       const t = await p.evaluate(() => document.querySelector("#scan").innerText);
       if (/\/100/.test(t)) throw new Error("a score was shown with no assistants connected");
+      // The answer stage steps aside so the scan card gets the full width.
+      if (!(await p.locator(".hx[data-scan='on']").count()) || (await p.locator(".st").count())) {
+        throw new Error("the hero did not switch to the scan layout");
+      }
     });
     await leadStep("keyless scan: email request is accepted", async () => {
       await p.locator('.queued input[type="email"]').fill("e2e-queued@example.com");
@@ -407,6 +419,13 @@ async function leadStep(name, fn) {
     await mp.waitForURL("**/pricing", { timeout: 8000 });
     const stillOpen = await mp.locator(".nav-menu.open").count();
     if (stillOpen) throw new Error("menu stayed open after navigating");
+  });
+  await step("mobile: the free scan is above the fold", async () => {
+    await mp.goto(BASE + "/", { waitUntil: "networkidle" });
+    const box = await mp.locator("#scan input[aria-label='Your website']").boundingBox();
+    const vh = mp.viewportSize().height;
+    if (!box || box.y + box.height > vh) throw new Error(`input bottom at ${box ? Math.round(box.y + box.height) : "?"}px, viewport ${vh}px`);
+    return `input at ${Math.round(box.y)}px of ${vh}px`;
   });
   await step("mobile: scan CTA lives in the menu", async () => {
     await mp.locator(".nav-burger").tap();

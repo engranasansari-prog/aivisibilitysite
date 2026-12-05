@@ -1560,26 +1560,6 @@ body > * {
   margin-left: 18px;
 }
 
-/* ---------- hero rhythm ----------------------------------------------
-   The desktop hero needs air above the headline; a phone does not — there
-   the same padding just pushes the scan field, the one thing we want
-   someone to touch, below the fold. */
-.hero-pad {
-  padding: 190px 28px 90px;
-}
-
-@media (max-width: 760px) {
-  .hero-pad {
-    padding: 142px 22px 64px;
-  }
-}
-
-@media (max-width: 480px) {
-  .hero-pad {
-    padding: 124px 20px 56px;
-  }
-}
-
 /* ---------- nav on scroll --------------------------------------------- */
 
 .nav-pill {
@@ -2838,78 +2818,6 @@ body > * {
   }
 }
 
-/* ---------- hero: two columns ------------------------------------------
-   The headline carried the whole first screen alone, centred, with nothing
-   beside it and nothing moving. Giving it a column and putting an example
-   report in the other fills the fold with the product itself instead of
-   with paper. */
-
-.hero-grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-  gap: 56px;
-  align-items: center;
-  max-width: 1180px;
-  margin: 0 auto;
-}
-
-.hero-copy {
-  text-align: left;
-}
-
-.hero-copy .eyebrow {
-  margin-left: 0;
-}
-
-.hero-copy h1 {
-  text-wrap: balance;
-}
-
-.hero-copy p {
-  margin-left: 0 !important;
-  margin-right: 0 !important;
-}
-
-.hero-panel {
-  min-width: 0;
-}
-
-@media (max-width: 1040px) {
-  .hero-grid {
-    grid-template-columns: 1fr;
-    gap: 36px;
-    max-width: 760px;
-  }
-
-  .hero-copy {
-    text-align: center;
-  }
-
-  .hero-copy .eyebrow {
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .hero-copy p {
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-
-  .hero-copy h1 {
-    font-size: clamp(42px, 8vw, 68px) !important;
-  }
-}
-
-/* The hero headline runs at line-height 0.97, so its glyphs overflow their
-   line box and the shared highlighter offsets land too low — the stroke
-   drifts into the line beneath. Tuned here rather than globally, because
-   every other use of the mark sits in normal-leading text. */
-.hero-copy .gradient-text::before {
-  bottom: 0.2em;
-  height: 0.33em;
-}
-
 /* ---------- solutions diagram ------------------------------------------ */
 
 .sol-diagram {
@@ -3213,284 +3121,6 @@ body > * {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   HERO REPORT (components/home/HeroReport.tsx) — the banner is the product
-   ═══════════════════════════════════════════════════════════════════════ */
-.hr-card {
-  position: relative;
-  background:
-    radial-gradient(120% 80% at 100% 0%, rgba(200, 255, 77, 0.1), transparent 55%),
-    #15171c;
-  color: #f4f2ec;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 26px;
-  padding: 24px 24px 20px;
-  box-shadow:
-    0 40px 80px -30px rgba(21, 23, 28, 0.45),
-    0 12px 28px -14px rgba(21, 23, 28, 0.3);
-  overflow: hidden;
-}
-
-.hr-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.hr-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: rgba(244, 242, 236, 0.8);
-}
-
-.hr-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(200, 255, 77, 0.16);
-}
-
-.hr-domain {
-  color: rgba(244, 242, 236, 0.62);
-  letter-spacing: 0.04em;
-  text-transform: none;
-  font-size: 12px;
-}
-
-.hr-score {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin: 18px 0 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.hr-score-num {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 56px;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: #fbfaf6;
-}
-
-.hr-score-num > span:last-child {
-  font-size: 20px;
-  letter-spacing: 0;
-  color: rgba(244, 242, 236, 0.55);
-  margin-left: 3px;
-}
-
-.hr-score-sub {
-  margin-top: 10px;
-  font-size: 13.5px;
-  color: rgba(244, 242, 236, 0.72);
-}
-
-.hr-pill {
-  display: inline-block;
-  background: var(--accent);
-  color: #15171c;
-  font-size: 11.5px;
-  font-weight: 800;
-  padding: 2px 9px;
-  border-radius: 999px;
-  margin-right: 6px;
-}
-
-.hr-ring {
-  flex: none;
-}
-
-.hr-ring-arc {
-  transition: stroke-dashoffset 1.2s var(--ease);
-}
-
-.hr-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 6px;
-}
-
-.hr-row {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 10px;
-  border-radius: 11px;
-  transition: background-color 0.4s ease;
-}
-
-.hr-row.is-active {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.hr-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #f4f2ec;
-  white-space: nowrap;
-}
-
-.hr-bar {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.hr-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--accent);
-  transition: width 1.1s var(--ease);
-}
-
-.hr-bar > span.is-miss {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.hr-badge {
-  font-size: 11.5px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(200, 255, 77, 0.14);
-  color: var(--accent);
-  white-space: nowrap;
-}
-
-.hr-badge.is-miss {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(244, 242, 236, 0.7);
-}
-
-.hr-quote {
-  margin: 14px 0 0;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  min-height: 92px;
-}
-
-.hr-quote blockquote {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
-  color: #fbfaf6;
-  animation: hr-in 0.5s var(--ease) both;
-}
-
-.hr-quote blockquote.is-miss {
-  color: rgba(244, 242, 236, 0.72);
-  font-style: italic;
-}
-
-.hr-quote figcaption {
-  margin-top: 8px;
-  font-size: 12px;
-  color: rgba(244, 242, 236, 0.6);
-}
-
-.live-who {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.hr-fix {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fbfaf6;
-}
-
-.hr-fix-num {
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: #15171c;
-  font-size: 12.5px;
-  font-weight: 800;
-}
-
-.hr-fix-label {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(244, 242, 236, 0.6);
-  margin-bottom: 2px;
-}
-
-@keyframes hr-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (max-width: 520px) {
-  .hr-card {
-    padding: 18px 16px 16px;
-    border-radius: 22px;
-  }
-  .hr-score-num {
-    font-size: 46px;
-  }
-  .hr-ring {
-    width: 64px;
-    height: 64px;
-  }
-  .hr-row {
-    grid-template-columns: 96px minmax(0, 1fr) auto;
-    gap: 8px;
-    padding: 7px 6px;
-  }
-  .hr-name {
-    font-size: 13px;
-  }
-  .hr-quote {
-    min-height: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hr-ring-arc,
-  .hr-bar > span {
-    transition: none;
-  }
-  .hr-quote blockquote {
-    animation: none;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════
    INK BAND — a dark section that gives the page rhythm.
    It re-scopes the colour tokens rather than restyling its children, so
    anything inside that reads var(--fg), var(--muted) or var(--primary)
@@ -3646,37 +3276,6 @@ body > * {
   .via-anim *,
   .via-anim .via-look {
     animation: none !important;
-  }
-}
-
-/* Via presenting the example report: sits on the card's top-left corner. */
-.hr-wrap {
-  position: relative;
-}
-.hr-via {
-  position: absolute;
-  top: -62px;
-  left: -40px;
-  z-index: 2;
-  filter: drop-shadow(0 10px 18px rgba(21, 23, 28, 0.12));
-}
-.hr-wrap .hr-head {
-  padding-left: 52px;
-}
-@media (max-width: 1040px) {
-  .hr-via {
-    left: -10px;
-  }
-}
-@media (max-width: 520px) {
-  .hr-via {
-    width: 86px;
-    height: 86px;
-    top: -44px;
-    left: -8px;
-  }
-  .hr-wrap .hr-head {
-    padding-left: 44px;
   }
 }
 
@@ -4751,4 +4350,840 @@ body > * {
   text-decoration-color: var(--accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HERO (components/home/Hero.tsx) — copy + the free scan on the left, the
+   answer stage on the right. Once a scan starts (data-scan="on") the stage
+   steps aside and the scan card takes the full width.
+   ═══════════════════════════════════════════════════════════════════════ */
+.hx {
+  position: relative;
+  overflow: hidden;
+  padding: 148px 28px 84px;
+}
+@media (max-width: 760px) {
+  .hx {
+    padding: 116px 18px 52px;
+  }
+}
+
+.hx-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hx-grid-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(21, 23, 28, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 23, 28, 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse 78% 64% at 60% 34%, #000 28%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 78% 64% at 60% 34%, #000 28%, transparent 78%);
+}
+.hx-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+}
+.hx-glow-a {
+  top: -200px;
+  left: 66%;
+  width: 980px;
+  height: 760px;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 40%, transparent), transparent 66%);
+  animation:
+    cig-glow 6s ease-in-out infinite,
+    cig-drift-a 30s ease-in-out infinite;
+  transform: translate(-50%, 0);
+}
+.hx-glow-b {
+  top: 160px;
+  right: 2%;
+  width: 520px;
+  height: 460px;
+  background: radial-gradient(ellipse at center, rgba(94, 234, 212, 0.26), transparent 66%);
+  animation: cig-drift-b 34s ease-in-out infinite;
+}
+.hx-glow-c {
+  top: 260px;
+  left: -14%;
+  width: 640px;
+  height: 540px;
+  background: radial-gradient(ellipse at center, rgba(167, 139, 250, 0.2), transparent 66%);
+  animation: cig-drift-b 42s ease-in-out infinite reverse;
+}
+/* Film grain: a tactile finish over the flat gradients. */
+.hx-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.09 0 0 0 0 0.11 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hx-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr);
+  grid-template-areas:
+    "copy stage"
+    "scan stage";
+  column-gap: 52px;
+  row-gap: 30px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.hx-copy {
+  grid-area: copy;
+  align-self: end;
+  min-width: 0;
+}
+.hx-scan {
+  grid-area: scan;
+  align-self: start;
+  min-width: 0;
+  position: relative;
+  scroll-margin-top: 110px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-soft);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: var(--shadow-xl);
+}
+.hx-stage {
+  grid-area: stage;
+  min-width: 0;
+  align-self: center;
+}
+.hx[data-scan="on"] .hx-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "copy"
+    "scan";
+  max-width: 900px;
+}
+.hx[data-scan="on"] .hx-stage,
+.hx[data-scan="on"] .hx-copy {
+  display: none;
+}
+.hx[data-scan="on"] .hx-scan {
+  padding: 28px;
+}
+
+.hx-announce {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-1) 82%, transparent);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  text-decoration: none;
+  transition:
+    border-color 0.25s var(--ease),
+    transform 0.25s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+.hx-announce:hover {
+  border-color: var(--fg);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+.hx-new {
+  background: var(--fg);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+.hx-arrow {
+  transition: transform 0.25s var(--ease);
+}
+.hx-announce:hover .hx-arrow {
+  transform: translateX(3px);
+}
+.hx-title {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(46px, 6.4vw, 94px);
+  line-height: 0.97;
+  letter-spacing: -0.045em;
+  margin: 24px 0 0;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.hx-title [data-hw] {
+  display: inline-block;
+}
+/* The headline runs at line-height 0.97, so the shared highlighter offsets
+   land too low; tuned here rather than globally. */
+.hx-title .gradient-text::before {
+  bottom: 0.2em;
+  height: 0.33em;
+}
+.hx-sub {
+  font-size: clamp(17px, 1.45vw, 20px);
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 44ch;
+  margin: 22px 0 0;
+  text-wrap: pretty;
+}
+
+@media (max-width: 1040px) {
+  .hx-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "copy"
+      "scan"
+      "stage";
+    max-width: 720px;
+    row-gap: 26px;
+  }
+  .hx-copy {
+    text-align: center;
+  }
+  .hx-sub {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hx-stage {
+    margin-top: 26px;
+  }
+}
+@media (max-width: 520px) {
+  .hx-scan {
+    padding: 18px;
+    border-radius: 20px;
+  }
+  .hx-scan form > button[type="submit"] {
+    flex: 1 1 100%;
+  }
+  .hx-announce {
+    font-size: 13px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ANSWER STAGE (components/home/AnswerStage.tsx) — four assistants' answers
+   dealt like cards over a slow radar sweep. --mx/--my (-1…1) follow the
+   pointer for the tilt and the chips' parallax.
+   ═══════════════════════════════════════════════════════════════════════ */
+.st {
+  --mx: 0;
+  --my: 0;
+  --card-w: 404px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 0 6px;
+  perspective: 1500px;
+}
+.st-chip-inrow {
+  display: none !important;
+}
+
+.st-radar {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 620px;
+  height: 620px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.st-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(21, 23, 28, 0.08);
+}
+.st-ring-2 {
+  inset: 78px;
+  border-style: dashed;
+  border-color: rgba(21, 23, 28, 0.1);
+}
+.st-ring-3 {
+  inset: 160px;
+  border-color: rgba(21, 23, 28, 0.06);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%);
+}
+.st-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--accent) 55%, transparent) 46deg,
+    transparent 80deg
+  );
+  opacity: 0.5;
+  animation: st-spin 10s linear infinite;
+}
+@keyframes st-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Cards share one grid cell, so the deck is as tall as its tallest answer
+   at any width — the chips below never land on a card. The top padding is
+   the room the back cards rise into. */
+.st-deck {
+  position: relative;
+  display: grid;
+  width: var(--card-w);
+  padding-top: 66px;
+  transform: rotateX(calc(5deg + var(--my) * -4deg)) rotateY(calc(-9deg + var(--mx) * 7deg));
+  transition: transform 0.6s var(--ease);
+}
+.st-card {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  width: 100%;
+  background: var(--surface-1);
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  padding: 16px 16px 14px;
+  box-shadow:
+    0 34px 64px -26px rgba(21, 23, 28, 0.32),
+    0 12px 26px -12px rgba(21, 23, 28, 0.14);
+  transition:
+    transform 0.95s var(--ease),
+    opacity 0.95s var(--ease);
+  will-change: transform;
+}
+.st-card[data-slot="0"] {
+  transform: none;
+  z-index: 4;
+}
+.st-card[data-slot="1"] {
+  transform: translate(32px, -36px) rotate(3.5deg) scale(0.955);
+  z-index: 3;
+}
+.st-card[data-slot="2"] {
+  transform: translate(62px, -70px) rotate(7deg) scale(0.91);
+  z-index: 2;
+}
+.st-card[data-slot="3"] {
+  transform: translate(-36px, -56px) rotate(-6deg) scale(0.9);
+  z-index: 1;
+}
+/* Cards stay opaque (a translucent card shows the answer behind it through
+   its own); depth comes from a wash of the page colour over the back ones,
+   which show only their assistant's name. */
+.st-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.95s var(--ease);
+}
+.st-card[data-slot="1"]::after {
+  opacity: 0.16;
+}
+.st-card[data-slot="2"]::after {
+  opacity: 0.32;
+}
+.st-card[data-slot="3"]::after {
+  opacity: 0.44;
+}
+.st-card:not([data-active]) .st-body,
+.st-card:not([data-active]) .st-label {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.st-answer {
+  position: relative;
+}
+.st-typing {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  gap: 5px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--surface-2);
+}
+.st-typing i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: st-dot 0.9s ease-in-out infinite;
+}
+.st-typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.st-typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.st-card[data-active] .st-typing {
+  display: flex;
+  animation: st-typing-life 1.25s linear both;
+}
+@keyframes st-typing-life {
+  0%,
+  62% {
+    opacity: 0;
+  }
+  68%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes st-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.st-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.st-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.st-label {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.st-q {
+  display: flex;
+  justify-content: flex-end;
+  margin: 12px 0 12px;
+}
+.st-q span {
+  display: inline-block;
+  max-width: 92%;
+  background: var(--fg);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 9px 14px;
+  border-radius: 16px 16px 4px 16px;
+}
+.st-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.st-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--body-muted);
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 8px 12px 8px 9px;
+}
+.st-n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: var(--surface-1);
+  border: 1px solid var(--border-soft);
+  color: var(--fg);
+}
+.st-txt b {
+  color: var(--fg);
+  font-weight: 700;
+}
+.st-list li.is-you {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-1));
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.st-list li.is-you .st-n {
+  background: var(--accent);
+  border-color: transparent;
+}
+.st-mark {
+  position: relative;
+  z-index: 0;
+  white-space: nowrap;
+}
+.st-mark::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  bottom: 0.02em;
+  height: 0.6em;
+  border-radius: 3px;
+  background: var(--accent);
+  transform: skewX(-8deg);
+  transform-origin: left center;
+  z-index: -1;
+}
+.st-missing {
+  margin-top: 7px;
+  padding: 8px 12px;
+  border: 1.5px dashed rgba(180, 35, 24, 0.45);
+  border-radius: 12px;
+  font-size: 13px;
+  color: #9f2d1b;
+  background: #fff6f4;
+}
+.st-ghost {
+  font-weight: 800;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.st-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border);
+}
+.st-res {
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.st-res.is-miss {
+  background: #fde8e4;
+  color: #9f2d1b;
+}
+.st-src {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* The front card plays out: the question types, answers arrive, the
+   highlighter (or the miss) lands, the verdict pops. Cards behind sit in
+   their finished state. */
+.st-card[data-active] .st-q span {
+  animation: st-type 0.7s steps(24, end) 0.15s backwards;
+}
+.st-card[data-active] .st-list li {
+  animation: st-in 0.45s var(--ease) backwards;
+  animation-delay: calc(1.25s + var(--k) * 0.25s);
+}
+.st-card[data-active] .st-mark::before {
+  animation: st-mark 0.5s var(--ease) 2.05s backwards;
+}
+.st-card[data-active] .st-missing {
+  animation: st-in 0.45s var(--ease) 2.05s backwards;
+}
+.st-card[data-active] .st-res {
+  animation: st-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 2.4s backwards;
+}
+.st-card[data-active] .st-src {
+  animation: st-fade 0.4s ease 2.5s backwards;
+}
+@keyframes st-type {
+  from {
+    clip-path: inset(0 100% 0 0 round 16px 16px 4px 16px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 16px 16px 4px 16px);
+  }
+}
+@keyframes st-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes st-mark {
+  from {
+    transform: skewX(-8deg) scaleX(0);
+  }
+}
+@keyframes st-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes st-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.st-via {
+  position: absolute;
+  top: 0;
+  right: -46px;
+  z-index: 6;
+  filter: drop-shadow(0 12px 18px rgba(21, 23, 28, 0.18));
+  animation: st-via-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 1.95s backwards;
+}
+@keyframes st-via-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.6) rotate(-10deg);
+  }
+}
+
+.st-chip {
+  --depth: 12px;
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  background: color-mix(in srgb, var(--surface-1) 86%, transparent);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--fg);
+  translate: calc(var(--mx) * var(--depth)) calc(var(--my) * var(--depth));
+  transition: translate 0.6s var(--ease);
+  animation: st-float 7s ease-in-out infinite;
+}
+.st-chip b {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+}
+.st-chip small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.st-chip-score {
+  --depth: 18px;
+  top: 4px;
+  left: -2%;
+  animation-delay: -2s;
+}
+.st-row {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 10px;
+  max-width: 100%;
+}
+.st-row .st-chip {
+  position: relative;
+  top: auto;
+  left: auto;
+}
+.st-chip-score b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.st-chip-src {
+  --depth: 24px;
+  animation-duration: 8s;
+}
+.st-chip-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 0 6px;
+  border-radius: 50%;
+  flex: none;
+  background: #d92d20;
+  box-shadow: 0 0 0 4px #fde8e4;
+}
+.st-chip-fix {
+  margin-top: 22px;
+  animation-duration: 9s;
+  animation-delay: -4s;
+}
+.st-chip-doc {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@keyframes st-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.st-caption {
+  position: relative;
+  margin: 22px 0 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Off screen or in a background tab: stop every loop. */
+.st[data-paused="true"] *,
+.st[data-paused="true"] {
+  animation-play-state: paused !important;
+}
+
+@media (max-width: 1180px) {
+  .st {
+    --card-w: 376px;
+  }
+}
+@media (max-width: 1040px) {
+  .st {
+    --card-w: 392px;
+  }
+  .st-chip-score {
+    left: 4%;
+  }
+}
+@media (max-width: 560px) {
+  .st {
+    --card-w: min(318px, 82vw);
+  }
+  .st-deck {
+    padding-top: 58px;
+  }
+  /* On a phone the score joins the row under the cards instead of covering
+     the back cards' names. */
+  .st-chip-float {
+    display: none !important;
+  }
+  .st-chip-inrow {
+    display: flex !important;
+  }
+  .st-row {
+    flex-wrap: wrap;
+  }
+  .st-wide {
+    display: none;
+  }
+  .st-label {
+    display: none;
+  }
+  .st-caption {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+  .st-row {
+    gap: 10px;
+  }
+  .st-chip-fix {
+    margin-top: 14px;
+  }
+  .st-radar {
+    width: 460px;
+    height: 460px;
+  }
+  .st-ring-2 {
+    inset: 60px;
+  }
+  .st-ring-3 {
+    inset: 120px;
+  }
+  .st-deck {
+    transform: rotateX(calc(4deg + var(--my) * -3deg)) rotateY(calc(-6deg + var(--mx) * 5deg));
+  }
+  .st-card {
+    padding: 13px 13px 12px;
+  }
+  .st-q span {
+    font-size: 13px;
+  }
+  .st-list li {
+    font-size: 12.5px;
+    padding: 7px 10px 7px 8px;
+  }
+  .st-via {
+    top: 4px;
+    right: -16px;
+  }
+  .st-via .via {
+    width: 70px;
+    height: 70px;
+  }
+  .st-chip {
+    padding: 8px 11px 8px 8px;
+    border-radius: 14px;
+  }
+  .st-chip small {
+    font-size: 11px;
+  }
+  .st-chip-score svg {
+    width: 36px;
+    height: 36px;
+  }
+  .st-chip-score b {
+    font-size: 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-glow,
+  .st *,
+  .st {
+    animation: none !important;
+    transition: none !important;
+  }
 }

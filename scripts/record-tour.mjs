@@ -86,7 +86,7 @@ const report = {
     );
   const t0 = Date.now();
   await p.goto(BASE + "/", { waitUntil: "networkidle" });
-  await p.waitForTimeout(3200); // hero entrance + example report draws in
+  await p.waitForTimeout(5600); // hero entrance + the first answer card plays out
   const scanTop = await p.evaluate(() => document.getElementById("scan").getBoundingClientRect().top + scrollY - 120);
   await smooth(scanTop, 1100);
   await p.waitForTimeout(400);
