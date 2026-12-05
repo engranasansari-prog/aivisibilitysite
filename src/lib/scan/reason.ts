@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { AssistantId, DomainProfile } from "./types";
+import { cleanKey } from "./providers";
 
 /**
  * The reasoning steps of a scan: working out what a business actually is,
@@ -11,7 +12,8 @@ import type { AssistantId, DomainProfile } from "./types";
  * deterministic logic rather than failing or inventing results.
  */
 
-const hasKey = () => Boolean(process.env.ANTHROPIC_API_KEY);
+const hasKey = () => Boolean(cleanKey(process.env.ANTHROPIC_API_KEY));
+const anthropic = () => new Anthropic({ apiKey: cleanKey(process.env.ANTHROPIC_API_KEY) });
 
 /* ----------------------------- profiling ----------------------------- */
 
@@ -56,7 +58,7 @@ export async function profileDomain(domain: string, maxQuestions: number): Promi
   if (!hasKey()) return heuristicProfile(domain, maxQuestions);
 
   try {
-    const client = new Anthropic();
+    const client = anthropic();
 
     // Research and structure in a single call, on the fast model.
     //
@@ -199,7 +201,7 @@ export async function analyzeAnswers(
   if (!hasKey()) return fallbackAnalysis(brand, answers);
 
   try {
-    const client = new Anthropic();
+    const client = anthropic();
     const payload = answers
       .map((a, i) => `--- ANSWER ${i} (asked: ${a.question}) ---\n${a.text.slice(0, 4000)}`)
       .join("\n\n");

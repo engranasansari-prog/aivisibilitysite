@@ -22,6 +22,7 @@ import { signReport, signToken, verifyReport, verifyToken } from "@/lib/scan/sig
 import { fixesFor } from "@/lib/scan/fixes";
 import { auditEmail, leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
 import type { AuditReport } from "@/lib/scan/audit";
+import { PROVIDERS, cleanKey, redact } from "@/lib/scan/providers";
 import { mailMode } from "@/lib/mail-config";
 import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
 
@@ -355,6 +356,85 @@ const order = leadEmail(
 check("an order is flagged as money", order.subject.startsWith("💰 New order: AI Visibility Audit ($199) for acme.com"), true);
 check("the order email carries the run button", order.html.includes("https://example.test/api/audit?t=abc"), true);
 check("the confirmation names the domain", orderConfirmationEmail("buyer@example.com", "acme.com", "audit").subject.includes("acme.com"), true);
+
+
+console.log("\nChatGPT and Grok: keys, timeouts, credit and retired models (fetch is simulated)");
+check("a pasted key loses quotes, spaces and newlines", cleanKey(' "sk-test-123" \n'), "sk-test-123");
+check("…and a pasted 'Bearer ' prefix", cleanKey("Bearer xai-abc123"), "xai-abc123");
+check("keys are redacted from error text", redact("Incorrect API key provided: sk-proj-****abcd.").includes("sk-proj"), false);
+
+const realFetch = globalThis.fetch;
+type Call = { url: string; model?: string; auth?: string; body?: Record<string, unknown> };
+let calls: Call[] = [];
+const reply = (status: number, body: unknown) =>
+  new Response(typeof body === "string" ? body : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const answer = (text: string) => reply(200, { choices: [{ message: { content: text } }] });
+function mockFetch(handler: (c: Call) => Response | Promise<Response>) {
+  calls = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+    const c: Call = {
+      url: String(input),
+      model: body?.model as string | undefined,
+      auth: new Headers(init?.headers).get("authorization") ?? undefined,
+      body,
+    };
+    calls.push(c);
+    return handler(c);
+  }) as typeof fetch;
+}
+const timeout = () => {
+  const e = new Error("The operation was aborted due to timeout");
+  e.name = "TimeoutError";
+  throw e;
+};
+const chatgptP = PROVIDERS.find((p) => p.id === "chatgpt")!;
+const grokP = PROVIDERS.find((p) => p.id === "grok")!;
+const savedKeys = { o: process.env.OPENAI_API_KEY, x: process.env.XAI_API_KEY, om: process.env.OPENAI_MODEL, xm: process.env.XAI_MODEL };
+delete process.env.OPENAI_MODEL;
+delete process.env.XAI_MODEL;
+process.env.OPENAI_API_KEY = ' "sk-test" \n';
+process.env.XAI_API_KEY = "Bearer xai-test";
+
+mockFetch((c) => (c.model === "gpt-4.1-mini" ? timeout() : answer("Asana and Your Brand.")));
+let r = await chatgptP.ask("best pm tool?");
+check("a slow first model no longer ends the chain — the next one answers", [r.ok, r.ok ? r.model : null], [true, "gpt-4o-mini"]);
+check("the key is sent cleaned", calls[0].auth, "Bearer sk-test");
+check("OpenAI gets max_completion_tokens, not max_tokens", [calls[0].body?.max_completion_tokens != null, "max_tokens" in (calls[0].body ?? {})], [true, false]);
+
+mockFetch(() => reply(429, { error: { code: "insufficient_quota", message: "You exceeded your current quota, please check your plan and billing details." } }));
+r = await chatgptP.ask("best pm tool?");
+check("no credit stops at once — retrying other models can't help", calls.length, 1);
+check("…and says what to do about it", !r.ok && Boolean(r.hint?.includes("no credit")), true);
+
+mockFetch(() => reply(401, { error: { message: "Incorrect API key provided: sk-proj-****abcd" } }));
+r = await chatgptP.ask("best pm tool?");
+check("a rejected key says so", !r.ok && Boolean(r.hint?.includes("rejected the API key")), true);
+check("the error text never carries the key", !r.ok && !r.note.includes("sk-proj"), true);
+
+mockFetch((c) => {
+  if (c.url.endsWith("/models")) return reply(200, { data: [{ id: "gpt-9-audio" }, { id: "dall-e-9" }, { id: "gpt-9-mini" }, { id: "gpt-9-pro" }] });
+  if (c.model === "gpt-9-mini") return answer("Your Brand is a strong pick.");
+  return reply(404, { error: { code: "model_not_found", message: "The model does not exist" } });
+});
+r = await chatgptP.ask("best pm tool?");
+check("when every named model is retired, the account's own list is used", [r.ok, r.ok ? r.model : null], [true, "gpt-9-mini"]);
+
+mockFetch((c) =>
+  c.model === "grok-4-fast-non-reasoning"
+    ? reply(400, { error: "Model not found: grok-4-fast-non-reasoning" })
+    : answer("Try Your Brand."),
+);
+r = await grokP.ask("best pm tool?");
+check("Grok falls through a missing model to the next", [r.ok, r.ok ? r.model : null], [true, "grok-3-mini"]);
+check("…sending the cleaned key", calls[0].auth, "Bearer xai-test");
+check("…and asks the mini model to keep its reasoning short", calls[1].body?.reasoning_effort, "low");
+
+globalThis.fetch = realFetch;
+for (const [k, v] of [["OPENAI_API_KEY", savedKeys.o], ["XAI_API_KEY", savedKeys.x], ["OPENAI_MODEL", savedKeys.om], ["XAI_MODEL", savedKeys.xm]] as const) {
+  if (v === undefined) delete process.env[k];
+  else process.env[k] = v;
+}
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
 process.exit(failures ? 1 : 0);

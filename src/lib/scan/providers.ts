@@ -10,7 +10,27 @@ import type { AssistantId } from "./types";
  * simulated — we never present invented data as a real result.
  */
 
-export type AskResult = { ok: true; text: string } | { ok: false; note: string };
+export type AskResult =
+  | { ok: true; text: string; model?: string }
+  | { ok: false; note: string; hint?: string };
+
+/**
+ * Keys pasted into a dashboard pick up stray spaces, newlines, quotes or a
+ * "Bearer " prefix. Any of those turns a valid key into a 401 — or, for a
+ * newline, an invalid-header error before the request is even sent — on
+ * every single call, which reads as "this assistant never answers".
+ */
+export function cleanKey(raw: string | undefined): string {
+  return (raw ?? "")
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+}
+
+/** Strips anything shaped like a key out of a provider's error text. */
+export const redact = (s: string) =>
+  s.replace(/\b(sk-[\w-]{4,}|xai-[\w-]{4,}|AIza[\w-]{10,}|sk-ant-[\w-]{4,})/g, "[key]").replace(/\*{4,}\w*/g, "[key]");
 
 export type Provider = {
   id: AssistantId;
@@ -43,80 +63,199 @@ const ANSWER_SYSTEM =
 const TIMEOUT_MS = 18_000;
 
 /**
- * Shared fetch for the OpenAI-compatible providers (OpenAI, xAI).
+ * Shared client for the OpenAI-compatible providers (OpenAI, xAI).
  *
- * `models` is tried in order. Both vendors retire model names on their own
- * schedule, and a retired name answers a perfectly good key with a 404 or a
- * "model not found" 400 — which looks exactly like a broken key and sends
- * whoever is debugging it to the wrong place entirely. That already cost
- * real time on Gemini; this is the same guard for the other two.
+ * Every call has to finish inside the scan's serverless budget, so the
+ * provider gets one overall deadline and each model attempt a slice of it.
+ * Failures split three ways:
+ *
+ *   fatal      the key or the account is the problem (401, 403, no credit).
+ *              Every other model would fail the same way, so stop and say
+ *              why — that message is what /api/health?check=assistants shows.
+ *   retryable  this model is gone, busy, slow or rejected a parameter: try
+ *              the next one. A timeout used to stop the chain dead, which is
+ *              why a slow reasoning model first in line meant "no answer"
+ *              on every scan even though faster models were never tried.
+ *   gone       every named model is retired: ask the API which models this
+ *              key can use and try the best of those instead.
+ *
+ * A model that answers is remembered (per instance) and tried first next time.
  */
-async function openAiCompatible(
-  url: string,
-  apiKey: string,
-  models: string[],
-  question: string,
-  label: string,
-): Promise<AskResult> {
-  let last: AskResult = { ok: false, note: `${label}: no model available` };
-  for (const model of models) {
-    const attempt = await askOpenAiCompatible(url, apiKey, model, question, label);
-    if (attempt.ok) return attempt;
-    last = attempt;
-    if (!attempt.retryable) return attempt;
+type Vendor = {
+  label: string;
+  base: string;
+  key: () => string;
+  models: () => string[];
+  /** Best candidates from the account's own model list, best first. */
+  pick: (ids: string[]) => string[];
+  params: (model: string) => Record<string, unknown>;
+  billing: string;
+};
+
+type Attempt = AskResult & { retryable?: boolean; gone?: boolean };
+
+const PROVIDER_BUDGET_MS = 26_000;
+const remembered = new Map<string, string>();
+const discovered = new Map<string, string[]>();
+
+function explain(v: Vendor, status: number, body: string): { fatal: boolean; hint: string } {
+  const noCredit = /insufficient_quota|exceeded your current quota|credit|billing|payment|spending limit/i.test(body);
+  if (status === 401) {
+    return { fatal: true, hint: `${v.label} rejected the API key (401). Copy it again into Vercel with nothing around it, then redeploy.` };
   }
-  return last;
+  if ((status === 429 || status === 403 || status === 402) && noCredit) {
+    return { fatal: true, hint: `${v.label}'s account has no credit, so every request is refused. Add credit at ${v.billing}.` };
+  }
+  if (status === 403) {
+    return { fatal: true, hint: `${v.label} refused the key (403) — it may lack permission for chat models, or the account is restricted.` };
+  }
+  return { fatal: false, hint: "" };
 }
 
-/** One call. `retryable` marks the failures worth trying another model for. */
-async function askOpenAiCompatible(
-  url: string,
-  apiKey: string,
-  model: string,
-  question: string,
-  label: string,
-): Promise<AskResult & { retryable?: boolean }> {
+async function askOnce(v: Vendor, key: string, model: string, question: string, ms: number): Promise<Attempt> {
   try {
-    const res = await fetch(url, {
+    const res = await fetch(`${v.base}/chat/completions`, {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${apiKey}`,
-      },
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
         messages: [
           { role: "system", content: ANSWER_SYSTEM },
           { role: "user", content: question },
         ],
-        max_tokens: 700,
+        ...v.params(model),
       }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(ms),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
-      // 404 = gone, 429/503 = busy, and a 400 naming the model is how both
-      // vendors report a retired name. All mean "try the next model".
-      const retryable =
+      const { fatal, hint } = explain(v, res.status, body);
+      const gone =
         res.status === 404 ||
-        res.status === 429 ||
-        res.status === 503 ||
-        (res.status === 400 && /model/i.test(body));
+        (res.status === 400 && /model/i.test(body) && /not.{0,12}(found|exist|available|supported)|invalid model|unknown model|deprecated|no access/i.test(body));
       return {
         ok: false,
-        retryable,
-        note: `${label} API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}`,
+        retryable: !fatal,
+        gone,
+        hint: hint || undefined,
+        note: redact(`${v.label} ${model}: HTTP ${res.status} ${body.slice(0, 160)}`),
       };
     }
-    const data = (await res.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
+    const data = (await res.json()) as { choices?: { message?: { content?: string | null } }[] };
     const text = data.choices?.[0]?.message?.content ?? "";
-    if (!text.trim()) return { ok: false, retryable: true, note: `${label} returned an empty answer` };
-    return { ok: true, text };
+    if (!text.trim()) return { ok: false, retryable: true, note: `${v.label} ${model}: empty answer` };
+    return { ok: true, text, model };
   } catch (err) {
-    return { ok: false, note: `${label} request failed: ${err instanceof Error ? err.message : "unknown"}` };
+    const name = (err as { name?: string })?.name;
+    const timedOut = name === "TimeoutError" || name === "AbortError";
+    return {
+      ok: false,
+      retryable: true,
+      note: redact(`${v.label} ${model}: ${timedOut ? `no answer within ${Math.round(ms / 1000)}s` : err instanceof Error ? err.message : "request failed"}`),
+    };
   }
+}
+
+async function listModels(v: Vendor, key: string): Promise<string[]> {
+  if (discovered.has(v.label)) return discovered.get(v.label)!;
+  try {
+    const res = await fetch(`${v.base}/models`, {
+      headers: { authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { data?: { id?: string }[]; models?: { id?: string }[] };
+    const ids = (data.data ?? data.models ?? []).map((m) => m.id ?? "").filter(Boolean);
+    const picks = v.pick(ids);
+    discovered.set(v.label, picks);
+    return picks;
+  } catch {
+    return [];
+  }
+}
+
+async function openAiCompatible(v: Vendor, question: string): Promise<AskResult> {
+  const key = v.key();
+  const deadline = Date.now() + PROVIDER_BUDGET_MS;
+  const tried = new Set<string>();
+  let last: Attempt = { ok: false, note: `${v.label}: no model available` };
+  let allGone = true;
+
+  const run = async (model: string): Promise<Attempt | null> => {
+    if (tried.has(model)) return null;
+    const left = deadline - Date.now();
+    if (left < 3_000) return null;
+    tried.add(model);
+    const a = await askOnce(v, key, model, question, Math.min(16_000, left));
+    if (a.ok) remembered.set(v.label, model);
+    else if (!a.gone) allGone = false;
+    return a;
+  };
+
+  const chain = [remembered.get(v.label), ...v.models()].filter((m): m is string => Boolean(m));
+  for (const model of chain) {
+    const a = await run(model);
+    if (!a) continue;
+    if (a.ok) return a;
+    last = a;
+    if (!a.retryable) return a;
+  }
+  if (allGone) {
+    for (const model of (await listModels(v, key)).slice(0, 3)) {
+      const a = await run(model);
+      if (!a) continue;
+      if (a.ok) return a;
+      last = a;
+      if (!a.retryable) return a;
+    }
+  }
+  return last;
+}
+
+const NOT_CHAT = /audio|realtime|transcribe|tts|whisper|image|imagine|vision|embed|search|moderation|instruct|codex|dall|sora|computer|deep-research/i;
+
+const OPENAI: Vendor = {
+  label: "ChatGPT",
+  base: "https://api.openai.com/v1",
+  key: () => cleanKey(process.env.OPENAI_API_KEY),
+  // Fast, non-reasoning chat models first: they answer in seconds and take
+  // the standard parameters. The account's own list is the fallback.
+  models: () =>
+    [cleanKey(process.env.OPENAI_MODEL), "gpt-4.1-mini", "gpt-4o-mini", "gpt-4.1", "gpt-4o"].filter(Boolean),
+  pick: (ids) =>
+    ids
+      .filter((id) => /^(gpt-|chatgpt-)/.test(id) && !NOT_CHAT.test(id) && !/\d{4}-\d{2}-\d{2}$/.test(id))
+      .sort((a, b) => rank(a) - rank(b)),
+  // max_completion_tokens is accepted by every current OpenAI chat model;
+  // the older max_tokens is refused by the reasoning ones.
+  params: (model) =>
+    /^(gpt-5|o\d)/.test(model)
+      ? { max_completion_tokens: 2500, reasoning_effort: "low" }
+      : { max_completion_tokens: 900 },
+  billing: "platform.openai.com → Settings → Billing",
+};
+
+const XAI: Vendor = {
+  label: "Grok",
+  base: "https://api.x.ai/v1",
+  key: () => cleanKey(process.env.XAI_API_KEY),
+  models: () =>
+    [cleanKey(process.env.XAI_MODEL), "grok-4-fast-non-reasoning", "grok-3-mini", "grok-3", "grok-4"].filter(Boolean),
+  pick: (ids) =>
+    ids.filter((id) => /^grok/.test(id) && !NOT_CHAT.test(id)).sort((a, b) => rank(a) - rank(b)),
+  params: (model) =>
+    /mini/.test(model) ? { max_tokens: 1500, reasoning_effort: "low" } : { max_tokens: 1200 },
+  billing: "console.x.ai → Billing",
+};
+
+/** Lower is better: fast non-reasoning models, then minis, then the rest. */
+function rank(id: string): number {
+  let r = 50;
+  if (/non-reasoning/.test(id)) r -= 30;
+  if (/fast|mini/.test(id)) r -= 15;
+  if (/nano/.test(id)) r += 5;
+  if (/^o\d|reasoning|thinking|pro/.test(id) && !/non-reasoning/.test(id)) r += 25;
+  return r;
 }
 
 /* ------------------------------- Claude ------------------------------- */
@@ -125,10 +264,10 @@ const claude: Provider = {
   id: "claude",
   name: "Claude",
   missingNote: "ANTHROPIC_API_KEY not configured",
-  configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
+  configured: () => Boolean(cleanKey(process.env.ANTHROPIC_API_KEY)),
   ask: async (question) => {
     try {
-      const client = new Anthropic();
+      const client = new Anthropic({ apiKey: cleanKey(process.env.ANTHROPIC_API_KEY) });
       // Web search mirrors how the consumer assistants actually ground answers.
       const useSearch = process.env.SCAN_DISABLE_WEB_SEARCH !== "1";
       const response = await client.beta.messages.create({
@@ -173,17 +312,8 @@ const chatgpt: Provider = {
   id: "chatgpt",
   name: "ChatGPT",
   missingNote: "OPENAI_API_KEY not configured",
-  configured: () => Boolean(process.env.OPENAI_API_KEY),
-  ask: (question) =>
-    openAiCompatible(
-      "https://api.openai.com/v1/chat/completions",
-      process.env.OPENAI_API_KEY!,
-      [process.env.OPENAI_MODEL, "gpt-4o", "gpt-4o-mini", "gpt-4.1-mini"].filter(
-        (m): m is string => Boolean(m),
-      ),
-      question,
-      "ChatGPT",
-    ),
+  configured: () => Boolean(cleanKey(process.env.OPENAI_API_KEY)),
+  ask: (question) => openAiCompatible(OPENAI, question),
 };
 
 /* ------------------------------- Gemini ------------------------------- */
@@ -192,7 +322,7 @@ const gemini: Provider = {
   id: "gemini",
   name: "Google Gemini",
   missingNote: "GOOGLE_AI_API_KEY not configured",
-  configured: () => Boolean(process.env.GOOGLE_AI_API_KEY),
+  configured: () => Boolean(cleanKey(process.env.GOOGLE_AI_API_KEY)),
   ask: async (question) => {
     // Google retires Gemini models aggressively, and a retired model answers
     // a perfectly valid key with 404 NOT_FOUND — which reads as "your key is
@@ -230,7 +360,7 @@ async function askGemini(
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-goog-api-key": process.env.GOOGLE_AI_API_KEY!,
+            "x-goog-api-key": cleanKey(process.env.GOOGLE_AI_API_KEY),
           },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: ANSWER_SYSTEM }] },
@@ -272,17 +402,8 @@ const grok: Provider = {
   id: "grok",
   name: "Grok",
   missingNote: "XAI_API_KEY not configured",
-  configured: () => Boolean(process.env.XAI_API_KEY),
-  ask: (question) =>
-    openAiCompatible(
-      "https://api.x.ai/v1/chat/completions",
-      process.env.XAI_API_KEY!,
-      [process.env.XAI_MODEL, "grok-4", "grok-3", "grok-2-latest"].filter(
-        (m): m is string => Boolean(m),
-      ),
-      question,
-      "Grok",
-    ),
+  configured: () => Boolean(cleanKey(process.env.XAI_API_KEY)),
+  ask: (question) => openAiCompatible(XAI, question),
 };
 
 export const PROVIDERS: Provider[] = [chatgpt, gemini, claude, grok];
@@ -302,4 +423,42 @@ export const configuredProviders = () => PROVIDERS.filter((p) => p.configured())
 export function publicNote(note: string): string {
   if (/_API_KEY not configured/.test(note)) return "Not connected on this plan";
   return note;
+}
+
+/**
+ * A live check of every connected assistant: one short real question each,
+ * timed, through exactly the same code a scan uses. Behind
+ * /api/health?check=assistants so "ChatGPT never answers" becomes a sentence
+ * saying why (no credit, rejected key, retired models, too slow).
+ * Cached for a minute per instance — each run is a few real API calls.
+ */
+export type AssistantCheck = {
+  id: AssistantId;
+  name: string;
+  ok: boolean;
+  ms: number;
+  model: string | null;
+  problem: string | null;
+};
+
+let lastCheck: { at: number; results: AssistantCheck[] } | null = null;
+
+export async function checkAssistants(): Promise<AssistantCheck[]> {
+  if (lastCheck && Date.now() - lastCheck.at < 60_000) return lastCheck.results;
+  const results = await Promise.all(
+    configuredProviders().map(async (p): Promise<AssistantCheck> => {
+      const t0 = Date.now();
+      const r = await p.ask("In one sentence: what is a good project management tool for a small team?");
+      return {
+        id: p.id,
+        name: p.name,
+        ok: r.ok,
+        ms: Date.now() - t0,
+        model: r.ok ? (r.model ?? null) : null,
+        problem: r.ok ? null : (r.hint ?? redact(r.note)),
+      };
+    }),
+  );
+  lastCheck = { at: Date.now(), results };
+  return results;
 }

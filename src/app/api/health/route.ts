@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { canonicalOrigin } from "@/lib/canonical";
-import { PROVIDERS, publicNote } from "@/lib/scan/providers";
+import { PROVIDERS, checkAssistants, publicNote } from "@/lib/scan/providers";
 import { mailMode, verifyMail } from "@/lib/mail";
 
 /**
@@ -16,8 +16,11 @@ import { mailMode, verifyMail } from "@/lib/mail";
  */
 
 export const dynamic = "force-dynamic";
+// ?check=assistants waits on real answers from every connected assistant.
+export const maxDuration = 60;
 
-export async function GET() {
+export async function GET(req: Request) {
+  const wantsCheck = new URL(req.url).searchParams.get("check") === "assistants";
   // The provider's own missingNote names the environment variable, which is
   // useful in a log and wrong on a public page: it leaks stack detail and
   // reads as an error rather than a state. Only the structural reason — an
@@ -109,6 +112,9 @@ export async function GET() {
         ? `${live.length} of ${measurable.length} assistants connected — scans run live.`
         : "No assistant APIs connected. Scans are queued for email delivery instead of being faked.",
       assistants,
+      ...(wantsCheck
+        ? { assistantsCheck: await checkAssistants() }
+        : { assistantsCheckHint: "Add ?check=assistants to this URL to send each assistant one real question and see exactly why any of them fails." }),
       checkedAt: new Date().toISOString(),
     },
     { headers: { "cache-control": "no-store" } },

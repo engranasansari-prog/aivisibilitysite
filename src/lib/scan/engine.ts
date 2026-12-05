@@ -144,7 +144,11 @@ export function foldResults(
       // what it means for their result.
       const failure = asked.find((a) => a.assistant === p.id && !a.result.ok);
       if (failure && !failure.result.ok) {
-        console.warn(`[scan] ${p.name} did not answer:`, failure.result.note);
+        console.warn(
+          `[scan] ${p.name} did not answer:`,
+          failure.result.note,
+          failure.result.hint ? `— ${failure.result.hint}` : "",
+        );
       }
       return {
         id: p.id as AssistantId,
