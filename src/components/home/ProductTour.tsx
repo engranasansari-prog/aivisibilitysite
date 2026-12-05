@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { observeReveal } from "@/components/motion/observer";
 import { prefersReducedMotion } from "@/components/motion/util";
-import { SITE_URL } from "@/lib/site";
 
 /**
  * A screen recording of the real interface.
@@ -65,7 +64,7 @@ export default function ProductTour() {
         <span className="tour-dot" />
         <span className="tour-dot" />
         <span className="tour-dot" />
-        <span className="tour-url">{SITE_URL.replace(/^https?:\/\//, "")}</span>
+        <span className="tour-url">SeenVia AI · free scan</span>
         <span className="tour-badge">Real interface · example result</span>
       </div>
 

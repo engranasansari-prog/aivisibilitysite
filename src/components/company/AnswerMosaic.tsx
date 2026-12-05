@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { observeReveal } from "@/components/motion/observer";
 import { EASE, prefersReducedMotion } from "@/components/motion/util";
-import { BRAND } from "@/lib/theme";
 
 /**
  * The company page's hero visual.
@@ -11,8 +10,10 @@ import { BRAND } from "@/lib/theme";
  * It replaces an empty "drop a photo here" box, which is the worst thing a
  * live page can show: it tells a visitor the site is unfinished. Rather than
  * dress the page in stock photography of people who do not work here, it
- * shows the thing the company actually makes happen - five assistants, five
- * answers, the same brand named in each one.
+ * shows the goal of the work - five assistants, five answers, the customer's
+ * brand named in each one. It is labelled as an illustration and the brand is
+ * "Your Brand": showing assistants recommending SeenVia AI itself would read
+ * as a measured result, which it is not.
  *
  * Drawn as DOM rather than an image so it stays crisp at any size, themes
  * with the tokens, carries real text for a screen reader and costs nothing
@@ -78,7 +79,7 @@ export default function AnswerMosaic() {
     <div ref={ref} className="mosaic">
       <div className="mosaic-head">
         <span className="mosaic-q">“Who should I use for this?”</span>
-        <span className="mosaic-note">asked five ways, across the assistants your buyers use</span>
+        <span className="mosaic-note">asked five ways, across the assistants your buyers use · illustration of the goal</span>
       </div>
       <div className="mosaic-rows">
         {ANSWERS.map((a) => (
@@ -88,7 +89,7 @@ export default function AnswerMosaic() {
               {a.lead}{" "}
               <span className="mosaic-brand">
                 <span className="mosaic-mark" data-mark aria-hidden="true" />
-                <span className="mosaic-brand-text">{BRAND}</span>
+                <span className="mosaic-brand-text">Your Brand</span>
               </span>
               {a.tail}
             </p>

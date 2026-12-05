@@ -1,34 +1,41 @@
 # SeenVia AI
 
-> SeenVia AI is an AI visibility platform and managed service for businesses in the
-> United States (expanding to the EU and Australia). It tracks how often AI
-> assistants — ChatGPT, Google Gemini, Claude and Grok — mention and cite a
-> business, explains why
-> competitors get cited instead, and fixes it with AEO (Answer Engine
-> Optimization), GEO (Generative Engine Optimization), AI-ready SEO and local
-> SEO. Hybrid model: self-serve software plus a done-for-you managed service.
-> Transparent USD pricing, free scan, free trial, no credit card required.
+> SeenVia AI shows businesses what AI assistants — ChatGPT, Google Gemini,
+> Claude and Grok — say when buyers ask them for a recommendation: whether
+> the business is named, who is recommended instead and why, and what the
+> assistants get wrong about it. Then it fixes that, with answer-ready content,
+> structured data, llms.txt and listings on the sites the assistants read.
 
 Key facts:
-- Product: AI visibility tracking, competitor benchmarking, answer/entity
-  optimization, local AI visibility, alerts & reporting (Slack, email, API).
-- Method: Baseline → Diagnose → Optimize → Amplify → Measure.
-- Plans: Starter $99/mo, Growth $299/mo, Scale $699/mo (20% off annual),
-  Managed custom. Free visibility scan on the homepage.
-- Audience: local & small businesses, e-commerce/DTC, SaaS, mid-market,
-  enterprise, and marketing/SEO agencies (white-label).
+- Free scan: asks Google Gemini three real buyer questions live, scores the
+  business 0–100, shows the competitors named instead and the websites behind
+  the answer, and fact-checks what Gemini says against the business's website.
+- AI Visibility Audit ($199, one-time, delivered by email within 24 hours):
+  ChatGPT, Gemini, Claude and Grok, ten questions each (40 answers); why the
+  assistants pick competitors (the pages they read, checked for the business's
+  name); a fact-check across all four; fixes written out (llms.txt, JSON-LD,
+  five FAQ answers); share of voice against up to five competitors; a 30-day
+  re-check.
+- Done-for-you ($499/month, month to month): the fixes made for you, with a
+  monthly re-audit.
+- Agencies: white-label audits and fixes, custom pricing.
+- We do not guarantee placement in any assistant's answer, and we do not use
+  hidden text or prompt injection.
 
 ## Pages
 
-- [Home](/): free AI visibility scan and product overview
-- [Platform](/platform): the self-serve tracking and optimization software
-- [How it works](/how-it-works): the four disciplines (AI SEO, AEO, GEO, local) and engagement process
-- [Solutions](/solutions): by business type
-- [Pricing](/pricing): plans, and frequently asked questions
-- [Company](/company): mission and expansion roadmap
+- [Home](/): the free AI visibility scan
+- [Platform](/platform): what we measure, the fixes, and how an engagement runs
+- [Solutions](/solutions): by type of business
+- [Pricing](/pricing): free scan, the $199 audit, done-for-you, agencies
+- [Sample audit](/sample-audit): a complete example of the $199 audit
+- [Company](/company): who we are, brand facts and what we do not claim
+- [Contact](/contact)
 
 ## Resources
 
-- [The AI Visibility Guide](/resources/ai-visibility-guide): what AI visibility is and how to earn citations
-- [GEO vs SEO](/resources/geo-vs-seo): how generative engine optimization differs from classic SEO
-- [Glossary](/resources/glossary): definitions of AEO, GEO, share of voice, mention rate and related terms
+- [Why isn't my business showing up in ChatGPT?](/resources/why-isnt-my-business-in-chatgpt)
+- [How to get cited by AI assistants](/resources/how-to-get-cited-by-ai-assistants)
+- [AEO vs SEO](/resources/aeo-vs-seo)
+- [What is llms.txt, and do you need one?](/resources/what-is-llms-txt)
+- [Glossary](/resources/glossary): AEO, GEO, share of voice, mention rate and related terms

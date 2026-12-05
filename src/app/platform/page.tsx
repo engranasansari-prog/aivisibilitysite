@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PlatformArt from "@/components/art/PlatformArt";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, softwareApplicationLd } from "@/lib/jsonld";
 import type { CSSProperties } from "react";
@@ -36,7 +37,8 @@ export default function PlatformPage() {
   return (
     <>
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Platform", path: "/platform" }]), softwareApplicationLd]} />
-      <div style={{ padding: "170px 28px 70px", maxWidth: 1200, margin: "0 auto" }}>
+      <div className="ph">
+        <div className="ph-copy">
         <Eyebrow>Platform</Eyebrow>
         <Reveal
           as="h1"
@@ -51,7 +53,7 @@ export default function PlatformPage() {
             color: "var(--fg)",
           }}
         >
-          Measure it. Fix it. <span className="gradient-text-2">Prove it</span>.
+          Measure it. Fix it. <span className="gradient-text-2" style={{ whiteSpace: "nowrap" }}>Prove it</span>.
         </Reveal>
         <Reveal
           as="p"
@@ -66,6 +68,10 @@ export default function PlatformPage() {
           A free scan to see where you stand, a full audit to see why, and a team to fix it — with
           a monthly report that shows the score moving.
         </Reveal>
+        </div>
+        <div className="ph-art">
+          <PlatformArt />
+        </div>
       </div>
 
       {/* dashboard mock */}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import PricingArt from "@/components/art/PricingArt";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, faqPageLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
@@ -17,7 +18,8 @@ export default function PricingPage() {
   return (
     <>
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }]), faqPageLd]} />
-      <div style={{ padding: "170px 28px 30px", maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
+      <div className="ph">
+        <div className="ph-copy">
         <Eyebrow>Pricing · USD</Eyebrow>
         <Reveal
           as="h1"
@@ -40,12 +42,16 @@ export default function PricingPage() {
             lineHeight: 1.6,
             color: "var(--muted)",
             maxWidth: "48ch",
-            margin: "20px auto 0",
+            margin: "20px 0 0",
           }}
         >
           Check your AI visibility for free. Get the full audit for $199. Or have us fix it for
           you.
         </Reveal>
+        </div>
+        <div className="ph-art">
+          <PricingArt />
+        </div>
       </div>
       <Offers />
 

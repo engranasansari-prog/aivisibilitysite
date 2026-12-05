@@ -77,6 +77,8 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/app/thanks/` + `src/components/OrderForm.tsx` | Where Stripe redirects after payment (`/thanks?offer=audit` or `?offer=done-for-you`). Collects website + competitors and posts a `kind: "order"` lead. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
 | `src/components/home/Hero.tsx` | The first screen: "New" pill → headline → the free scan card (above the fold on every screen size) on the left, the answer stage on the right. While a scan is on screen (`data-scan="on"`) the headline and stage step aside and the card takes the hero; the hero then scrolls the card under the nav only if it isn't already there. |
+| `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the answer stage's visual language, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The solutions diagram and the company note carry Via too. |
+| `vercel.json` + `scripts/vercel-ignore.sh` | Ignored Build Step: only the live project (`aivisibilitysite-tsrf`) builds; the three spare projects connected to this repo are skipped. Fails safe — anything it can't positively identify as a spare builds. |
 | `src/components/home/AnswerStage.tsx` | The hero visual: one buyer question, four assistants' answers dealt like cards (3D tilt toward the pointer, radar sweep, floating chips). The front card plays out — question types, answers arrive, Via highlights "Your Brand" or flags it missing. An illustration and labelled as one: the brand is "Your Brand", every other business is made up. Cards stay opaque (a translucent card ghosts the answer behind it); back cards show only their assistant's name. Pauses off screen; frozen under reduced motion. |
 | `src/lib/via.ts` + `src/components/via/Via.tsx` | Via, the brand character: an AI answer bubble with a highlighter. One SVG source, six poses (`wave`, `scan`, `celebrate`, `think`, `lost`, `avatar`); motion in globals.css under `.via-anim`, off under reduced motion. Placed in the hero, scan wait, result (pose follows the score), queued state, contact, thanks and 404. |
 | `scripts/render-via.ts` | Renders Via to `public/media/via-avatar.png` (email header) and `via-wave.png`. Re-run after changing `via.ts`. |
@@ -236,9 +238,10 @@ off** (`GMAIL_USER` / `GMAIL_APP_PASSWORD` unset), so every lead currently
 exists only as a `SEENVIA_LEAD` log line (kept one hour on Hobby) and paid
 audits cannot be delivered. Stripe Payment Links have not been created yet.
 
-Four Vercel projects build every push (`aivisibilitysite`, `-su46`, `-tsrf`,
-`-uiw4`); only `-tsrf` is the live site. The other three only spend build
-minutes and can be deleted in the Vercel dashboard.
+Four Vercel projects are connected to this repo (`aivisibilitysite`, `-su46`,
+`-tsrf`, `-uiw4`); only `-tsrf` is the live site. `scripts/vercel-ignore.sh`
+skips builds on the other three; deleting them in the Vercel dashboard removes
+them entirely.
 
 Waiting on the owner:
 1. Gmail app password → the two variables above → redeploy → `/api/health`
