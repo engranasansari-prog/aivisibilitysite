@@ -34,6 +34,11 @@ export type AssistantResult = {
    * check this one" — the first is a transient blip, the second is scope.
    */
   attempted?: boolean;
+  /**
+   * Not asked by the free scan because its API costs money — it is checked
+   * in the paid audit instead. Shown as "In full audit", never as a miss.
+   */
+  inAudit?: boolean;
 };
 
 export type DomainProfile = {

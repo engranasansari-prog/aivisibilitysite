@@ -100,8 +100,9 @@ export default function ScanQueued({
 
       <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
         <h3 className="queued-title" style={{ flex: 1 }}>
-          We’ll ask every assistant what it recommends in your category — then tell you whether
-          your name came up.
+          We’ll ask {scan.willCheck.length === 1 ? scan.willCheck[0] : "every assistant"} what{" "}
+          {scan.willCheck.length === 1 ? "it recommends" : "they recommend"} in your category — then tell
+          you whether your name came up.
         </h3>
         <Via pose="think" size={72} />
       </div>

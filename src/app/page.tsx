@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import Hero from "@/components/home/Hero";
-import { configuredProviders } from "@/lib/scan/providers";
+import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
 import Ticker from "@/components/home/Ticker";
 import ProductTour from "@/components/home/ProductTour";
 import FeatureSwitcher from "@/components/home/FeatureSwitcher";
@@ -25,7 +25,11 @@ const h2Style: CSSProperties = {
 export default function Home() {
   return (
     <>
-      <Hero connected={configuredProviders().length} emailOn={mailMode() !== "off"} />
+      <Hero
+        connected={configuredProviders().length}
+        emailOn={mailMode() !== "off"}
+        freeNames={freeScanProviders().map((p) => p.name)}
+      />
       <Ticker />
 
       {/* The product, on video. Placed immediately after the hero because the

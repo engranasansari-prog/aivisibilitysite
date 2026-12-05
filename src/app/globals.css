@@ -3721,3 +3721,17 @@ body > * {
     margin: 0;
   }
 }
+
+/* An assistant the free scan doesn't ask (paid API): points at the audit. */
+.in-audit-link {
+  display: block;
+  width: fit-content;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.in-audit-link:hover {
+  text-decoration: underline;
+}

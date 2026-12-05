@@ -99,6 +99,8 @@ should report zero running animations.
 | `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional alternative to Gmail — any SMTP provider (Resend, Postmark, Brevo, SES…). Port 465 uses TLS, anything else STARTTLS. |
 | `NEXT_PUBLIC_STRIPE_AUDIT_URL`, `NEXT_PUBLIC_STRIPE_DFY_URL` | Stripe Payment Link URLs for the $199 audit and the $499/mo done-for-you plan. Set the Payment Link's "after payment" redirect to `<site>/thanks?offer=audit` (or `?offer=done-for-you`). Unset = the buttons go to the contact form, pre-filled. Baked in at build, so redeploy after setting. |
+| `SCAN_FREE_ASSISTANTS` | Which assistants the **free** scan asks. Default `gemini` — the only one with a free API tier — so a free scan costs nothing; ChatGPT, Claude and Grok show as "In full audit" and are asked only by the paid audit, which the customer's $199 covers. `gemini,chatgpt,claude,grok` restores all four (and their cost). |
+| `SCAN_REASONING` | Which model does the scan's own thinking (profiling the business, reading the answers). Default Gemini (free tier; Flash-Lite first for its larger free quota). `claude` switches to Claude Haiku. Without either, it falls back to generic questions and name-matching. |
 | `SCAN_CLAUDE_MODEL` | Optional. Model used for the Claude leg of scans and audits; default `claude-sonnet-5-5` (Opus was most of a scan's cost). |
 | `SCAN_PER_IP_DAILY` | Fresh (uncached) scans per visitor IP per day per instance. Default 8. |
 | `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
@@ -200,6 +202,16 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
   mode: the one number this product sells is the one it must never fake.
 - An assistant it could not reach is `unavailable`, not zero, and a scan that
   reached none errors rather than reporting 0/100.
+
+## Cost model (owner's rule: never pay for something given away free)
+
+The free scan runs entirely on Google's free Gemini tier — asking, profiling
+and analysis — so it costs nothing. Free-tier quotas are per Google project
+and per model: when `gemini-flash` runs out (it did during testing, at a few
+hundred requests a day) calls fall over to `gemini-flash-lite`, and an
+exhausted model is skipped for 10 minutes. The paid audit asks all four
+assistants; OpenAI and xAI need prepaid credit for that (about $0.60 per
+audit across all four), which the owner tops up from audit revenue.
 
 ## Open items (as of 2026-12-05)
 

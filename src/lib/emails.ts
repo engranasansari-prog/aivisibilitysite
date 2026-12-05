@@ -108,6 +108,17 @@ function fixesHtml(r: ScanReport): string {
     .join("");
 }
 
+/** "Named by 2 of 4 assistants", or for a free scan that asked one: "named by Google Gemini". */
+function summaryText(r: ScanReport): string {
+  const checked = r.results.filter((x) => x.status !== "unavailable");
+  if (checked.length === 1) {
+    return `${r.brand} is ${r.mentionCount ? "named" : "not named"} by ${checked[0].name}. The free scan asks ${checked[0].name}; the full audit asks ChatGPT, Claude and Grok too.`;
+  }
+  return `${r.brand} is named by ${r.mentionCount} of ${r.checkedCount} AI assistants we checked.`;
+}
+const summaryHtml = (r: ScanReport) =>
+  esc(summaryText(r)).replace(esc(r.brand), `<strong>${esc(r.brand)}</strong>`);
+
 /** The report a visitor asked for — the same findings they saw on screen. */
 export function reportEmail(r: ScanReport, to: string, opts: { requested?: boolean } = {}): Mail {
   const verdict = verdictFor(r);
@@ -126,7 +137,7 @@ export function reportEmail(r: ScanReport, to: string, opts: { requested?: boole
 <td style="vertical-align:bottom;padding-bottom:6px;"><div style="font-size:14px;color:${C.faint};">out of 100</div>
 <div style="margin-top:5px;"><span style="display:inline-block;background:${C.lime};color:${C.ink};font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;">${esc(r.grade)}</span></div></td>
 </tr></table>
-<p style="font-size:16px;line-height:1.6;color:${C.ink};margin:20px 0 0;"><strong>${esc(r.brand)}</strong> is named by <strong>${r.mentionCount} of ${r.checkedCount}</strong> AI assistants we checked. ${esc(verdict)}</p>
+<p style="font-size:16px;line-height:1.6;color:${C.ink};margin:20px 0 0;">${summaryHtml(r)} ${esc(verdict)}</p>
 ${heading("How each assistant answered")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${assistantRows(r)}</table>
 ${heading("What to fix first")}
@@ -161,7 +172,7 @@ You’re getting this because you asked for this report on <a href="${SITE_URL}"
   const text = [
     `AI visibility report: ${r.domain}`,
     `Score: ${r.score}/100 (${r.grade})`,
-    `${r.brand} is named by ${r.mentionCount} of ${r.checkedCount} AI assistants we checked. ${verdict}`,
+    `${summaryText(r)} ${verdict}`,
     "",
     "HOW EACH ASSISTANT ANSWERED",
     ...r.results.map((p) => {

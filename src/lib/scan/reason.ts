@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { AssistantId, DomainProfile } from "./types";
-import { cleanKey } from "./providers";
+import { cleanKey, geminiGenerate } from "./providers";
 
 /**
  * The reasoning steps of a scan: working out what a business actually is,
@@ -13,6 +13,105 @@ import { cleanKey } from "./providers";
  */
 
 const hasKey = () => Boolean(cleanKey(process.env.ANTHROPIC_API_KEY));
+const hasGemini = () => Boolean(cleanKey(process.env.GOOGLE_AI_API_KEY));
+/**
+ * Which model does the scan's own thinking. Gemini by default: it is the only
+ * one with a free API tier, so a free scan costs nothing. Claude Haiku is the
+ * fallback (and the choice with SCAN_REASONING=claude).
+ */
+const preferClaude = () => process.env.SCAN_REASONING === "claude";
+
+/** The first {...} in a model's reply, tolerating code fences and prose. */
+export function parseJsonObject(text: string): Record<string, unknown> | null {
+  const cleaned = text.replace(/```(?:json)?/gi, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const v = JSON.parse(cleaned.slice(start, end + 1));
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+const PROFILE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    brand: { type: "STRING" },
+    category: { type: "STRING" },
+    location: { type: "STRING", nullable: true },
+    questions: { type: "ARRAY", items: { type: "STRING" } },
+  },
+  required: ["brand", "category", "questions"],
+};
+
+const ANALYSIS_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    findings: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          index: { type: "INTEGER" },
+          mentioned: { type: "BOOLEAN" },
+          rank: { type: "INTEGER", nullable: true },
+          evidence: { type: "STRING", nullable: true },
+          competitors: { type: "ARRAY", items: { type: "STRING" } },
+        },
+        required: ["index", "mentioned", "competitors"],
+      },
+    },
+  },
+  required: ["findings"],
+};
+
+function profilePrompt(domain: string, maxQuestions: number): string {
+  return (
+    `Research the business at the domain "${domain}" and report what it is.\n\n` +
+    `Then produce exactly ${maxQuestions} buyer questions a real customer would type into ` +
+    `an AI assistant when looking for this kind of business — the questions where being ` +
+    `recommended would win the sale. Use natural phrasing, include local intent when the ` +
+    `business serves a specific area, and do NOT mention the brand name in the questions.\n\n` +
+    `If you cannot find the business, infer what you reasonably can from the domain name.`
+  );
+}
+
+function toProfile(domain: string, maxQuestions: number, p: Record<string, unknown> | null): DomainProfile | null {
+  if (!p) return null;
+  const questions = Array.isArray(p.questions)
+    ? p.questions.filter((q): q is string => typeof q === "string" && q.trim().length > 8).map((q) => q.trim())
+    : [];
+  if (!questions.length) return null;
+  return {
+    brand: typeof p.brand === "string" && p.brand.trim() ? p.brand.trim() : brandFromDomain(domain),
+    category: typeof p.category === "string" && p.category.trim() ? p.category.trim() : "its category",
+    location: typeof p.location === "string" && p.location.trim() ? p.location.trim() : null,
+    questions: questions.slice(0, maxQuestions),
+  };
+}
+
+/** Profiling on Gemini: grounded in Google Search, then JSON-only as a fallback. */
+async function profileWithGemini(domain: string, maxQuestions: number): Promise<DomainProfile | null> {
+  const prompt = profilePrompt(domain, maxQuestions);
+  // Search grounding and JSON mode can't be combined on every model, so the
+  // grounded call asks for JSON in words and is parsed leniently.
+  const grounded = await geminiGenerate({
+    prompt:
+      prompt +
+      `\n\nReply with ONLY a JSON object, no prose: {"brand": string, "category": string, "location": string or null, "questions": string[]}`,
+    maxTokens: 3000,
+    search: true,
+    prefer: "speed",
+    timeoutMs: 14_000,
+    budgetMs: 16_000,
+  });
+  const fromSearch = grounded.ok ? toProfile(domain, maxQuestions, parseJsonObject(grounded.text)) : null;
+  if (fromSearch) return fromSearch;
+  const plain = await geminiGenerate({ prompt, maxTokens: 3000, json: PROFILE_SCHEMA, timeoutMs: 10_000, budgetMs: 12_000, prefer: "speed" });
+  return plain.ok ? toProfile(domain, maxQuestions, parseJsonObject(plain.text)) : null;
+}
 const anthropic = () => new Anthropic({ apiKey: cleanKey(process.env.ANTHROPIC_API_KEY) });
 
 /* ----------------------------- profiling ----------------------------- */
@@ -55,6 +154,10 @@ function heuristicProfile(domain: string, maxQuestions = 3): DomainProfile {
  * Falls back to a heuristic profile when unavailable.
  */
 export async function profileDomain(domain: string, maxQuestions: number): Promise<DomainProfile> {
+  if (hasGemini() && !preferClaude()) {
+    const g = await profileWithGemini(domain, maxQuestions);
+    if (g) return g;
+  }
   if (!hasKey()) return heuristicProfile(domain, maxQuestions);
 
   try {
@@ -193,11 +296,60 @@ function fallbackAnalysis(brand: string, answers: RawAnswer[]): AnswerAnalysis[]
  * Reads every assistant answer in one call and reports, per answer, whether
  * the brand was named, where it ranked, and who was named instead.
  */
+type Finding = { index: number; mentioned: boolean; rank?: number | null; evidence?: string | null; competitors?: string[] };
+
+function mapFindings(brand: string, answers: RawAnswer[], findings: Finding[]): AnswerAnalysis[] {
+  return answers.map((a, i) => {
+    const f = findings.find((x) => x.index === i);
+    // Trust the deterministic check when the model disagrees about presence.
+    const literal = mentionsBrand(a.text, brand);
+    return {
+      assistant: a.assistant,
+      question: a.question,
+      mentioned: f ? Boolean(f.mentioned) || literal : literal,
+      rank: typeof f?.rank === "number" && f.rank > 0 ? Math.round(f.rank) : null,
+      evidence: f?.evidence ? cleanQuote(f.evidence) : null,
+      competitors: (Array.isArray(f?.competitors) ? f.competitors : [])
+        .filter((c): c is string => typeof c === "string")
+        .filter((c) => c.toLowerCase().trim() !== brand.toLowerCase().trim()),
+    };
+  });
+}
+
+const ANALYSIS_SYSTEM =
+  "You analyze AI assistant answers to measure brand visibility. Be strict: only report a " +
+  "brand as mentioned if it is genuinely named. Rank is its position among the brands named, " +
+  "counting from 1 in the order they appear.";
+
+const analysisPrompt = (brand: string, answers: RawAnswer[]) =>
+  `Target brand: "${brand}"\n\nAnalyze every answer below and return one finding per answer.\n\n` +
+  answers.map((a, i) => `--- ANSWER ${i} (asked: ${a.question}) ---\n${a.text.slice(0, 4000)}`).join("\n\n");
+
+async function analyzeWithGemini(brand: string, answers: RawAnswer[]): Promise<AnswerAnalysis[] | null> {
+  const r = await geminiGenerate({
+    system: ANALYSIS_SYSTEM,
+    prompt: analysisPrompt(brand, answers),
+    maxTokens: 4000,
+    json: ANALYSIS_SCHEMA,
+    prefer: "speed",
+    timeoutMs: 18_000,
+    budgetMs: 22_000,
+  });
+  if (!r.ok) return null;
+  const findings = parseJsonObject(r.text)?.findings;
+  if (!Array.isArray(findings) || !findings.length) return null;
+  return mapFindings(brand, answers, findings as Finding[]);
+}
+
 export async function analyzeAnswers(
   brand: string,
   answers: RawAnswer[],
 ): Promise<AnswerAnalysis[]> {
   if (!answers.length) return [];
+  if (hasGemini() && !preferClaude()) {
+    const g = await analyzeWithGemini(brand, answers);
+    if (g) return g;
+  }
   if (!hasKey()) return fallbackAnalysis(brand, answers);
 
   try {

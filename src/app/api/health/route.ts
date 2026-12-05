@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { canonicalOrigin } from "@/lib/canonical";
-import { PROVIDERS, checkAssistants, publicNote } from "@/lib/scan/providers";
+import { PROVIDERS, checkAssistants, freeScanProviders, publicNote } from "@/lib/scan/providers";
 import { mailMode, verifyMail } from "@/lib/mail";
 
 /**
@@ -101,6 +101,9 @@ export async function GET(req: Request) {
               : `${REQUIRED.length - missing.length} of ${REQUIRED.length} assistant keys are reaching this deployment, so the project is right — the ones under \`missing\` are misnamed or were not ticked for Production.`,
       },
       connected: `${live.length}/${measurable.length}`,
+      // What a free scan actually asks (free API tiers only); the paid audit
+      // asks every connected assistant.
+      freeScan: freeScanProviders().map((p) => p.name),
       siteUrl: canonicalOrigin(),
       email,
       leadDelivery: [

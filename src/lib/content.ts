@@ -246,11 +246,12 @@ export const OFFERS: Offer[] = [
     cta: "Run a free scan",
     href: "/#scan",
     features: [
-      "ChatGPT, Gemini, Claude and Grok",
+      "Google Gemini, asked live",
       "3 real buyer questions",
       "Your score and the quotes behind it",
       "Who gets recommended instead",
       "What to fix first, emailed to you",
+      "ChatGPT, Claude and Grok are in the audit",
     ],
   },
   {
@@ -352,7 +353,7 @@ export const FAQS = [
   },
   {
     q: "Which assistants do you cover?",
-    a: "ChatGPT, Google Gemini, Claude and Grok — the same questions to all four, scored separately. We add engines as they matter, and only once we can measure them properly.",
+    a: "ChatGPT, Google Gemini, Claude and Grok. The free scan asks Google Gemini live; the AI Visibility Audit puts the same questions to all four and scores each one separately. We add engines as they matter, and only once we can measure them properly.",
   },
   {
     q: "What does it cost?",

@@ -47,7 +47,9 @@ export function resultLabel(p: {
   status: string;
   rank: number | null;
   attempted?: boolean;
+  inAudit?: boolean;
 }): { text: string; named: boolean } {
+  if (p.inAudit) return { text: "In full audit", named: false };
   if (p.status === "unavailable") {
     return { text: p.attempted ? "No response" : "Not checked", named: false };
   }

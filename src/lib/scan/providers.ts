@@ -335,76 +335,105 @@ const gemini: Provider = {
   name: "Google Gemini",
   missingNote: "GOOGLE_AI_API_KEY not configured",
   configured: () => Boolean(cleanKey(process.env.GOOGLE_AI_API_KEY)),
-  ask: async (question) => {
-    // Google retires Gemini models aggressively, and a retired model answers
-    // a perfectly valid key with 404 NOT_FOUND — which reads as "your key is
-    // broken" when it is not. That cost real debugging time, so the model is
-    // no longer a single hard-coded string: we try an explicit override
-    // first, then the floating aliases, and move on whenever one is missing
-    // or temporarily overloaded. Only the last failure is reported.
-    const candidates = [
-      process.env.GOOGLE_AI_MODEL,
-      "gemini-flash-latest",
-      "gemini-flash-lite-latest",
-    ].filter((m): m is string => Boolean(m));
-
-    let last: AskResult = { ok: false, note: "Gemini: no model available" };
-    for (const model of candidates) {
-      const attempt = await askGemini(model, question);
-      if (attempt.ok) return attempt;
-      last = attempt;
-      if (!attempt.retryable) return attempt;
-    }
-    return last;
-  },
+  ask: (question) => geminiGenerate({ system: ANSWER_SYSTEM, prompt: question, maxTokens: 1200 }),
 };
 
-/** One Gemini call. `retryable` marks the failures worth trying another model for. */
-async function askGemini(
-  model: string,
-  question: string,
-): Promise<AskResult & { retryable?: boolean }> {
-  {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-goog-api-key": cleanKey(process.env.GOOGLE_AI_API_KEY),
-          },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: ANSWER_SYSTEM }] },
-            contents: [{ role: "user", parts: [{ text: question }] }],
-            generationConfig: { maxOutputTokens: 700 },
-          }),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
+/**
+ * One Gemini request, with the model fallback chain.
+ *
+ * Google retires Gemini models aggressively, and a retired model answers a
+ * perfectly valid key with 404 NOT_FOUND — which reads as "your key is
+ * broken" when it is not. So: an explicit override first, then the floating
+ * aliases, moving on whenever one is missing or busy.
+ *
+ * Gemini is also the only one of the four with a genuinely free API tier,
+ * which is why the free scan's own reasoning (profiling the business,
+ * reading the answers) runs on it too — see lib/scan/reason.ts.
+ */
+export type GeminiRequest = {
+  system?: string;
+  prompt: string;
+  maxTokens: number;
+  /** A response schema: the answer comes back as JSON matching it. */
+  json?: Record<string, unknown>;
+  /** Ground the answer in Google Search. */
+  search?: boolean;
+  /** Per model attempt. */
+  timeoutMs?: number;
+  /** Across all attempts. */
+  budgetMs?: number;
+  /**
+   * "quality" tries Flash first (the visible Gemini answer); "speed" tries
+   * Flash-Lite first — faster, and a much larger free quota — for the scan's
+   * behind-the-scenes reasoning.
+   */
+  prefer?: "quality" | "speed";
+};
+
+/**
+ * A model that answered 429 RESOURCE_EXHAUSTED has used its free quota (per
+ * minute or per day). Skip it for a while instead of paying a round trip for
+ * the same refusal on every call; Flash-Lite's free allowance is far larger.
+ */
+const geminiCooldown = new Map<string, number>();
+
+export async function geminiGenerate(req: GeminiRequest): Promise<AskResult> {
+  const ordered =
+    req.prefer === "speed"
+      ? ["gemini-flash-lite-latest", "gemini-flash-latest"]
+      : ["gemini-flash-latest", "gemini-flash-lite-latest"];
+  const all = [cleanKey(process.env.GOOGLE_AI_MODEL), ...ordered].filter(Boolean);
+  const ready = all.filter((m) => (geminiCooldown.get(m) ?? 0) < Date.now());
+  const candidates = ready.length ? ready : all;
+  // One overall deadline across the fallback chain, like the other vendors.
+  const deadline = Date.now() + (req.budgetMs ?? 26_000);
+  let last: AskResult = { ok: false, note: "Gemini: no model available" };
+  for (const model of candidates) {
+    const left = deadline - Date.now();
+    if (left < 2_500) break;
+    const attempt = await geminiOnce(model, { ...req, timeoutMs: Math.min(req.timeoutMs ?? TIMEOUT_MS, left) });
+    if (!attempt.ok && / 429 /.test(attempt.note)) geminiCooldown.set(model, Date.now() + 10 * 60_000);
+    if (attempt.ok) return attempt;
+    last = attempt;
+    if (!attempt.retryable) return attempt;
+  }
+  return last;
+}
+
+async function geminiOnce(model: string, req: GeminiRequest): Promise<AskResult & { retryable?: boolean }> {
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": cleanKey(process.env.GOOGLE_AI_API_KEY) },
+      body: JSON.stringify({
+        ...(req.system ? { systemInstruction: { parts: [{ text: req.system }] } } : {}),
+        contents: [{ role: "user", parts: [{ text: req.prompt }] }],
+        ...(req.search ? { tools: [{ google_search: {} }] } : {}),
+        generationConfig: {
+          maxOutputTokens: req.maxTokens,
+          ...(req.json ? { responseMimeType: "application/json", responseSchema: req.json } : {}),
         },
-      );
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        // 404 = model retired, 429/503 = this model is busy. Both mean
-        // "try another model", not "this provider is broken".
-        const retryable = res.status === 404 || res.status === 429 || res.status === 503;
-        return {
-          ok: false,
-          retryable,
-          note: `Gemini API error ${res.status}${body ? `: ${body.slice(0, 120)}` : ""}`,
-        };
-      }
-      const data = (await res.json()) as {
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-      };
-      const text = (data.candidates?.[0]?.content?.parts ?? [])
-        .map((p) => p.text ?? "")
-        .join("")
-        .trim();
-      if (!text) return { ok: false, retryable: true, note: "Gemini returned an empty answer" };
-      return { ok: true, text };
-    } catch (err) {
-      return { ok: false, note: `Gemini request failed: ${err instanceof Error ? err.message : "unknown"}` };
+      }),
+      signal: AbortSignal.timeout(req.timeoutMs ?? TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      // 404 = model retired, 429/500/503 = this model is busy or out of
+      // free quota for now. All mean "try another model".
+      const retryable = [404, 429, 500, 503].includes(res.status);
+      return { ok: false, retryable, note: redact(`Gemini ${model}: HTTP ${res.status} ${body.slice(0, 160)}`) };
     }
+    const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const text = (data.candidates?.[0]?.content?.parts ?? [])
+      .map((p) => p.text ?? "")
+      .join("")
+      .trim();
+    if (!text) return { ok: false, retryable: true, note: `Gemini ${model}: empty answer` };
+    return { ok: true, text, model };
+  } catch (err) {
+    const name = (err as { name?: string })?.name;
+    const timedOut = name === "TimeoutError" || name === "AbortError";
+    return { ok: false, retryable: timedOut, note: redact(`Gemini ${model}: ${timedOut ? "timed out" : err instanceof Error ? err.message : "request failed"}`) };
   }
 }
 
@@ -421,6 +450,21 @@ const grok: Provider = {
 export const PROVIDERS: Provider[] = [chatgpt, gemini, claude, grok];
 
 export const configuredProviders = () => PROVIDERS.filter((p) => p.configured());
+
+/**
+ * The assistants the free scan asks. Only Gemini has a free API tier, so by
+ * default the free scan costs nothing to run and the paid assistants are
+ * shown as "in the full audit" — the audit (lib/scan/audit.ts) asks every
+ * configured assistant, and the customer's payment covers it.
+ * SCAN_FREE_ASSISTANTS=gemini,chatgpt,claude,grok restores all four.
+ */
+export function freeScanIds(): AssistantId[] {
+  const raw = (process.env.SCAN_FREE_ASSISTANTS ?? "gemini").toLowerCase();
+  const ids = raw.split(/[\s,]+/).filter(Boolean);
+  return PROVIDERS.map((p) => p.id).filter((id) => ids.includes(id));
+}
+
+export const freeScanProviders = () => configuredProviders().filter((p) => freeScanIds().includes(p.id));
 
 /**
  * The visitor-facing version of `missingNote`.

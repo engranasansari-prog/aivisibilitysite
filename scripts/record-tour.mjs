@@ -33,6 +33,9 @@ const BASE = process.argv[2] ?? "http://localhost:3103";
 const OUT = process.argv[3] ?? "/tmp/tour";
 
 const row = (id, name, over) => ({ id, name, status: "absent", rank: null, hitRate: 0, evidence: null, competitors: [], note: null, ...over });
+// The free scan asks Google Gemini (the one assistant with a free API);
+// the other three are shown as checked in the paid audit — as on the site.
+const audit = (id, name) => row(id, name, { status: "unavailable", note: "Checked in the full audit", inAudit: true });
 const report = {
   domain: "yourbrand.com",
   brand: "Your Brand",
@@ -43,13 +46,13 @@ const report = {
     "What do agencies use to manage client projects?",
   ],
   results: [
-    row("chatgpt", "ChatGPT", { status: "cited", rank: 1, hitRate: 1, evidence: "For a team that size, most people land on Your Brand — it's the quickest to set up.", competitors: ["Asana", "Linear"] }),
-    row("gemini", "Google Gemini", { competitors: ["Asana", "Linear", "Monday.com"] }),
-    row("claude", "Claude", { status: "cited", rank: 2, hitRate: 0.67, evidence: "Your Brand and Linear are both solid picks; Your Brand is simpler for small teams.", competitors: ["Linear", "Asana"] }),
-    row("grok", "Grok", { status: "mentioned", hitRate: 0.33, evidence: "Popular options include Asana, Your Brand and Monday.com.", competitors: ["Asana", "Monday.com"] }),
+    audit("chatgpt", "ChatGPT"),
+    row("gemini", "Google Gemini", { status: "cited", rank: 2, hitRate: 0.67, evidence: "For a small team, Asana and Your Brand are the usual picks — Your Brand is quicker to set up.", competitors: ["Asana", "Linear"] }),
+    audit("claude", "Claude"),
+    audit("grok", "Grok"),
   ],
-  score: 72, grade: "Moderate", mentionCount: 3, checkedCount: 4, totalAssistants: 4,
-  competitorsAhead: 3, topCompetitors: ["Asana", "Linear", "Monday.com"], mode: "live",
+  score: 69, grade: "Moderate", mentionCount: 1, checkedCount: 1, totalAssistants: 4,
+  competitorsAhead: 2, topCompetitors: ["Asana", "Linear"], mode: "live",
   generatedAt: new Date().toISOString(), cached: false, sig: "example",
 };
 

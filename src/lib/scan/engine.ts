@@ -1,5 +1,5 @@
 import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport } from "./types";
-import { PROVIDERS, configuredProviders, publicNote } from "./providers";
+import { PROVIDERS, freeScanIds, freeScanProviders, publicNote } from "./providers";
 import { analyzeAnswers, brandFromDomain, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
 import type { AskResult } from "./providers";
 
@@ -92,19 +92,45 @@ export function scoreFrom(results: AssistantResult[]): number {
   return Math.max(0, Math.min(100, Math.round(presence + position)));
 }
 
+/**
+ * One entry per business: "Intelligentsia" and "Intelligentsia Coffee" are the
+ * same company named two ways. Names are compared on their distinctive words
+ * only — generic ones like "Coffee", "Inc" or "Studio" are set aside — so
+ * those two merge while "Apple" and "Applebee's" stay apart.
+ */
+const GENERIC = new Set(
+  "the and of co company inc llc ltd plc corp corporation group gmbh hq official coffee roasters roastery cafe restaurant bakery dental dentistry clinic law firm studio studios agency software app apps labs lab tech technologies solutions services store shop hotel".split(" "),
+);
+
+export function dedupeNames(names: string[]): string[] {
+  const key = (s: string) => {
+    const words = s.toLowerCase().normalize("NFKD").split(/[^a-z0-9]+/).filter(Boolean);
+    const core = words.filter((w) => !GENERIC.has(w));
+    return (core.length ? core : words).join("");
+  };
+  const out: string[] = [];
+  for (const raw of names) {
+    const name = raw.trim();
+    const k = key(name);
+    if (k.length < 2) continue;
+    const i = out.findIndex((o) => key(o) === k);
+    if (i < 0) out.push(name);
+    else if (name.length > out[i].length) out[i] = name;
+  }
+  return out;
+}
+
 export const gradeFor = (score: number): ScanReport["grade"] =>
   score < 30 ? "Low" : score < 55 ? "Emerging" : score < 75 ? "Moderate" : "Strong";
 
 /** What we would check, and what we could not, for a domain we cannot scan now. */
 function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
-  const configured = new Set(configuredProviders().map((p) => p.id));
+  const free = new Set(freeScanIds());
   return {
     state: "queued",
     domain,
     brand: brandFromDomain(domain),
-    willCheck: PROVIDERS.filter((p) => configured.size === 0 || configured.has(p.id)).map(
-      (p) => p.name,
-    ),
+    willCheck: PROVIDERS.filter((p) => free.size === 0 || free.has(p.id)).map((p) => p.name),
     cannotCheck: [],
     reason,
   };
@@ -121,9 +147,25 @@ export function foldResults(
   providers: { id: string }[],
   asked: { assistant: AssistantId; question: string; result: AskResult }[],
   analyses: AnswerAnalysis[],
+  opts: { freeScan?: boolean } = {},
 ): AssistantResult[] {
   return PROVIDERS.map((p) => {
     if (!providers.some((c) => c.id === p.id)) {
+      // The free scan only asks assistants with a free API; the rest are
+      // checked in the paid audit. Saying so is both true and the upsell.
+      if (opts.freeScan) {
+        return {
+          id: p.id as AssistantId,
+          name: p.name,
+          status: "unavailable" as const,
+          rank: null,
+          hitRate: 0,
+          evidence: null,
+          competitors: [],
+          note: "Checked in the full audit",
+          inAudit: true,
+        };
+      }
       return {
         id: p.id as AssistantId,
         name: p.name,
@@ -192,7 +234,8 @@ export async function runScan(
     return { ...hit.report, cached: true };
   }
 
-  const providers = configuredProviders();
+  // Only the assistants with a free API tier — see freeScanIds().
+  const providers = freeScanProviders();
 
   // Nothing connected. We used to answer this with a seeded random score and
   // invented competitor names, captioned "sample" in small grey type at the
@@ -237,7 +280,7 @@ export async function runScan(
 
   const analyses = await analyzeAnswers(profile.brand, answers);
 
-  const results = foldResults(providers, asked, analyses);
+  const results = foldResults(providers, asked, analyses, { freeScan: true });
   const checked = results.filter((r) => r.status !== "unavailable");
 
   // Every assistant failed (bad key, outage, all unconfigured). Reporting a
@@ -253,7 +296,7 @@ export async function runScan(
   }
 
   const named = checked.filter((r) => r.status === "cited" || r.status === "mentioned");
-  const topCompetitors = Array.from(new Set(results.flatMap((r) => r.competitors))).slice(0, 5);
+  const topCompetitors = dedupeNames(results.flatMap((r) => r.competitors)).slice(0, 5);
   const score = scoreFrom(results);
 
   const report: ScanReport = {

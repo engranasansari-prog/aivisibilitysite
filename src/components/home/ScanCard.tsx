@@ -39,6 +39,7 @@ type ScanResult = {
     competitors: string[];
     note: string | null;
     attempted?: boolean;
+    inAudit?: boolean;
   }[];
 };
 
@@ -48,7 +49,17 @@ type ScanResult = {
  * finishes last. A live scan queries real assistants, so it can take a while —
  * the stepper keeps cycling until the answer lands.
  */
-export default function ScanCard({ connected, emailOn }: { connected: number; emailOn: boolean }) {
+export default function ScanCard({
+  connected,
+  emailOn,
+  freeNames,
+}: {
+  connected: number;
+  emailOn: boolean;
+  /** The assistants the free scan asks (the ones with a free API). */
+  freeNames: string[];
+}) {
+  const liveNames = freeNames.length ? freeNames : SCAN_PLATFORMS.map((p) => p.name);
   const [phase, setPhase] = useState<ScanPhase>("idle");
   const [step, setStep] = useState(0);
   const [query, setQuery] = useState("");
@@ -257,14 +268,15 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
           >
             {[
               "No credit card",
-              // Says what this deployment can genuinely query, not what the
-              // category can. Promising five assistants and checking two is
-              // the same overclaim this product exists to call out.
-              connected === 0
+              // Says what the free scan genuinely asks, not what the category
+              // or the paid audit covers. Promising four and checking one is
+              // the overclaim this product exists to call out.
+              freeNames.length === 0 || connected === 0
                 ? "Report sent by email"
-                : connected === 1
-                  ? "1 assistant connected"
-                  : `${connected} assistants connected`,
+                : freeNames.length >= 4
+                  ? "All 4 assistants checked live"
+                  : `${freeNames.join(" & ")} checked free`,
+              ...(freeNames.length > 0 && freeNames.length < 4 ? ["All four in the audit"] : []),
               "Real measured results",
             ].map((t) => (
               <span key={t} className="trust-item">
@@ -286,12 +298,19 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
             <Via pose="scan" size={54} />
             <div style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>
               {step >= 5
-                ? `Reading what each assistant said… ${elapsed}s`
-                : "Asking each assistant what it recommends…"}
+                ? `Reading what ${liveNames.length === 1 ? liveNames[0] : "each assistant"} said… ${elapsed}s`
+                : liveNames.length === 1
+                  ? `Asking ${liveNames[0]} what it recommends…`
+                  : "Asking each assistant what it recommends…"}
             </div>
           </div>
-          {SCAN_PLATFORMS.map((p, i) => {
-            const st = i < step ? "done" : i === step ? "active" : "pending";
+          {[...SCAN_PLATFORMS].sort((a, b) => Number(!liveNames.includes(a.name)) - Number(!liveNames.includes(b.name))).map((p) => {
+            // Only the assistants the free scan really asks are animated; the
+            // others are said to be in the audit, never shown as "querying".
+            const i = liveNames.indexOf(p.name);
+            const inAudit = i < 0;
+            const liveStep = Math.min(liveNames.length, Math.floor((step * liveNames.length) / 4));
+            const st = inAudit ? "audit" : i < liveStep ? "done" : i === liveStep ? "active" : "pending";
             return (
               <div
                 key={p.name}
@@ -303,7 +322,7 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
                   background: "var(--surface-1)",
                   border: "1px solid var(--border)",
                   borderRadius: 12,
-                  opacity: st === "pending" ? 0.45 : 1,
+                  opacity: st === "pending" ? 0.45 : st === "audit" ? 0.7 : 1,
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -313,7 +332,7 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
                       height: 9,
                       borderRadius: "50%",
                       flex: "none",
-                      background: st === "pending" ? "var(--border-soft)" : "var(--accent)",
+                      background: st === "pending" || st === "audit" ? "var(--border-soft)" : "var(--accent)",
                       ...(st !== "pending" ? {} : null),
                       ...(st === "active"
                         ? { animation: "cig-pulse 1s ease-in-out infinite" }
@@ -325,7 +344,7 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
                 <span
                   style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--muted)" }}
                 >
-                  {st === "done" ? "Analyzed" : st === "active" ? "Querying…" : "Queued"}
+                  {st === "audit" ? "In full audit" : st === "done" ? "Analyzed" : st === "active" ? "Querying…" : "Queued"}
                 </span>
               </div>
             );
@@ -388,11 +407,24 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
                 lineHeight: 1.5,
               }}
             >
-              <strong style={{ color: "var(--fg)" }}>{result.brand}</strong> is named by{" "}
-              <strong style={{ color: "var(--fg)" }}>
-                {result.mentionCount} of {result.checkedCount}
-              </strong>{" "}
-              assistants we could check
+              <strong style={{ color: "var(--fg)" }}>{result.brand}</strong>{" "}
+              {result.checkedCount === 1 ? (
+                <>
+                  is {result.mentionCount ? "named" : "not named"} by{" "}
+                  <strong style={{ color: "var(--fg)" }}>
+                    {result.results.find((r) => r.status !== "unavailable")?.name}
+                  </strong>
+                  {" "}(the free scan checks it live; the audit checks all four)
+                </>
+              ) : (
+                <>
+                  is named by{" "}
+                  <strong style={{ color: "var(--fg)" }}>
+                    {result.mentionCount} of {result.checkedCount}
+                  </strong>{" "}
+                  assistants we could check
+                </>
+              )}
               {result.topCompetitors.length > 0 && (
                 <>
                   {" "}— alongside{" "}
@@ -424,17 +456,23 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
                     padding: "11px 14px",
                     background: "var(--surface-1)",
                     borderRadius: 11,
-                    opacity: p.status === "unavailable" ? 0.55 : 1,
+                    opacity: p.inAudit ? 0.85 : p.status === "unavailable" ? 0.55 : 1,
                   }}
                 >
                   <div style={{ minWidth: 0 }}>
                     <span style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>
                       {p.name}
                     </span>
-                    {p.note && (
-                      <div style={{ color: "var(--muted-3)", fontSize: 12, marginTop: 2 }}>
-                        {p.note}
-                      </div>
+                    {p.inAudit ? (
+                      <Link href="/pricing#audit" className="in-audit-link">
+                        Checked in the $199 audit →
+                      </Link>
+                    ) : (
+                      p.note && (
+                        <div style={{ color: "var(--muted-3)", fontSize: 12, marginTop: 2 }}>
+                          {p.note}
+                        </div>
+                      )
                     )}
                     {!p.note && p.evidence && (
                       <div
@@ -486,6 +524,12 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
                           }
                     }
                   >
+                    {p.inAudit && (
+                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: 5, verticalAlign: "-1px" }}>
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    )}
                     {badge.text}
                   </span>
                 </div>
@@ -622,7 +666,9 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
             </button>
           </div>
           <p style={{ color: "var(--muted-3)", fontSize: 12, margin: "16px 0 0" }}>
-            {`Live scan of ${result.domain}${result.cached ? " (cached result)" : ""} — we asked each assistant the questions above and read what it answered.`}
+            {`Live scan of ${result.domain}${result.cached ? " (cached result)" : ""} — we asked ${
+              result.results.filter((r) => r.status !== "unavailable" || r.attempted).map((r) => r.name).join(", ") || "the assistants"
+            } the questions above and read every answer.`}
           </p>
         </div>
       )}

@@ -90,10 +90,17 @@ async function leadStep(name, fn) {
     const t = await p.evaluate(() => getComputedStyle(document.querySelector(".gradient-text"), "::before").transform);
     if (t === "none" || t.includes("matrix(0,")) throw new Error(t);
   });
-  await step("trust row shows real assistant count", async () => {
+  await step("trust row says what the free scan really checks", async () => {
     const t = await p.locator(".trust-item").allInnerTexts();
-    const n = Number(String((await (await p.request.get(BASE + "/api/health")).json()).connected).split("/")[0]);
-    const want = n === 0 ? /Report sent by email/ : new RegExp(`${n} assistants? connected`);
+    const h = await (await p.request.get(BASE + "/api/health")).json();
+    const n = Number(String(h.connected).split("/")[0]);
+    const free = h.freeScan ?? [];
+    const want =
+      n === 0 || free.length === 0
+        ? /Report sent by email/
+        : free.length >= 4
+          ? /All 4 assistants checked live/
+          : new RegExp(`${free.join(" & ")} checked free`);
     if (!t.some((x) => want.test(x))) throw new Error(JSON.stringify(t));
     return t.join(" · ");
   });
@@ -137,7 +144,7 @@ async function leadStep(name, fn) {
   await step("scan: every assistant has a state", async () => {
     const rows = await p.evaluate(() => document.querySelector("#scan").innerText);
     for (const n of ["ChatGPT", "Google Gemini", "Claude", "Grok"]) if (!rows.includes(n)) throw new Error("missing " + n);
-    const named = (rows.match(/Cited #\d|Not mentioned|Mentioned|No response|Not checked/g) || []);
+    const named = (rows.match(/Cited #\d|Not mentioned|Mentioned|No response|Not checked|In full audit/g) || []);
     if (named.length < 4) throw new Error("only " + named.length + " assistant states shown");
     return named.join(", ");
   });

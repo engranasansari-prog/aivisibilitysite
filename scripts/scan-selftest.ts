@@ -14,7 +14,7 @@
  * Run: node --experimental-strip-types scripts/scan-selftest.ts
  */
 
-import { foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/engine";
+import { dedupeNames, foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/engine";
 import { cleanQuote, type AnswerAnalysis } from "@/lib/scan/reason";
 import { verdictFor } from "@/lib/scan/verdict";
 import { webhookBody } from "@/lib/leads";
@@ -22,7 +22,9 @@ import { signReport, signToken, verifyReport, verifyToken } from "@/lib/scan/sig
 import { fixesFor } from "@/lib/scan/fixes";
 import { auditEmail, leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
 import type { AuditReport } from "@/lib/scan/audit";
-import { PROVIDERS, cleanKey, redact } from "@/lib/scan/providers";
+import { PROVIDERS, cleanKey, freeScanIds, redact } from "@/lib/scan/providers";
+import { parseJsonObject } from "@/lib/scan/reason";
+import { resultLabel } from "@/lib/scan/verdict";
 import { mailMode } from "@/lib/mail-config";
 import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
 
@@ -441,6 +443,35 @@ for (const [k, v] of [["OPENAI_API_KEY", savedKeys.o], ["XAI_API_KEY", savedKeys
   if (v === undefined) delete process.env[k];
   else process.env[k] = v;
 }
+
+
+console.log("\nthe free scan costs nothing: free-tier assistants only");
+const savedFree = process.env.SCAN_FREE_ASSISTANTS;
+delete process.env.SCAN_FREE_ASSISTANTS;
+check("by default the free scan asks Gemini only", freeScanIds(), ["gemini"]);
+process.env.SCAN_FREE_ASSISTANTS = "gemini, chatgpt,claude,grok";
+check("…and all four can be switched back on", freeScanIds(), ["chatgpt", "gemini", "claude", "grok"]);
+if (savedFree === undefined) delete process.env.SCAN_FREE_ASSISTANTS;
+else process.env.SCAN_FREE_ASSISTANTS = savedFree;
+const freeFold = foldResults(
+  [{ id: "gemini" }],
+  [{ assistant: "gemini", question: "q1", result: { ok: true, text: "Acme is great" } }],
+  [analysis("gemini", "q1", { mentioned: true, rank: 1 })],
+  { freeScan: true },
+);
+check("assistants the free scan skipped are marked for the audit", freeFold.filter((r) => r.inAudit).map((r) => r.id), ["chatgpt", "claude", "grok"]);
+check("…labelled 'In full audit', never as a miss", resultLabel(freeFold.find((r) => r.id === "claude")!).text, "In full audit");
+check("…and left out of the score", scoreFrom(freeFold), scoreFrom(freeFold.filter((r) => !r.inAudit)));
+check("Gemini's own result still counts", freeFold.find((r) => r.id === "gemini")?.status, "cited");
+
+check("one competitor named two ways is listed once", dedupeNames(["Intelligentsia", "Counter Culture", "Intelligentsia Coffee", "intelligentsia"]), ["Intelligentsia Coffee", "Counter Culture"]);
+check("…but different businesses stay apart", dedupeNames(["Apple", "Applebee's", "Asana", "Asana Rebel"]), ["Apple", "Applebee's", "Asana", "Asana Rebel"]);
+
+console.log("\nreading a model's JSON");
+check("plain JSON", parseJsonObject('{"brand":"Acme","questions":["a"]}')?.brand, "Acme");
+check("inside a code fence", parseJsonObject('```json\n{"brand":"Acme"}\n```')?.brand, "Acme");
+check("with prose around it", parseJsonObject('Here you go: {"brand":"Acme"} Hope that helps!')?.brand, "Acme");
+check("garbage is null, not a crash", parseJsonObject("no json here"), null);
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
 process.exit(failures ? 1 : 0);
