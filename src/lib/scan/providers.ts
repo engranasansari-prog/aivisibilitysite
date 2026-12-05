@@ -90,6 +90,9 @@ type Vendor = {
   pick: (ids: string[]) => string[];
   params: (model: string) => Record<string, unknown>;
   billing: string;
+  /** Where a new key is made, and the variable it goes in. */
+  keys: string;
+  env: string;
 };
 
 type Attempt = AskResult & { retryable?: boolean; gone?: boolean };
@@ -100,8 +103,13 @@ const discovered = new Map<string, string[]>();
 
 function explain(v: Vendor, status: number, body: string): { fatal: boolean; hint: string } {
   const noCredit = /insufficient_quota|exceeded your current quota|credit|billing|payment|spending limit/i.test(body);
-  if (status === 401) {
-    return { fatal: true, hint: `${v.label} rejected the API key (401). Copy it again into Vercel with nothing around it, then redeploy.` };
+  // xAI answers a wrong key with a 400, not a 401 — match the words too.
+  const badKey = /incorrect api key|invalid api key|invalid_api_key|api key not valid|invalid authentication/i.test(body);
+  if (status === 401 || badKey) {
+    return {
+      fatal: true,
+      hint: `${v.label} rejected the API key — it is wrong, or it was deleted. Create a new key at ${v.keys}, paste it into Vercel as ${v.env}, and redeploy.`,
+    };
   }
   if ((status === 429 || status === 403 || status === 402) && noCredit) {
     return { fatal: true, hint: `${v.label}'s account has no credit, so every request is refused. Add credit at ${v.billing}.` };
@@ -233,6 +241,8 @@ const OPENAI: Vendor = {
       ? { max_completion_tokens: 2500, reasoning_effort: "low" }
       : { max_completion_tokens: 900 },
   billing: "platform.openai.com → Settings → Billing",
+  keys: "platform.openai.com → API keys",
+  env: "OPENAI_API_KEY",
 };
 
 const XAI: Vendor = {
@@ -246,6 +256,8 @@ const XAI: Vendor = {
   params: (model) =>
     /mini/.test(model) ? { max_tokens: 1500, reasoning_effort: "low" } : { max_tokens: 1200 },
   billing: "console.x.ai → Billing",
+  keys: "console.x.ai → API Keys",
+  env: "XAI_API_KEY",
 };
 
 /** Lower is better: fast non-reasoning models, then minis, then the rest. */

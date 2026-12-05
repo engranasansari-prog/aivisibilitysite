@@ -431,6 +431,11 @@ check("Grok falls through a missing model to the next", [r.ok, r.ok ? r.model : 
 check("…sending the cleaned key", calls[0].auth, "Bearer xai-test");
 check("…and asks the mini model to keep its reasoning short", calls[1].body?.reasoning_effort, "low");
 
+mockFetch(() => reply(400, { code: "invalid-argument", error: "Incorrect API key provided. You can obtain an API key from https://console.x.ai." }));
+r = await grokP.ask("best pm tool?");
+check("xAI's 400 for a wrong key stops at once", calls.length, 1);
+check("…and says where to make a new key", !r.ok && Boolean(r.hint?.includes("console.x.ai → API Keys")), true);
+
 globalThis.fetch = realFetch;
 for (const [k, v] of [["OPENAI_API_KEY", savedKeys.o], ["XAI_API_KEY", savedKeys.x], ["OPENAI_MODEL", savedKeys.om], ["XAI_MODEL", savedKeys.xm]] as const) {
   if (v === undefined) delete process.env[k];
