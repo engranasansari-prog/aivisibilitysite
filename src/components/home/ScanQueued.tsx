@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Via from "@/components/via/Via";
 
 export type QueuedScan = {
   state: "queued";
@@ -73,9 +74,12 @@ export default function ScanQueued({
           </span>
           Scan requested
         </div>
-        <h3 className="queued-title">
-          We’ll run the scan for {scan.domain} and send it to {email}.
-        </h3>
+        <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+          <h3 className="queued-title" style={{ flex: 1 }}>
+            We’ll run the scan for {scan.domain} and send it to {email}.
+          </h3>
+          <Via pose="celebrate" size={72} />
+        </div>
         <p className="queued-body">
           You’ll get the real figures: which assistants named you, where you ranked, the exact
           questions we asked, and who got recommended instead. One email, no sequence.
@@ -94,10 +98,13 @@ export default function ScanQueued({
         Ready to scan {scan.domain}
       </div>
 
-      <h3 className="queued-title">
-        We’ll ask every assistant what it recommends in your category — then tell you whether
-        your name came up.
-      </h3>
+      <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+        <h3 className="queued-title" style={{ flex: 1 }}>
+          We’ll ask every assistant what it recommends in your category — then tell you whether
+          your name came up.
+        </h3>
+        <Via pose="think" size={72} />
+      </div>
 
       <div className="queued-grid">
         <div>

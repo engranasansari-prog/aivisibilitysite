@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import OrderForm from "@/components/OrderForm";
 import Eyebrow from "@/components/motion/Eyebrow";
+import Via from "@/components/via/Via";
 
 export const metadata: Metadata = {
   title: "Thank you",
@@ -16,7 +17,8 @@ export const metadata: Metadata = {
 export default function ThanksPage() {
   return (
     <>
-      <div style={{ padding: "170px 28px 30px", maxWidth: 900, margin: "0 auto" }}>
+      <div className="page-with-via" style={{ padding: "170px 28px 30px", maxWidth: 900, margin: "0 auto" }}>
+        <Via pose="celebrate" size={132} className="page-via" />
         <Eyebrow>Payment received</Eyebrow>
         <h1
           style={{

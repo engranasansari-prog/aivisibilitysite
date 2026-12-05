@@ -386,7 +386,8 @@ async function leadStep(name, fn) {
   const pass = results.filter((r) => r.pass).length;
   for (const r of results) console.log(`${r.pass ? "  ✓" : "  ✗"} ${r.name}${r.detail ? "  — " + r.detail : ""}`);
   console.log(`\n${pass}/${results.length} passed`);
-  const uniqErr = [...new Set(consoleErrors)];
+  // A 404 page is *supposed* to log its own 404 — that one is the test.
+  const uniqErr = [...new Set(consoleErrors)].filter((x) => !x.startsWith("/nope-nope:"));
   console.log(`console errors: ${uniqErr.length ? "\n    " + uniqErr.slice(0, 12).join("\n    ") : "none"}`);
   const uniqReq = [...new Set(failedReqs)].filter((x) => !x.includes("nope-nope") && !x.includes("this-does-not-exist") && !x.includes("not a domain"));
   console.log(`failed requests: ${uniqReq.length ? "\n    " + uniqReq.slice(0, 12).join("\n    ") : "none"}`);

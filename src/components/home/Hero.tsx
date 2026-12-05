@@ -6,6 +6,7 @@ import { EASE, prefersReducedMotion } from "@/components/motion/util";
 import { PLATFORM_CHIPS } from "@/lib/content";
 import ScanCard from "./ScanCard";
 import HeroReport from "./HeroReport";
+import Via from "@/components/via/Via";
 
 /**
  * Home hero with the staggered entrance sequence:
@@ -171,7 +172,10 @@ export default function Hero({ connected, emailOn }: { connected: number; emailO
         </p>
         </div>
         <div ref={panelRef} className="hero-panel">
-          <HeroReport />
+          <div className="hr-wrap">
+            <Via pose="wave" size={118} className="hr-via" />
+            <HeroReport />
+          </div>
         </div>
       </div>
 

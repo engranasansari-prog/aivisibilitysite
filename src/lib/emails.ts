@@ -49,7 +49,7 @@ function shell(preheader: string, body: string, footer: string): string {
 <tr><td align="center" style="padding:28px 12px 36px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
 <tr><td style="padding:0 6px 16px;font-family:${FONT};font-size:17px;font-weight:800;color:${C.ink};letter-spacing:-0.01em;">
-<a href="${SITE_URL}" style="color:${C.ink};text-decoration:none;">SeenVia <span style="background:${C.lime};padding:1px 5px;border-radius:4px;">AI</span></a></td></tr>
+<a href="${SITE_URL}" style="color:${C.ink};text-decoration:none;"><img src="${SITE_URL}/media/via-avatar.png" width="30" height="30" alt="" style="display:inline-block;vertical-align:middle;border:0;margin:0 8px 0 0;">SeenVia <span style="background:${C.lime};padding:1px 5px;border-radius:4px;">AI</span></a></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.line};border-radius:16px;padding:30px 28px;font-family:${FONT};color:${C.ink};">
 ${body}
 </td></tr>

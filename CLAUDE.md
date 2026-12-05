@@ -72,6 +72,8 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/app/thanks/` + `src/components/OrderForm.tsx` | Where Stripe redirects after payment (`/thanks?offer=audit` or `?offer=done-for-you`). Collects website + competitors and posts a `kind: "order"` lead. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
 | `src/components/home/HeroReport.tsx` | The hero banner: an example report card (labelled as an example, brand is literally "yourbrand.com"). |
+| `src/lib/via.ts` + `src/components/via/Via.tsx` | Via, the brand character: an AI answer bubble with a highlighter. One SVG source, six poses (`wave`, `scan`, `celebrate`, `think`, `lost`, `avatar`); motion in globals.css under `.via-anim`, off under reduced motion. Placed in the hero, scan wait, result (pose follows the score), queued state, contact, thanks and 404. |
+| `scripts/render-via.ts` | Renders Via to `public/media/via-avatar.png` (email header) and `via-wave.png`. Re-run after changing `via.ts`. |
 | `scripts/record-tour.mjs` | Re-records `public/media/tour.*` — see "Re-recording the product tour". |
 | `src/components/ScrollNav.tsx` | Floating up/down buttons on every page. Down snaps to the next block when one starts within ~1.25 screens, else pages one screen. |
 

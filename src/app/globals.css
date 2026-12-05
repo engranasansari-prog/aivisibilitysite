@@ -3524,3 +3524,200 @@ body > * {
   background: rgba(200, 255, 77, 0.14);
   color: var(--accent);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   VIA — the character (components/via/Via.tsx, lib/via.ts)
+   Every part animates around its own box (transform-box: fill-box), so the
+   origins below are relative to the part, not the 240×240 canvas.
+   ═══════════════════════════════════════════════════════════════════════ */
+.via {
+  display: block;
+  overflow: visible;
+  flex: none;
+}
+
+.via-anim .via-blink,
+.via-anim .via-bob,
+.via-anim .via-hop,
+.via-anim .via-sway,
+.via-anim .via-wave-arm,
+.via-anim .via-dot,
+.via-anim .via-spark,
+.via-anim .via-thought,
+.via-anim .via-shadow {
+  transform-box: fill-box;
+}
+
+.via-anim .via-blink {
+  transform-origin: center;
+  animation: via-blink 4.6s infinite;
+}
+@keyframes via-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+
+.via-anim .via-bob {
+  animation: via-bob 3.2s ease-in-out infinite;
+}
+@keyframes via-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.via-anim .via-wave-arm {
+  transform-origin: 100% 100%;
+  animation: via-wave 2.6s ease-in-out infinite;
+}
+@keyframes via-wave {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  65% { transform: rotate(18deg); }
+  75% { transform: rotate(-8deg); }
+  85% { transform: rotate(14deg); }
+}
+
+.via-anim .via-look {
+  animation: via-blink 4.6s infinite, via-look 2.8s ease-in-out infinite;
+}
+@keyframes via-look {
+  0%, 100% { translate: -3px 0; }
+  50% { translate: 4px 0; }
+}
+
+.via-anim .via-dot {
+  transform-origin: center;
+  animation: via-dot 1.2s ease-in-out infinite;
+}
+.via-anim .via-dot2 { animation-delay: 0.15s; }
+.via-anim .via-dot3 { animation-delay: 0.3s; }
+@keyframes via-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+
+.via-anim .via-hop {
+  animation: via-hop 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+@keyframes via-hop {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-12px); }
+}
+.via-anim .via-hop-shadow {
+  transform-origin: center;
+  animation: via-hop-shadow 1.6s cubic-bezier(0.3, 0, 0.3, 1) infinite;
+}
+@keyframes via-hop-shadow {
+  0%, 60%, 100% { transform: scaleX(1); opacity: 0.1; }
+  30% { transform: scaleX(0.75); opacity: 0.06; }
+}
+
+.via-anim .via-spark {
+  transform-origin: center;
+  animation: via-spark 1.8s ease-in-out infinite;
+}
+.via-anim .via-spark2 { animation-delay: 0.5s; }
+.via-anim .via-spark3 { animation-delay: 1s; }
+@keyframes via-spark {
+  0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.4; }
+  50% { transform: scale(1.1) rotate(20deg); opacity: 1; }
+}
+
+.via-anim .via-thought {
+  transform-origin: center;
+  animation: via-thought 2.4s ease-in-out infinite;
+}
+.via-anim .via-thought2 { animation-delay: 0.25s; }
+.via-anim .via-thought3 { animation-delay: 0.5s; }
+@keyframes via-thought {
+  0%, 100% { opacity: 0.2; transform: scale(0.8); }
+  40%, 70% { opacity: 1; transform: scale(1); }
+}
+
+.via-anim .via-sway {
+  transform-origin: 50% 100%;
+  animation: via-sway 3.4s ease-in-out infinite;
+}
+@keyframes via-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .via-anim *,
+  .via-anim .via-look {
+    animation: none !important;
+  }
+}
+
+/* Via presenting the example report: sits on the card's top-left corner. */
+.hr-wrap {
+  position: relative;
+}
+.hr-via {
+  position: absolute;
+  top: -62px;
+  left: -40px;
+  z-index: 2;
+  filter: drop-shadow(0 10px 18px rgba(21, 23, 28, 0.12));
+}
+.hr-wrap .hr-head {
+  padding-left: 52px;
+}
+@media (max-width: 1040px) {
+  .hr-via {
+    left: -10px;
+  }
+}
+@media (max-width: 520px) {
+  .hr-via {
+    width: 86px;
+    height: 86px;
+    top: -44px;
+    left: -8px;
+  }
+  .hr-wrap .hr-head {
+    padding-left: 44px;
+  }
+}
+
+/* Result header: score · summary · Via on wide screens; on phones Via moves
+   up beside the score instead of sitting alone on its own row. */
+.result-summary {
+  order: 1;
+}
+.result-via {
+  order: 2;
+}
+@media (max-width: 560px) {
+  .result-via {
+    order: 1;
+    margin-left: auto;
+    width: 64px;
+    height: 64px;
+  }
+  .result-summary {
+    order: 2;
+  }
+}
+
+/* Via beside a page heading (contact, thanks): in the margin outside the
+   text column on wide screens, above the eyebrow everywhere else, so it can
+   never sit on top of the headline. */
+.page-with-via {
+  position: relative;
+}
+.page-via {
+  width: 104px;
+  height: 104px;
+  margin: -24px 0 10px -6px;
+}
+@media (min-width: 1240px) {
+  .page-via {
+    position: absolute;
+    width: 132px;
+    height: 132px;
+    right: -150px;
+    top: 156px;
+    margin: 0;
+  }
+}

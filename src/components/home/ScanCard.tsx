@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
 import ReportGate from "./ReportGate";
+import Via from "@/components/via/Via";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
@@ -281,10 +282,13 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
 
       {phase === "scanning" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }} aria-live="polite">
-          <div style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
-            {step >= 5
-              ? `Reading what each assistant said… ${elapsed}s`
-              : "Querying assistants for your category…"}
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 4 }}>
+            <Via pose="scan" size={54} />
+            <div style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>
+              {step >= 5
+                ? `Reading what each assistant said… ${elapsed}s`
+                : "Asking each assistant what it recommends…"}
+            </div>
           </div>
           {SCAN_PLATFORMS.map((p, i) => {
             const st = i < step ? "done" : i === step ? "active" : "pending";
@@ -375,6 +379,7 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
               </span>
             </div>
             <div
+              className="result-summary"
               style={{
                 flex: 1,
                 minWidth: 220,
@@ -398,6 +403,11 @@ export default function ScanCard({ connected, emailOn }: { connected: number; em
               )}
               . {verdictFor(result)}
             </div>
+            <Via
+              pose={result.score >= 75 ? "celebrate" : result.score >= 55 ? "wave" : "think"}
+              size={84}
+              className="result-via"
+            />
           </div>
           <div style={{ display: "grid", gap: 8 }}>
             {result.results.map((p) => {

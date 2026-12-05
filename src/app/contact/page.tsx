@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ContactForm from "@/components/ContactForm";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
+import Via from "@/components/via/Via";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
 
@@ -21,7 +22,8 @@ export default function ContactPage() {
           { name: "Contact", path: "/contact" },
         ])}
       />
-      <div style={{ padding: "170px 28px 40px", maxWidth: 900, margin: "0 auto" }}>
+      <div className="page-with-via" style={{ padding: "170px 28px 40px", maxWidth: 900, margin: "0 auto" }}>
+        <Via pose="wave" size={132} className="page-via" />
         <Eyebrow>Contact</Eyebrow>
         <Reveal
           as="h1"
