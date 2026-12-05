@@ -45,7 +45,7 @@ export const FOOTER_COLUMNS: { title: string; links: { text: string; href: strin
     links: [
       { text: "All resources", href: "/resources" },
       { text: "Glossary", href: "/resources/glossary" },
-      { text: "Company & brand facts", href: "/company" },
+      { text: "Company", href: "/company" },
       { text: "Contact", href: "/contact" },
     ],
   },

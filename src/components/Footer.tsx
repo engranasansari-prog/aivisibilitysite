@@ -3,6 +3,7 @@ import { FOOTER_COLUMNS } from "@/lib/content";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 import SparkMark from "./SparkMark";
 import NewsletterForm from "./NewsletterForm";
+import Via from "./via/Via";
 
 export default function Footer() {
   return (
@@ -39,19 +40,9 @@ export default function Footer() {
                 margin: "0 0 16px",
               }}
             >
-              Be the answer AI gives. AI visibility, AEO, GEO and local SEO for businesses of
-              every size.
+              Be the answer AI gives. We show businesses what ChatGPT, Gemini, Claude and Grok say
+              about them — and fix it.
             </p>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 12,
-                color: "var(--muted-3)",
-                letterSpacing: "0.04em",
-              }}
-            >
-              US-based · Expanding to EU &amp; Australia
-            </div>
             <NewsletterForm />
           </div>
           {FOOTER_COLUMNS.map((col) => (
@@ -106,8 +97,11 @@ export default function Footer() {
           </div>
         </div>
         <div className="footer-giant" aria-hidden="true">
-          {BRAND_SHORT}
-          <span className="footer-giant-ai">AI</span>
+          <span>{BRAND_SHORT}</span>
+          <span className="footer-giant-ai">
+            AI
+            <Via pose="wave" size={110} className="footer-via" />
+          </span>
         </div>
       </div>
     </footer>

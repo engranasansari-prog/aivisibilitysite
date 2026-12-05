@@ -5,6 +5,7 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import AnswerMosaic from "@/components/company/AnswerMosaic";
 import BrandFacts from "@/components/company/BrandFacts";
+import Via from "@/components/via/Via";
 import Stagger from "@/components/motion/Stagger";
 import { VALUES } from "@/lib/content";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/company" },
   title: "Company & Brand Facts",
   description:
-    "We help businesses stay findable in the age of AI answers. US-based, expanding to EU and Australia. Citable facts, boilerplate and what we do not claim.",
+    "We help businesses stay findable in the age of AI answers: what we do, how we measure it, and what we do not claim.",
 };
 
 export default function CompanyPage() {
@@ -61,7 +62,9 @@ export default function CompanyPage() {
       {/* An honest statement of where we are, in place of borrowed credibility */}
       <div style={{ padding: "0 28px 60px", maxWidth: 960, margin: "0 auto" }}>
         <Reveal
+          className="today-note"
           style={{
+            position: "relative",
             border: "1px solid color-mix(in srgb, var(--accent-ink) 22%, transparent)",
             borderRadius: 22,
             padding: 38,
@@ -69,6 +72,7 @@ export default function CompanyPage() {
               "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 22%, transparent), var(--surface-1))",
           }}
         >
+          <Via pose="think" size={112} className="today-via" />
           <div
             style={{
               fontFamily: "var(--font-mono)",
@@ -144,123 +148,6 @@ export default function CompanyPage() {
           </div>
         ))}
       </Stagger>
-
-      {/* where we're headed */}
-      <div style={{ padding: "20px 28px 110px", maxWidth: 1200, margin: "0 auto" }}>
-        <Reveal
-          className="panel-pad"
-          style={{
-            position: "relative",
-            background: "var(--surface-1)",
-            border: "1px solid var(--border-soft)",
-            borderRadius: 28,
-            overflow: "hidden",
-          }}
-        >
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              top: -160,
-              right: -100,
-              width: 600,
-              height: 400,
-              background:
-                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-soft) 34%, transparent), transparent 65%)",
-            }}
-          />
-          <div style={{ position: "relative" }}>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 11.5,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: "var(--accent-ink)",
-                marginBottom: 14,
-              }}
-            >
-              Where we’re headed
-            </div>
-            <Reveal
-              as="h2"
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 700,
-                fontSize: "clamp(26px,3.4vw,42px)",
-                letterSpacing: "-0.03em",
-                color: "var(--fg)",
-                margin: "0 0 36px",
-                maxWidth: "20ch",
-              }}
-            >
-              Starting in the US. Expanding to the world.
-            </Reveal>
-            <Stagger
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))",
-                gap: 24,
-              }}
-            >
-              {[
-                {
-                  when: "NOW",
-                  place: "United States",
-                  body: "Serving US businesses of every size with transparent USD pricing.",
-                  active: true,
-                },
-                {
-                  when: "NEXT",
-                  place: "Europe",
-                  body: "Localized visibility across EU languages, models and regulation.",
-                  active: false,
-                },
-                {
-                  when: "THEN",
-                  place: "Australia",
-                  body: "Bringing AI visibility to APAC businesses and local search.",
-                  active: false,
-                },
-              ].map((col) => (
-                <div
-                  key={col.when}
-                  style={{
-                    borderTop: col.active
-                      ? "1px solid color-mix(in srgb, var(--accent-ink) 42%, transparent)"
-                      : "1px solid var(--border-soft)",
-                    paddingTop: 18,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 12,
-                      color: col.active ? "var(--accent-ink)" : "var(--muted-2)",
-                    }}
-                  >
-                    {col.when}
-                  </div>
-                  <h3
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontWeight: 700,
-                      fontSize: 22,
-                      color: "var(--fg)",
-                      margin: "8px 0",
-                    }}
-                  >
-                    {col.place}
-                  </h3>
-                  <p style={{ color: "var(--muted)", fontSize: 14.5, lineHeight: 1.5, margin: 0 }}>
-                    {col.body}
-                  </p>
-                </div>
-              ))}
-            </Stagger>
-          </div>
-        </Reveal>
-      </div>
 
       {/* Citable facts — folded in from the old /press page. Separating them
           split the company's story across two URLs for no benefit. */}

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { observeReveal } from "@/components/motion/observer";
 import { prefersReducedMotion } from "@/components/motion/util";
+import { viaSvg } from "@/lib/via";
 
 /**
  * Five kinds of business, one answer.
@@ -19,12 +20,15 @@ import { prefersReducedMotion } from "@/components/motion/util";
  */
 
 const BUSINESSES = [
-  { x: 150, label: "shop" },
-  { x: 348, label: "store" },
-  { x: 545, label: "app" },
-  { x: 742, label: "enterprise" },
-  { x: 940, label: "agency" },
+  { x: 150, label: "shop", name: "Local" },
+  { x: 348, label: "store", name: "E-commerce" },
+  { x: 545, label: "app", name: "SaaS" },
+  { x: 742, label: "enterprise", name: "Enterprise" },
+  { x: 940, label: "agency", name: "Agencies" },
 ];
+
+// Via, holding up the answer with its highlighter — the brand in the picture.
+const VIA = viaSvg("celebrate").inner;
 
 const BASE = 556;
 const JOIN = { x: 545, y: 214 };
@@ -83,7 +87,7 @@ export default function SolutionsDiagram() {
       className="sol-diagram"
       viewBox="0 0 1088 608"
       role="img"
-      aria-label="Five kinds of business — a local shop, an online store, a software product, an enterprise and an agency — all feeding into a single AI answer, in which one brand is named."
+      aria-label="Five kinds of business — a local shop, an online store, a software product, an enterprise and an agency — all feeding into a single AI answer, in which one brand is named and highlighted by Via, the SeenVia AI character."
     >
       {/* the answer the assistant gives */}
       <rect
@@ -161,6 +165,14 @@ export default function SolutionsDiagram() {
       </g>
 
       <line x1="36" y1="560" x2="1052" y2="560" stroke="var(--border-strong)" strokeWidth="2" />
+
+      {BUSINESSES.map((b) => (
+        <text key={b.name} x={b.x} y="596" textAnchor="middle" className="sol-label">
+          {b.name}
+        </text>
+      ))}
+
+      <svg x="724" y="-18" width="136" height="136" viewBox="0 0 240 240" className="via via-anim" dangerouslySetInnerHTML={{ __html: VIA }} />
     </svg>
   );
 }

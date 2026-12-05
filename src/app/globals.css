@@ -913,28 +913,56 @@ img {
   color: var(--fg);
 }
 
+/* The closing wordmark: solid ink, with "AI" on the brand's highlighter
+   stroke and Via waving from its corner. (It used to be a 13% outline that
+   nobody could see.) */
 .footer-giant {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.14em;
   font-family: var(--font-display);
   font-weight: 800;
-  /* "SEENVIA" runs longer than the old wordmark, so it scales a touch smaller. */
-  font-size: clamp(66px, 14.5vw, 196px);
-  line-height: 0.78;
-  letter-spacing: -0.04em;
-  text-align: center;
-  text-transform: uppercase;
-  color: transparent;
-  -webkit-text-stroke: 1px rgba(21, 23, 28, 0.13);
-  margin-top: 40px;
-  transform: translateY(18%);
+  font-size: clamp(60px, 13.2vw, 184px);
+  line-height: 0.86;
+  letter-spacing: -0.05em;
+  color: var(--fg);
+  margin: 48px 0 0;
+  padding-bottom: 0.1em;
   user-select: none;
   white-space: nowrap;
 }
-
-/* The "AI" rides as a filled accent against the outlined wordmark. */
 .footer-giant-ai {
-  -webkit-text-stroke: 0;
-  color: var(--accent);
-  margin-left: 0.08em;
+  position: relative;
+  z-index: 0;
+  padding: 0 0.05em;
+}
+.footer-giant-ai::before {
+  content: "";
+  position: absolute;
+  left: -0.02em;
+  right: -0.04em;
+  bottom: 0.14em;
+  height: 0.4em;
+  border-radius: 0.05em;
+  background: var(--accent);
+  transform: skewX(-8deg);
+  z-index: -1;
+}
+.footer-via {
+  position: absolute;
+  top: -0.32em;
+  right: -0.62em;
+  width: 0.62em !important;
+  height: 0.62em !important;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 8px 14px rgba(21, 23, 28, 0.14));
+}
+@media (max-width: 640px) {
+  .footer-giant .footer-via {
+    display: none;
+  }
 }
 
 
@@ -5185,5 +5213,629 @@ body > * {
   .st {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PAGE ART (components/art/*) — one illustration per page hero, in the
+   homepage stage's language: white cards, lime marks, glass chips, Via.
+   .ph is the two-column page hero they sit in.
+   ═══════════════════════════════════════════════════════════════════════ */
+.ph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+  gap: 40px;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 150px 28px 56px;
+}
+.ph-copy {
+  min-width: 0;
+}
+.ph-art {
+  min-width: 0;
+}
+.ph-copy h1 {
+  text-wrap: balance;
+}
+@media (max-width: 980px) {
+  .ph {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 128px;
+  }
+}
+
+.art {
+  --art-h: 440px;
+  position: relative;
+  height: var(--art-h);
+  display: grid;
+  place-items: center;
+}
+.art-glow {
+  position: absolute;
+  inset: 4% 2%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 34%, transparent), transparent 66%);
+  filter: blur(26px);
+  pointer-events: none;
+}
+.art-dots {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(21, 23, 28, 0.13) 1.2px, transparent 1.3px);
+  background-size: 18px 18px;
+  mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 35%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 35%, transparent 78%);
+  pointer-events: none;
+}
+.art-card {
+  position: relative;
+  background: var(--surface-1);
+  border: 1px solid var(--border-soft);
+  border-radius: 20px;
+  box-shadow:
+    0 34px 64px -26px rgba(21, 23, 28, 0.3),
+    0 12px 26px -12px rgba(21, 23, 28, 0.12);
+}
+.art-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.art-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.art-chip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px 10px 10px;
+  background: color-mix(in srgb, var(--surface-1) 88%, transparent);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  border: 1px solid var(--border-soft);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--fg);
+  animation: st-float 7s ease-in-out infinite;
+}
+.art-chip b {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+}
+.art-chip small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.art-check {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: none;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  font-size: 15px;
+}
+.art-caption-link {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+/* Platform: the score rising through Measure → Fix → Prove. */
+.pa-card {
+  width: min(430px, 92%);
+  padding: 18px 18px 10px;
+  transform: rotate(-1.5deg);
+}
+.pa-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pa-score {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 6px 0 2px;
+}
+.pa-score b {
+  font-family: var(--font-display);
+  font-size: 46px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.pa-score span {
+  color: var(--muted);
+  font-weight: 700;
+}
+.pa-score em {
+  margin-left: 10px;
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.pa-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.pa-mile-text {
+  font-family: var(--font-body, inherit);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.pa-month {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--muted);
+}
+.pa-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: pa-draw 1.6s var(--ease) 0.2s backwards;
+}
+.pa-area {
+  animation: st-fade 1s ease 1s backwards;
+}
+.pa-pt,
+.pa-mile {
+  animation: st-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes pa-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.pa-chip-fix {
+  left: -2%;
+  bottom: 1%;
+}
+.pa-chip-ai {
+  right: 0;
+  top: 7%;
+  animation-delay: -3s;
+  animation-duration: 8s;
+}
+.pa-dots {
+  display: grid;
+  grid-template-columns: repeat(2, 10px);
+  gap: 4px;
+  padding: 3px;
+}
+.pa-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.pa-via {
+  position: absolute;
+  right: -1%;
+  bottom: -1%;
+  z-index: 4;
+  filter: drop-shadow(0 12px 18px rgba(21, 23, 28, 0.16));
+}
+
+/* Pricing: three pages of the audit, fanned. */
+.pr-stack {
+  position: relative;
+  width: min(340px, 78%);
+  height: 270px;
+}
+.pr-doc {
+  position: absolute;
+  inset: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border-soft);
+  border-radius: 18px;
+  padding: 16px 16px 14px;
+  box-shadow:
+    0 30px 56px -24px rgba(21, 23, 28, 0.3),
+    0 10px 22px -12px rgba(21, 23, 28, 0.12);
+}
+.pr-doc-3 {
+  transform: translate(-64px, 22px) rotate(-10deg);
+}
+.pr-doc-2 {
+  transform: translate(58px, -16px) rotate(7deg);
+}
+.pr-doc-1 {
+  transform: translate(0, 34px) rotate(-1.5deg);
+}
+.pr-doc-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+.pr-n {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  flex: none;
+}
+.pr-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.pr-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--body-muted);
+}
+.pr-doc-2 .pr-rows li {
+  justify-content: flex-start;
+}
+.pr-rows b {
+  color: var(--fg);
+}
+.pr-pill {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.pr-pill.is-good {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.pr-pill.is-bad {
+  background: #fde8e4;
+  color: #9f2d1b;
+}
+.pr-doc-foot {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.pr-code {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #15171c;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #d8dce2;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pr-code span:first-child {
+  color: var(--accent);
+}
+.pr-tag {
+  top: 4%;
+  left: 4%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 10px 16px;
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--on-primary);
+  transform-origin: top left;
+}
+.pr-tag b {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+  color: var(--accent);
+}
+.pr-tag small {
+  color: rgba(252, 251, 248, 0.72);
+}
+.pr-mail {
+  right: 0;
+  bottom: 16%;
+  animation-delay: -3s;
+  animation-duration: 8s;
+}
+.pr-via {
+  position: absolute;
+  right: 6%;
+  top: 2%;
+  z-index: 4;
+  filter: drop-shadow(0 12px 18px rgba(21, 23, 28, 0.16));
+}
+
+/* Resources: an open guide, the important line highlighted. */
+.rb-book {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(440px, 90%);
+  aspect-ratio: 1.5;
+  transform: perspective(1200px) rotateX(14deg) rotate(-3deg);
+  filter: drop-shadow(0 30px 40px rgba(21, 23, 28, 0.22));
+}
+.rb-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 22px 20px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-soft);
+}
+.rb-left {
+  border-radius: 16px 4px 4px 16px;
+  background: linear-gradient(90deg, var(--surface-1) 80%, #f2efe8);
+}
+.rb-right {
+  border-radius: 4px 16px 16px 4px;
+  background: linear-gradient(270deg, var(--surface-1) 80%, #f2efe8);
+}
+.rb-spine {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  transform: translateX(-1px);
+  background: rgba(21, 23, 28, 0.1);
+}
+.rb-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-ink);
+}
+.rb-title {
+  height: 11px;
+  width: 92%;
+  border-radius: 6px;
+  background: var(--fg);
+}
+.rb-title-short {
+  width: 64%;
+}
+.rb-line {
+  display: block;
+  height: 6px;
+  width: 100%;
+  border-radius: 4px;
+  background: rgba(21, 23, 28, 0.12);
+}
+.rb-line-short {
+  width: 68%;
+}
+.rb-mark {
+  position: relative;
+  z-index: 0;
+  background: transparent;
+}
+.rb-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: rgba(21, 23, 28, 0.3);
+}
+.rb-mark::before {
+  content: "";
+  position: absolute;
+  inset: -5px -4px;
+  border-radius: 4px;
+  background: var(--accent);
+  transform: skewX(-8deg);
+  transform-origin: left center;
+  z-index: -1;
+  animation: st-mark 0.8s var(--ease) 0.8s backwards;
+}
+.rb-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 52px;
+  padding: 6px 8px 0;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.rb-bars i {
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: rgba(21, 23, 28, 0.22);
+}
+.rb-bars i.is-you {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+.rb-note {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.rb-note > b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--accent);
+  font-size: 11px;
+}
+.rb-note > span {
+  display: grid;
+  gap: 6px;
+}
+.rb-chip-1 {
+  top: 8%;
+  left: 2%;
+}
+.rb-chip-2 {
+  top: 2%;
+  right: 12%;
+  animation-delay: -2.5s;
+  animation-duration: 8s;
+}
+.rb-chip-3 {
+  bottom: 8%;
+  left: 8%;
+  animation-delay: -5s;
+  animation-duration: 9s;
+}
+.rb-via {
+  position: absolute;
+  right: 2%;
+  bottom: 4%;
+  z-index: 4;
+  filter: drop-shadow(0 12px 18px rgba(21, 23, 28, 0.16));
+}
+
+@media (max-width: 980px) {
+  .art {
+    --art-h: 400px;
+  }
+}
+@media (max-width: 560px) {
+  .art {
+    --art-h: 340px;
+  }
+  .art-chip {
+    padding: 8px 11px 8px 8px;
+    border-radius: 14px;
+  }
+  .art-chip small {
+    font-size: 11px;
+  }
+  .art-check {
+    width: 28px;
+    height: 28px;
+  }
+  .pa-via .via,
+  .pr-via .via,
+  .rb-via .via {
+    width: 76px;
+    height: 76px;
+  }
+  .pa-score b {
+    font-size: 38px;
+  }
+  .pr-stack {
+    width: min(270px, 70%);
+    height: 236px;
+  }
+  .pr-doc-3 {
+    transform: translate(-36px, 18px) rotate(-9deg);
+  }
+  .pr-doc-2 {
+    transform: translate(34px, -12px) rotate(6deg);
+  }
+  .pr-doc-h {
+    font-size: 14px;
+  }
+  .pr-rows li {
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+  /* No room beside the pages on a phone; the $199 tag says enough. */
+  .pr-mail {
+    display: none;
+  }
+  .rb-page {
+    padding: 14px 12px;
+    gap: 7px;
+  }
+  .rb-chip-2 {
+    right: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art *,
+  .art {
+    animation: none !important;
+  }
+}
+
+/* Solutions diagram: labels under the businesses (too small to read on a phone). */
+.sol-label {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  fill: var(--muted);
+}
+@media (max-width: 640px) {
+  .sol-label {
+    display: none;
+  }
+}
+
+/* Company: Via thinking over the "where we are today" note. */
+.today-via {
+  position: absolute;
+  top: -58px;
+  right: 24px;
+  filter: drop-shadow(0 10px 16px rgba(21, 23, 28, 0.14));
+}
+@media (max-width: 640px) {
+  .today-via {
+    width: 80px !important;
+    height: 80px !important;
+    top: -44px;
+    right: 12px;
   }
 }

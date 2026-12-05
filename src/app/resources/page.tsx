@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ResourcesArt from "@/components/art/ResourcesArt";
 import Link from "next/link";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
@@ -40,7 +41,8 @@ export default function ResourcesPage() {
           { name: "Resources", path: "/resources" },
         ])}
       />
-      <div style={{ padding: "190px 28px 70px", maxWidth: 1200, margin: "0 auto" }}>
+      <div className="ph">
+        <div className="ph-copy">
         <Eyebrow>Resources</Eyebrow>
         <Reveal
           as="h1"
@@ -69,6 +71,10 @@ export default function ResourcesPage() {
         >
           Practical, technical, no-fluff guides to AI visibility — the same thinking we apply for clients, written down. No invented statistics, no hand-waving.
         </Reveal>
+        </div>
+        <div className="ph-art">
+          <ResourcesArt />
+        </div>
       </div>
       <Stagger
         style={{
