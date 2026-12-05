@@ -153,12 +153,22 @@ function heuristicProfile(domain: string, maxQuestions = 3): DomainProfile {
  * Researches the domain (with web search) and extracts a structured profile.
  * Falls back to a heuristic profile when unavailable.
  */
-export async function profileDomain(domain: string, maxQuestions: number): Promise<DomainProfile> {
+/**
+ * `allowPaid: false` (the free scan) never falls back to a paid model: if
+ * Gemini's free tier can't do it, the deterministic fallback does, so a free
+ * scan can never cost money. The paid audit allows Claude as the fallback.
+ */
+export async function profileDomain(
+  domain: string,
+  maxQuestions: number,
+  opts: { allowPaid?: boolean } = {},
+): Promise<DomainProfile> {
+  const allowPaid = opts.allowPaid ?? true;
   if (hasGemini() && !preferClaude()) {
     const g = await profileWithGemini(domain, maxQuestions);
     if (g) return g;
   }
-  if (!hasKey()) return heuristicProfile(domain, maxQuestions);
+  if (!hasKey() || (!allowPaid && !preferClaude())) return heuristicProfile(domain, maxQuestions);
 
   try {
     const client = anthropic();
@@ -344,13 +354,15 @@ async function analyzeWithGemini(brand: string, answers: RawAnswer[]): Promise<A
 export async function analyzeAnswers(
   brand: string,
   answers: RawAnswer[],
+  opts: { allowPaid?: boolean } = {},
 ): Promise<AnswerAnalysis[]> {
   if (!answers.length) return [];
+  const allowPaid = opts.allowPaid ?? true;
   if (hasGemini() && !preferClaude()) {
     const g = await analyzeWithGemini(brand, answers);
     if (g) return g;
   }
-  if (!hasKey()) return fallbackAnalysis(brand, answers);
+  if (!hasKey() || (!allowPaid && !preferClaude())) return fallbackAnalysis(brand, answers);
 
   try {
     const client = anthropic();

@@ -251,7 +251,8 @@ export async function runScan(
   }
   counter.count += 1;
 
-  const profile = await profileDomain(domain, MAX_QUESTIONS);
+  // The free scan never touches a paid model, not even as a fallback.
+  const profile = await profileDomain(domain, MAX_QUESTIONS, { allowPaid: false });
 
   // Ask every configured assistant every question — all at once.
   //
@@ -278,7 +279,7 @@ export async function runScan(
       text: (a.result as { ok: true; text: string }).text,
     }));
 
-  const analyses = await analyzeAnswers(profile.brand, answers);
+  const analyses = await analyzeAnswers(profile.brand, answers, { allowPaid: false });
 
   const results = foldResults(providers, asked, analyses, { freeScan: true });
   const checked = results.filter((r) => r.status !== "unavailable");
@@ -287,6 +288,12 @@ export async function runScan(
   // 0/100 score here would read as "you are invisible" when in fact we
   // measured nothing — say so instead.
   if (!checked.length) {
+    // Every free assistant refused because its free quota is spent for now:
+    // take the visitor's email instead of showing an error.
+    const failures = asked.filter((a) => !a.result.ok);
+    if (failures.length && failures.every((a) => !a.result.ok && / 429 /.test(a.result.note))) {
+      return queuedFor(domain, "budget");
+    }
     const why = results.find((r) => r.note && !r.note.includes("not configured"))?.note;
     return {
       error: why
