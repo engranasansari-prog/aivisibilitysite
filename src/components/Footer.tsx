@@ -91,6 +91,9 @@ export default function Footer() {
             <Link href="/terms" className="footer-legal-link">
               Terms
             </Link>
+            <Link href="/refunds" className="footer-legal-link">
+              Refunds
+            </Link>
             <Link href="/security" className="footer-legal-link">
               Security
             </Link>

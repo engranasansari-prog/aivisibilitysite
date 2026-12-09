@@ -1,3 +1,5 @@
+import { REFUND_DAYS } from "@/lib/legal";
+
 export type NavKey = "home" | "platform" | "solutions" | "pricing" | "company";
 
 /**
@@ -342,6 +344,10 @@ export const FAQS = [
   {
     q: "Am I signing up for a subscription?",
     a: "Only if you choose done-for-you. The scan is free and the audit is a single $199 payment — nothing renews. Done-for-you is month to month: cancel anytime, no notice period, no fee.",
+  },
+  {
+    q: "What if the audit isn’t useful to me?",
+    a: `Ask for a refund within ${REFUND_DAYS} days of paying and you get the full $199 back, no questions asked. Payments go through Paddle, our reseller, so you can request it at paddle.net or simply message us.`,
   },
   {
     q: "Where should I start?",

@@ -53,6 +53,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/site.ts` | Canonical origin, site description. Drives metadata, sitemap, robots, JSON-LD. |
 | `src/lib/content.ts` | All marketing copy and data (nav, pricing tiers, FAQs, testimonials, solutions). Edit copy here, not in components. |
 | `src/lib/jsonld.ts` | Structured-data builders. |
+| `src/lib/legal.ts` | Who the customer buys from (legal name, postal address), the refund window and Paddle's links. Terms, Privacy, `/refunds`, the pricing guarantee and the refund FAQ all quote it. Paddle reviews these pages before it lets the site take payments: it wants the legal name, an address, a 14-90 day refund window and a line naming Paddle as Merchant of Record. |
 | `src/components/motion/` | `Reveal`, `Stagger`, `Eyebrow`, `Bar`, `CountUp`, `Mark`, `Rule` — all share ONE IntersectionObserver in `observer.ts`. |
 | `src/components/TableOfContents.tsx` | Sticky article rail; built from the article's own H2 blocks, so it cannot drift. |
 | `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |

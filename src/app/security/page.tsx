@@ -24,8 +24,8 @@ export default function SecurityPage() {
 
       <h2>Access control</h2>
       <ul>
-        <li>Least-privilege access for staff; production access is limited and logged.</li>
-        <li>Enterprise plans support SSO and role-based access.</li>
+        <li>Access to customer data is limited to what’s needed to deliver your scan, audit or fixes.</li>
+        <li>API keys and passwords live in our host’s encrypted settings, never in code.</li>
       </ul>
 
       <h2>Data handling</h2>
