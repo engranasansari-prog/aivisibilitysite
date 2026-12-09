@@ -1,0 +1,85 @@
+import { signToken } from "./sign";
+import { runAudit } from "./audit";
+import { auditEmail } from "@/lib/emails";
+import { leadInbox, sendMail } from "@/lib/mail";
+import { SITE_URL } from "@/lib/site";
+
+/**
+ * Runs one customer's audit and emails it: to the customer, with a copy to
+ * the owner. Shared by the owner's one-click link (/api/audit) and Paddle's
+ * payment webhook (/api/paddle), so a paid order is delivered the same way
+ * whichever of them starts it.
+ */
+
+/** What an audit run needs. p: the first audit's numbers (re-check only) · nb: not before (ms since epoch). */
+export type RunToken = { d: string; e: string; c?: string[]; o?: string; p?: { s: number; n: number; a: number; t: string }; nb?: number };
+
+export const DAY = 24 * 60 * 60 * 1000;
+export const RECHECK_AFTER = 30 * DAY;
+export const RECHECK_VALID = 45 * DAY;
+export const dateOf = (ms: number) => new Date(ms).toUTCString().slice(5, 16);
+
+const esc = (v: unknown) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** "sent": the customer has it · "unsent": it ran but their copy didn't go (the owner's copy says so) · "failed": nothing was sent. */
+export type Delivery = "sent" | "unsent" | "failed";
+
+/**
+ * On failure the owner gets an email saying so — with `retryUrl` to try
+ * again, when there is one — and the customer gets nothing. Never throws.
+ */
+export async function deliverAudit(t: RunToken, opts: { retryUrl?: string | null } = {}): Promise<Delivery> {
+  const owner = leadInbox();
+  const failed = async (reason: string) => {
+    console.error(`[audit] ${t.d} failed: ${reason}`);
+    if (!owner) return "failed" as const;
+    const retry = opts.retryUrl
+      ? `Nothing was sent to ${t.e}. Retry here (it opens a confirmation page first): ${opts.retryUrl}`
+      : `Nothing was sent to ${t.e}. Open the link in the order email again to retry.`;
+    await sendMail({
+      to: owner,
+      subject: `Audit for ${t.d} didn't run — nothing was sent`,
+      text: `${reason}\n\n${retry}`,
+      html: `<p>${esc(reason)}</p><p>${
+        opts.retryUrl
+          ? `Nothing was sent to ${esc(t.e)}. <a href="${esc(opts.retryUrl)}">Retry the audit</a> (it opens a confirmation page first).`
+          : `Nothing was sent to ${esc(t.e)}. Open the link in the order email again to retry.`
+      }</p>`,
+      replyTo: t.e,
+    });
+    return "failed" as const;
+  };
+
+  try {
+    const report = await runAudit(t.d, {
+      competitors: t.c,
+      previous: t.p ? { score: t.p.s, namedAnswers: t.p.n, answersRead: t.p.a, at: t.p.t } : undefined,
+    });
+    if ("error" in report) return await failed(report.error);
+
+    // The first audit carries the link for its re-check; a re-check doesn't get another.
+    const namedAnswers = report.grid.flat().filter((c) => c?.named).length;
+    const recheck = t.p
+      ? null
+      : signToken(
+          "audit-run",
+          { d: t.d, e: t.e, c: t.c, p: { s: report.score, n: namedAnswers, a: report.answersRead, t: report.generatedAt }, nb: Date.now() + RECHECK_AFTER },
+          RECHECK_VALID,
+        );
+    const mail = auditEmail(report, t.e, recheck ? { recheckUrl: `${SITE_URL}/api/audit?t=${recheck}`, recheckFrom: dateOf(Date.now() + RECHECK_AFTER) } : {});
+    const sent = await sendMail({ ...mail, replyTo: owner ?? undefined });
+    if (owner) {
+      await sendMail({
+        ...mail,
+        to: owner,
+        subject: `${sent ? "[Sent]" : "[NOT SENT — forward this]"} ${mail.subject} → ${t.e}`,
+        replyTo: t.e,
+      });
+    }
+    return sent ? "sent" : "unsent";
+  } catch (err) {
+    console.error("[audit] unhandled failure", err);
+    return await failed("The audit stopped with an unexpected error (details are in the Vercel logs).");
+  }
+}

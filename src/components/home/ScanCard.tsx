@@ -9,6 +9,7 @@ import TruthPanel from "./TruthPanel";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
+import { auditBuyPath } from "@/lib/paddle";
 
 export type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
@@ -677,7 +678,8 @@ export default function ScanCard({
             )}
           </ReportGate>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
-            <Link href="/pricing#audit" className="btn btn-primary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
+            {/* Straight to checkout with this website filled in, once checkout is on. */}
+            <Link href={auditBuyPath(result.domain)} className="btn btn-primary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               Get the full audit — $199
             </Link>
             <Link href="/sample-audit" className="btn btn-secondary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>

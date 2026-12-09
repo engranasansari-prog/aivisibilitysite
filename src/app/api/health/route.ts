@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { canonicalOrigin } from "@/lib/canonical";
 import { PROVIDERS, checkAssistants, freeScanProviders, publicNote } from "@/lib/scan/providers";
 import { mailMode, verifyMail } from "@/lib/mail";
+import { CHECKOUT_ON, PADDLE } from "@/lib/paddle";
 
 /**
  * GET /api/health
@@ -61,7 +62,14 @@ export async function GET(req: Request) {
   // Optional: the site works without any of these. Mail switches on report
   // emails and lead notifications; the webhook copies leads to Slack, Discord,
   // Zapier or a CRM; the canonical origin has a pinned default.
-  const OPTIONAL = ["GMAIL_USER", "GMAIL_APP_PASSWORD", "LEADS_WEBHOOK_URL", "NEXT_PUBLIC_SITE_URL"];
+  const OPTIONAL = [
+    "GMAIL_USER",
+    "GMAIL_APP_PASSWORD",
+    "LEADS_WEBHOOK_URL",
+    "NEXT_PUBLIC_SITE_URL",
+    "NEXT_PUBLIC_PADDLE_CLIENT_TOKEN",
+    "PADDLE_WEBHOOK_SECRET",
+  ];
   const isSet = (k: string) => Boolean(process.env[k]);
   const present = [...REQUIRED, ...OPTIONAL].filter(isSet);
   const missing = REQUIRED.filter((k) => !isSet(k));
@@ -85,6 +93,22 @@ export async function GET(req: Request) {
             : (login?.error ?? "Could not check the mail login."),
         };
 
+  // Taking money: whether the buy buttons open Paddle's checkout (decided at
+  // build, so a token added later needs a redeploy), and whether a paid audit
+  // is then delivered by itself.
+  const webhook = Boolean((process.env.PADDLE_WEBHOOK_SECRET ?? "").trim());
+  const payments = {
+    checkout: CHECKOUT_ON ? (PADDLE.sandbox ? "sandbox" : "live") : "off",
+    autoDelivery: CHECKOUT_ON && webhook && email.working,
+    note: !CHECKOUT_ON
+      ? "Off. Buy buttons go to the contact form. Set NEXT_PUBLIC_PADDLE_CLIENT_TOKEN in Vercel and redeploy to switch the checkout on."
+      : !email.working
+        ? "Checkout is on but email isn't working, so a paid audit can't be delivered. Fix email first."
+        : webhook
+          ? "Checkout is on, and Paddle's webhook delivers each paid audit by itself."
+          : "Checkout is on. Paid audits are delivered from the link in the order email; set PADDLE_WEBHOOK_SECRET to make that automatic.",
+  };
+
   return NextResponse.json(
     {
       status: live.length ? "live" : "not-configured",
@@ -106,6 +130,7 @@ export async function GET(req: Request) {
       freeScan: freeScanProviders().map((p) => p.name),
       siteUrl: canonicalOrigin(),
       email,
+      payments,
       leadDelivery: [
         ...(email.working ? ["email"] : []),
         ...(process.env.LEADS_WEBHOOK_URL ? ["webhook"] : []),

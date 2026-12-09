@@ -1,8 +1,7 @@
 import { after } from "next/server";
-import { signToken, verifyToken } from "@/lib/scan/sign";
-import { runAudit } from "@/lib/scan/audit";
-import { auditEmail } from "@/lib/emails";
-import { leadInbox, mailMode, sendMail } from "@/lib/mail";
+import { verifyToken } from "@/lib/scan/sign";
+import { dateOf, deliverAudit, type RunToken } from "@/lib/scan/deliver";
+import { mailMode } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -19,19 +18,15 @@ import { SITE_URL } from "@/lib/site";
  * customer (and the owner's copy) with the first audit's numbers signed into
  * it; it opens on day 30, runs the same audit again and shows then-vs-now.
  * No database: the token carries everything.
+ *
+ * Orders paid through the site's Paddle checkout don't need this page when
+ * PADDLE_WEBHOOK_SECRET is set: /api/paddle runs them the moment Paddle
+ * confirms the payment. The link in the order email is then the fallback.
  */
 
 export const dynamic = "force-dynamic";
 // The audit asks forty questions; it is budgeted to finish well inside this.
 export const maxDuration = 60;
-
-/** p: the first audit's numbers (re-check only) · nb: not before (ms since epoch). */
-type RunToken = { d: string; e: string; c?: string[]; o?: string; p?: { s: number; n: number; a: number; t: string }; nb?: number };
-
-const DAY = 24 * 60 * 60 * 1000;
-const RECHECK_AFTER = 30 * DAY;
-const RECHECK_VALID = 45 * DAY;
-const dateOf = (ms: number) => new Date(ms).toUTCString().slice(5, 16);
 
 const used = new Set<string>();
 
@@ -93,7 +88,7 @@ export async function GET(req: Request) {
   }
   return page(
     "Run this customer’s audit?",
-    `${details(t)}${p("Check the payment arrived in Stripe first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.")}
+    `${details(t)}${p("Check the payment shows under Transactions in Paddle first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.")}
 <form method="post" action="/api/audit"><input type="hidden" name="t" value="${esc(token)}">
 <button type="submit" style="margin-top:8px;background:#15171c;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">Run the audit and email it →</button></form>`,
   );
@@ -117,48 +112,9 @@ export async function POST(req: Request) {
   used.add(mac);
 
   after(async () => {
-    const owner = leadInbox();
-    try {
-      const report = await runAudit(t.d, {
-        competitors: t.c,
-        previous: t.p ? { score: t.p.s, namedAnswers: t.p.n, answersRead: t.p.a, at: t.p.t } : undefined,
-      });
-      if ("error" in report) {
-        used.delete(mac);
-        console.error(`[audit] ${t.d} failed: ${report.error}`);
-        if (owner) {
-          await sendMail({
-            to: owner,
-            subject: `Audit for ${t.d} didn't run — nothing was sent`,
-            text: `${report.error}\n\nThe customer has not been emailed. Open the link in the order email again to retry.`,
-            html: `<p>${esc(report.error)}</p><p>The customer has not been emailed. Open the link in the order email again to retry.</p>`,
-          });
-        }
-        return;
-      }
-      // The first audit carries the link for its re-check; a re-check doesn't get another.
-      const namedAnswers = report.grid.flat().filter((c) => c?.named).length;
-      const recheck = t.p
-        ? null
-        : signToken(
-            "audit-run",
-            { d: t.d, e: t.e, c: t.c, p: { s: report.score, n: namedAnswers, a: report.answersRead, t: report.generatedAt }, nb: Date.now() + RECHECK_AFTER },
-            RECHECK_VALID,
-          );
-      const mail = auditEmail(report, t.e, recheck ? { recheckUrl: `${SITE_URL}/api/audit?t=${recheck}`, recheckFrom: dateOf(Date.now() + RECHECK_AFTER) } : {});
-      const sent = await sendMail({ ...mail, replyTo: owner ?? undefined });
-      if (owner) {
-        await sendMail({
-          ...mail,
-          to: owner,
-          subject: `${sent ? "[Sent]" : "[NOT SENT — forward this]"} ${mail.subject} → ${t.e}`,
-          replyTo: t.e,
-        });
-      }
-    } catch (err) {
-      used.delete(mac);
-      console.error("[audit] unhandled failure", err);
-    }
+    // The same link is the retry: a failed run frees it for another click.
+    const outcome = await deliverAudit(t, { retryUrl: `${SITE_URL}/api/audit?t=${token}` });
+    if (outcome === "failed") used.delete(mac);
   });
 
   return page(

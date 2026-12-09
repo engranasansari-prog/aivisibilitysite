@@ -3515,6 +3515,73 @@ body > * {
   border: 0;
 }
 
+/* ───────────────────────── Checkout (/checkout) ───────────────────────── */
+
+.co-page {
+  padding: 160px 28px 110px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.co-h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(36px, 5vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  margin: 22px 0 0;
+  color: var(--fg);
+  text-wrap: balance;
+}
+.co-lede {
+  font-size: 18.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 56ch;
+  margin: 18px 0 34px;
+}
+/* Form first, order summary beside it; stacked on phones, form still first. */
+.co-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.co-form {
+  position: relative;
+  padding: 32px;
+}
+.co-summary {
+  padding: 30px;
+}
+.co-guarantee {
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--body-muted);
+}
+.co-guarantee strong {
+  color: var(--fg);
+}
+.co-guarantee a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 860px) {
+  .co-page {
+    padding: 130px 18px 80px;
+  }
+  .co-grid {
+    grid-template-columns: 1fr;
+  }
+  .co-form,
+  .co-summary {
+    padding: 24px 20px;
+  }
+}
+
 /* ───────────────────────── Sample audit (/sample-audit) ───────────────────────── */
 
 .aud-hero {

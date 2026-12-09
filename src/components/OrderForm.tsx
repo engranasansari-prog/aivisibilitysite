@@ -26,17 +26,19 @@ const labelStyle: React.CSSProperties = {
 };
 
 /**
- * After Stripe takes the payment it sends the customer here. This asks the
- * two things the audit needs — which website, and which competitors — and
- * hands them to /api/leads as an order, which emails the owner a one-click
- * link that runs the audit and sends it.
+ * For a payment made outside the site's checkout (a payment link sent by
+ * email, a Payoneer request, done-for-you): asks the two things the audit
+ * needs — which website, and which competitors — and hands them to
+ * /api/leads as an order, which emails the owner a one-click link that runs
+ * the audit and sends it. The site's own checkout asks before payment, so
+ * its customers never see this form.
  */
 const noSubscribe = () => () => {};
 const offerFromUrl = (): Offer =>
   new URLSearchParams(window.location.search).get("offer") === "done-for-you" ? "done-for-you" : "audit";
 
 export default function OrderForm() {
-  // Which offer was paid for comes from Stripe's redirect URL. Read as an
+  // Which offer was paid for comes from the link (?offer=…). Read as an
   // external store so the server render (which has no URL) and the client
   // agree, then the client switches to what the URL says.
   const offer = useSyncExternalStore<Offer>(noSubscribe, offerFromUrl, () => "audit");

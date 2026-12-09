@@ -3,6 +3,7 @@ import type { AuditReport } from "./scan/audit";
 import { fixesFor } from "./scan/fixes";
 import { resultLabel, verdictFor } from "./scan/verdict";
 import { SITE_URL } from "./site";
+import { auditBuyPath } from "./paddle";
 import type { Mail } from "./mail";
 
 /**
@@ -142,7 +143,7 @@ export function reportEmail(r: ScanReport, to: string, opts: { requested?: boole
   const subject = `Your AI visibility report: ${r.domain} scored ${r.score}/100`;
   const preheader = `${r.brand} is named by ${r.mentionCount} of ${r.checkedCount} AI assistants. ${verdict}`;
   const contact = `${SITE_URL}/contact?plan=done-for-you&domain=${encodeURIComponent(r.domain)}`;
-  const audit = `${SITE_URL}/pricing#audit`;
+  const audit = `${SITE_URL}${auditBuyPath(r.domain)}`;
   const checkedNames = r.results.filter((x) => x.status !== "unavailable").map((x) => x.name);
   const date = new Date(r.generatedAt).toUTCString().slice(5, 16);
 
@@ -249,9 +250,19 @@ export function leadEmail(
     /** Orders: the one-click link that runs the audit and emails it. */
     runUrl?: string | null;
     offer?: string | null;
+    /** Orders paid through the site's Paddle checkout: the transaction, and whether /api/paddle delivers it by itself. */
+    txn?: string | null;
+    autoDelivery?: boolean;
   } = {},
 ): Mail {
   const r = extra.report ?? null;
+  // What the owner should check before pressing "run". A Paddle order the
+  // webhook delivers needs nothing; the button is then only the fallback.
+  const runNote = extra.autoDelivery
+    ? "Paid through Paddle, so the audit runs by itself: you'll get a copy within a few minutes. Use this button only if no copy reaches you within 30 minutes."
+    : extra.txn
+      ? `Check ${extra.txn} shows as completed under Transactions in Paddle first.`
+      : "Check the payment arrived first (in Paddle under Transactions, or in Payoneer).";
   const subject =
     lead.kind === "order"
       ? `💰 New order: ${extra.offer ?? "AI Visibility Audit"} for ${lead.company || "a domain"} · ${lead.email}`
@@ -269,6 +280,7 @@ export function leadEmail(
     ["Email", `<a href="mailto:${esc(lead.email)}" style="color:${C.limeInk};">${esc(lead.email)}</a>`],
     ...(lead.name ? ([["Name", esc(lead.name)]] as [string, string][]) : []),
     ...(extra.offer ? ([["Ordered", esc(extra.offer)]] as [string, string][]) : []),
+    ...(extra.txn ? ([["Paddle payment", esc(extra.txn)]] as [string, string][]) : []),
     ...(lead.company
       ? ([[lead.kind.startsWith("scan") || lead.kind === "order" ? "Domain" : "Company", esc(lead.company)]] as [string, string][])
       : []),
@@ -307,8 +319,10 @@ ${summary}
 ${
   extra.runUrl
     ? `${button(extra.runUrl, "Run the audit and email it to them →")}
-<p style="font-size:13.5px;line-height:1.6;color:${C.faint};margin:8px 0 0;">Check the payment arrived in Stripe first. The button opens a confirmation page; the audit takes about a minute and they get it straight to their inbox, with a copy to you. The link works for 14 days.</p>`
-    : ""
+<p style="font-size:13.5px;line-height:1.6;color:${C.faint};margin:8px 0 0;">${esc(runNote)} The button opens a confirmation page; the audit takes about a minute and they get it straight to their inbox, with a copy to you. The link works for 14 days.</p>`
+    : extra.autoDelivery
+      ? `<p style="font-size:14px;line-height:1.6;color:${C.muted};margin:16px 0 0;">${esc(runNote)}</p>`
+      : ""
 }
 ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:${lead.email}`, `Reply to ${lead.name || lead.email} →`)}`;
 
@@ -331,7 +345,8 @@ ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:$
     ...(lead.kind.startsWith("scan")
       ? ["", extra.visitorEmailed ? "Their report was emailed to them." : (extra.note ?? "Their report was not emailed.")]
       : []),
-    ...(extra.runUrl ? ["", `Run the audit and email it to them (check Stripe first): ${extra.runUrl}`] : []),
+    ...(extra.txn ? [`Paddle payment: ${extra.txn}`] : []),
+    ...(extra.runUrl ? ["", runNote, `Run the audit and email it to them: ${extra.runUrl}`] : extra.autoDelivery ? ["", runNote] : []),
     "",
     "Reply to this email to answer them directly.",
   ].join("\n");
@@ -372,6 +387,36 @@ export function orderConfirmationEmail(to: string, domain: string, offer: "audit
     to,
     subject,
     html: shell(subject, body, `Questions? Just reply to this email — it reaches a person.`),
+    text,
+  };
+}
+
+/**
+ * A short note to the owner about something that needs a person: a payment
+ * the site can't deliver by itself, say. Plain rows and sentences, one
+ * optional button.
+ */
+export function noticeEmail(
+  to: string,
+  n: { subject: string; title: string; rows?: [string, string][]; lines: string[]; action?: { href: string; label: string }; replyTo?: string },
+): Mail {
+  const rows = (n.rows ?? [])
+    .map(
+      ([k, v]) => `<tr><td style="padding:9px 14px 9px 0;border-bottom:1px solid ${C.line};font-size:13px;color:${C.faint};vertical-align:top;white-space:nowrap;">${esc(k)}</td>
+<td style="padding:9px 0;border-bottom:1px solid ${C.line};font-size:14.5px;line-height:1.5;color:${C.ink};vertical-align:top;">${esc(v)}</td></tr>`,
+    )
+    .join("");
+  const body = `${eyebrow("Needs you")}
+<div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 18px;">${esc(n.title)}</div>
+${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">${rows}</table>` : ""}
+${n.lines.map((l) => `<p style="font-size:15px;line-height:1.6;color:${C.ink};margin:0 0 10px;">${esc(l)}</p>`).join("")}
+${n.action ? button(n.action.href, n.action.label) : ""}`;
+  const text = [n.title, "", ...(n.rows ?? []).map(([k, v]) => `${k}: ${v}`), ...(n.rows?.length ? [""] : []), ...n.lines, ...(n.action ? ["", `${n.action.label} ${n.action.href}`] : [])].join("\n");
+  return {
+    to,
+    subject: n.subject,
+    ...(n.replyTo ? { replyTo: n.replyTo } : {}),
+    html: shell(n.title, body, `Sent by your site, ${esc(HOST)}.`),
     text,
   };
 }

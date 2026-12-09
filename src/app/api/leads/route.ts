@@ -5,6 +5,7 @@ import { leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
 import { signToken, verifyReport } from "@/lib/scan/sign";
 import { normalizeDomain, runScan } from "@/lib/scan/engine";
 import { SITE_URL } from "@/lib/site";
+import { TXN_RE } from "@/lib/paddle";
 import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 
 /**
@@ -53,6 +54,8 @@ type Lead = {
   /** Orders: which offer was paid for, and competitors to watch. */
   offer?: unknown;
   competitors?: unknown;
+  /** Orders paid through the site's Paddle checkout: the transaction ID. */
+  txn?: unknown;
   website?: unknown; // honeypot — real users never fill it
 };
 
@@ -104,6 +107,13 @@ export async function POST(req: Request) {
     .map((c) => c.trim().slice(0, 80))
     .filter(Boolean)
     .slice(0, 5);
+  // Not proof of payment (anyone can post this): it tells the owner which
+  // Paddle transaction to look at. Proof comes from Paddle's signed webhook.
+  const txn = kind === "order" && typeof body.txn === "string" && TXN_RE.test(body.txn) ? body.txn : null;
+  // With the webhook set up, /api/paddle delivers Paddle orders by itself, so
+  // the customer isn't sent an "order received" email minutes before the
+  // audit itself arrives, and the owner's run link is only the fallback.
+  const autoDelivery = txn != null && offer === "audit" && Boolean((process.env.PADDLE_WEBHOOK_SECRET ?? "").trim());
 
   const lead = { kind, email, name, company, message, at: new Date().toISOString() };
   const LABEL: Record<Kind, string> = {
@@ -118,7 +128,7 @@ export async function POST(req: Request) {
   // Logged first, always, as one greppable line — the record of last resort
   // if both mail and the webhook are down. (Vercel Hobby keeps runtime logs
   // for an hour, so this is a safety net, not storage.)
-  console.info(`SEENVIA_LEAD ${JSON.stringify(lead)}`);
+  console.info(`SEENVIA_LEAD ${JSON.stringify(txn ? { ...lead, txn } : lead)}`);
 
   const mailOn = mailMode() !== "off" && !mailKnownBroken();
 
@@ -178,10 +188,12 @@ export async function POST(req: Request) {
           leadEmail({ ...lead, company: orderDomain }, inbox, {
             runUrl,
             offer: offer === "audit" ? "AI Visibility Audit ($199)" : "Done-for-you",
+            txn,
+            autoDelivery,
           }),
         );
       }
-      if (mailOn && allowRecipient(email)) await sendMail(orderConfirmationEmail(email, orderDomain, offer));
+      if (mailOn && !autoDelivery && allowRecipient(email)) await sendMail(orderConfirmationEmail(email, orderDomain, offer));
     } else if (inbox) {
       await sendMail(leadEmail(lead, inbox, { report: report ?? fresh, visitorEmailed, note }));
     }

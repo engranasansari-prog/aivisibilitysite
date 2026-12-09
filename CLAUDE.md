@@ -65,7 +65,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. |
 | `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) emails the visitor their report, emails the owner the lead, and posts the webhook. |
 | `src/lib/mail.ts`, `src/lib/mail-config.ts` | SMTP via nodemailer (Gmail app password or any SMTP host), per-address/day send caps, login check for `/api/health`. `mail-config.ts` is the nodemailer-free half pages may import. |
-| `src/lib/emails.ts` | The two emails: the visitor's report and the owner's lead notification. Table layout, inline styles, everything escaped. |
+| `src/lib/emails.ts` | Every email the site sends: the visitor's report, the owner's lead notification, the order confirmation, the audit, and `noticeEmail` for anything that needs the owner (a payment the site can't deliver by itself). Table layout, inline styles, everything escaped. |
 | `src/lib/scan/sign.ts` | HMAC over each report `/api/scan` returns. `/api/leads` only emails a report carrying a valid, recent signature — without it the endpoint would be an open mail relay. |
 | `src/lib/scan/fixes.ts` | "What to fix first": up to three actions derived from the scan itself (who left you out, who ranks you low, who's named instead). Shown on the card and in the email. |
 | `src/lib/scan/audit.ts` | The paid AI Visibility Audit: 10 questions × 4 assistants, question-by-question grid, share of voice (name variants merged by `nameKey`; customer-named competitors counted from the answer text), quotes — plus the three things nobody gets by asking an assistant themselves: the **citation gap** (the source pages behind the answers, each opened and checked for the brand and its competitors), the **fact-check** (`truth.ts`) and the **fix kit** (`kit.ts`). Everything not needing the answers runs while the 40 asks are out; optional parts give up on a deadline, so it fits one 60s invocation (~15s measured). |
@@ -75,7 +75,9 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/scan/sources.ts` | Groups the sources behind the answers (Gemini grounding chunks, Claude web-search results) by website. Gemini's search grounding has its own, often zero, free quota: after one 429 it is switched off for an hour and sources simply don't show. |
 | `src/app/api/audit/` | Audit delivery. The order email carries a signed 14-day link; GET shows a confirmation page (mail scanners follow links), POST runs the audit in `after()` and emails customer + owner copy (llms.txt and JSON-LD attached). A first audit's email also carries the **30-day re-check** link: signed, holding the first audit's numbers, opening on day 30 and valid to day 45 — it re-runs the audit and the email shows then-vs-now. No database: the token carries everything. |
 | `src/app/sample-audit/` + `src/lib/sample-audit.ts` + `src/components/audit/` | The public sample audit for a made-up business (reserved `.example` domain, 555-01xx phone). Typed as a real `AuditReport`, its fixes produced by the real `finishKit`, and the self-test checks its score/grade/hit rates against the real scoring — so it can't drift from what customers get. `/sample-audit/email` renders the same data as the email. Linked from pricing, the scan result, the fact-check panel and the report email. |
-| `src/app/thanks/` + `src/components/OrderForm.tsx` | Where Stripe redirects after payment (`/thanks?offer=audit` or `?offer=done-for-you`). Collects website + competitors and posts a `kind: "order"` lead. |
+| `src/lib/paddle.ts` + `src/app/checkout/` + `src/components/checkout/` | Taking payment. Paddle is the Merchant of Record (Stripe doesn't accept Pakistan-based businesses). `/checkout` asks for website + email (+ competitors), then opens Paddle's overlay checkout with them attached as custom data; Paddle.js (`paddle-client.ts`) loads only when someone presses pay. The same page is Paddle's **default payment link** (`?_ptxn=…` opens that transaction by itself). With no client token the checkout is off: `/checkout` redirects to the contact form and every buy button goes there. `auditBuyPath()` is the one place that decides where "buy the audit" points. |
+| `src/app/api/paddle/` + `src/lib/paddle-webhook.ts` + `src/lib/scan/deliver.ts` | Paddle's `transaction.completed` webhook. Checks the `Paddle-Signature` HMAC (raw body, 5-min window), then, for the audit's price with a website and email in the custom data, runs the audit and emails it — the same `deliverAudit` the owner's run link uses. Anything else (another price, a payment made outside the checkout, email off) emails the owner instead. Answers 503 without `PADDLE_WEBHOOK_SECRET`. |
+| `src/app/thanks/` + `src/components/OrderForm.tsx` | After payment. `?paid=1` (from `/checkout`) only confirms: the details came with the payment. Anything else (a payment link, Payoneer, done-for-you) gets the order form: website + competitors, posted as a `kind: "order"` lead that emails the owner a one-click run link. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
 | `src/components/home/Hero.tsx` | The first screen: "New" pill → headline → the free scan card (above the fold on every screen size) on the left, the answer stage on the right. While a scan is on screen (`data-scan="on"`) the headline and stage step aside and the card takes the hero; the hero then scrolls the card under the nav only if it isn't already there. |
 | `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the answer stage's visual language, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The solutions diagram and the company note carry Via too. |
@@ -107,7 +109,9 @@ should report zero running animations.
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | **Set these.** Switches on email: visitors get their report in their inbox, and every lead (report unlocks, scan requests, contact, newsletter) is emailed to the owner with Reply-To set to the visitor. The password is a Google **app password** (myaccount.google.com/apppasswords, needs 2-Step Verification) — not the account password; spaces are fine. `/api/health` → `email.working` confirms the login. |
 | `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional alternative to Gmail — any SMTP provider (Resend, Postmark, Brevo, SES…). Port 465 uses TLS, anything else STARTTLS. |
-| `NEXT_PUBLIC_STRIPE_AUDIT_URL`, `NEXT_PUBLIC_STRIPE_DFY_URL` | Stripe Payment Link URLs for the $199 audit and the $499/mo done-for-you plan. Set the Payment Link's "after payment" redirect to `<site>/thanks?offer=audit` (or `?offer=done-for-you`). Unset = the buttons go to the contact form, pre-filled. Baked in at build, so redeploy after setting. |
+| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | Switches the checkout on. Paddle → Developer tools → Authentication → client-side token (`live_…`; a `test_…` token runs Paddle's sandbox). Public by design: it can only open checkouts. Unset = buy buttons go to the contact form. Baked in at build, so redeploy after setting. **Set it only after Paddle approves the account and website, and after email works** — a paid audit is delivered by email. |
+| `NEXT_PUBLIC_PADDLE_AUDIT_PRICE_ID` | Optional. The $199 audit's price; defaults to the live catalog's `pri_01m9egc6wss4keannd8yk6q8sa`. A sandbox token needs the sandbox price here. |
+| `PADDLE_WEBHOOK_SECRET` | Makes delivery automatic. Paddle → Developer tools → Notifications → new destination `<site>/api/paddle`, event `transaction.completed`; its secret key (`pdl_ntfset_…`) goes here. Unset = each order emails the owner a run link instead. |
 | `SCAN_FREE_ASSISTANTS` | Which assistants the **free** scan asks. Default `gemini` — the only one with a free API tier — so a free scan costs nothing; ChatGPT, Claude and Grok show as "In full audit" and are asked only by the paid audit, which the customer's $199 covers. `gemini,chatgpt,claude,grok` restores all four (and their cost). |
 | `SCAN_REASONING` | Which model does the scan's own thinking (profiling the business, reading the answers). Default Gemini (free tier; Flash-Lite first for its larger free quota). `claude` switches to Claude Haiku. Without either, it falls back to generic questions and name-matching. |
 | `SCAN_CLAUDE_MODEL` | Optional. Model used for the Claude leg of scans and audits; default `claude-sonnet-5-5` (Opus was most of a scan's cost). |
@@ -186,10 +190,14 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
 
 ## Known placeholders — replace before selling against them
 
-- **Offers are real; delivery is partly manual.** The $199 audit is paid via a
-  Stripe Payment Link, then the owner clicks the signed link in the order email
-  (after checking Stripe) and the audit is generated and emailed. Payment is not
-  verified automatically — that would need a Stripe secret key and webhook.
+- **The audit is paid through Paddle and can deliver itself.** With the client
+  token and webhook secret set, a customer pays on `/checkout` and Paddle's
+  signed webhook starts the audit; the owner's order email carries a run link
+  as the fallback. Without the webhook, the owner checks the payment in Paddle
+  and clicks the run link. Done-for-you is not sold through the checkout: it
+  is agreed on a call and billed by payment link (Payoneer, or a Paddle
+  transaction whose link opens `/checkout?_ptxn=…`). Paddle may refuse
+  human services not tied to software, which is why.
 - **Monitor ($39/mo) is a waitlist, not a product.** Scheduled scans, history
   and alerts are not built; the pricing page says "Coming soon".
 - **Perplexity and Copilot were removed** from `PROVIDERS` at the owner's
@@ -237,7 +245,8 @@ grounding quota is used up on the owner's Google project, so the free scan's
 "where the answers came from" row stays hidden until it resets. **Email is
 off** (`GMAIL_USER` / `GMAIL_APP_PASSWORD` unset), so every lead currently
 exists only as a `SEENVIA_LEAD` log line (kept one hour on Hobby) and paid
-audits cannot be delivered. Stripe Payment Links have not been created yet.
+audits cannot be delivered. Stripe is not an option (Pakistan); the Paddle
+checkout is built but off until Paddle finishes reviewing the account.
 
 Four Vercel projects are connected to this repo (`aivisibilitysite`, `-su46`,
 `-tsrf`, `-uiw4`); only `-tsrf` is the live site. `scripts/vercel-ignore.sh`
@@ -247,8 +256,11 @@ them entirely.
 Waiting on the owner:
 1. Gmail app password → the two variables above → redeploy → `/api/health`
    shows `email.working: true`.
-2. Stripe Payment Links ($199 one-time audit, $499/mo done-for-you) with the
-   after-payment redirects to `/thanks?offer=…` → `NEXT_PUBLIC_STRIPE_*` vars.
+2. Paddle approval. Then: approve the site's domain in Paddle, set the default
+   payment link to `<site>/checkout`, create the client-side token and the
+   webhook destination, put `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` and
+   `PADDLE_WEBHOOK_SECRET` in Vercel, redeploy, and check `/api/health` →
+   `payments`.
 3. OpenAI credit and a new xAI key, for the audit's ChatGPT and Grok results
    (can wait until the first sale).
 
@@ -263,7 +275,8 @@ site, so everything was tested locally with Gemini only):
    free-tool flow, report depth, pricing pages, messaging and trust signals,
    then turn the findings into specific changes here.
 3. Once email works, run a real scan on production with the owner's address
-   and confirm the report email arrives; then run one paid-audit order through
-   `/thanks` → owner email → run link.
+   and confirm the report email arrives; then, once checkout is on, buy one
+   audit through `/checkout` (refund it in Paddle afterwards) and confirm the
+   audit and the owner's copy arrive.
 4. Optional: re-record the tour from production with a real scan, after which
    the badge can say "real result".
