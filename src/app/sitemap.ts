@@ -34,6 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     page("/privacy", 0.2, "yearly"),
     page("/terms", 0.2, "yearly"),
+    page("/refunds", 0.2, "yearly"),
     page("/security", 0.3, "yearly"),
   ];
 }

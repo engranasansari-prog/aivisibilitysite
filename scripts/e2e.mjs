@@ -260,7 +260,10 @@ async function leadStep(name, fn) {
     const hrefs = await p.locator(".offer-card a.btn").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     if (hrefs.length !== 4 || hrefs.some((h) => !h)) throw new Error("offer buttons: " + JSON.stringify(hrefs));
     const text = await p.locator("main").innerText();
-    if (/free trial|sign in|14-day/i.test(text)) throw new Error("pricing still promises a trial or sign-in");
+    // "14-day" alone used to mean the old SaaS trial; a 14-day money-back
+    // guarantee is a real promise now, so only a trial or sign-in fails.
+    if (/free trial|sign in|\b\d+-day (free )?trial/i.test(text)) throw new Error("pricing still promises a trial or sign-in");
+    if (!/money-back guarantee/i.test(text)) throw new Error("pricing lost the money-back guarantee");
     return hrefs.join(" · ");
   });
   await step("pricing: the audit card links to the sample audit", async () => {

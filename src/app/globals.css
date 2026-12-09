@@ -3035,6 +3035,12 @@ body > * {
   scroll-margin-top: 110px;
 }
 
+/* In CSS, not inline, so the featured card's light override below can win:
+   inline, it left "one-time" grey on ink at 3.1:1. */
+.offer-card-per {
+  color: var(--muted-2);
+}
+
 .offer-card-featured {
   background: var(--fg);
   border-color: var(--fg);

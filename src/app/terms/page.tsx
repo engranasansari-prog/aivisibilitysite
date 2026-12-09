@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
+import { LEGAL_UPDATED, PADDLE, REFUND_DAYS, SELLER } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -14,42 +15,93 @@ export default function TermsPage() {
     <ArticleShell
       eyebrow="Legal"
       title="Terms of Service"
-      lede="Last updated: August 14, 2026. Plain-English terms for using the site and the service."
+      lede={`Last updated: ${LEGAL_UPDATED}. Plain-English terms for using the site and the service.`}
     >
+      <h2>Who you’re dealing with</h2>
+      <p>
+        These terms are an agreement between you and {SELLER} (“{BRAND}”, “we”, “us”). By using
+        this website, running a scan or buying from us, you agree to them. If you keep using the
+        service after we update these terms, you agree to the updated version.
+      </p>
+
       <h2>The service</h2>
       <p>
-        {BRAND} provides AI-visibility software and services: scanning how AI assistants describe
-        businesses, benchmarking against competitors, and optimization guidance or done-for-you
-        work. Free scans shown on the website are illustrative baselines, not a guarantee of any
-        specific result inside third-party AI systems.
+        {BRAND} provides AI-visibility software and services: asking AI assistants how they
+        describe and recommend businesses, comparing the answers with competitors, and writing or
+        making the fixes. Scan and audit results describe what the assistants answered when we
+        asked them. They are not a promise of any future answer.
       </p>
 
-      <h2>Acceptable use</h2>
+      <h2>Ordering and payment</h2>
+      <p>
+        Our order process is conducted by our online reseller Paddle.com. Paddle.com is the
+        Merchant of Record for all orders placed through our website. Paddle handles the payment,
+        any sales tax or VAT, and invoices, under the{" "}
+        <a href={PADDLE.buyerTerms}>Paddle buyer terms</a>. We never see or store your card details.
+      </p>
       <ul>
-        <li>Provide accurate information when you order, so your audit reaches you.</li>
-        <li>Only scan domains you own or are authorized to represent.</li>
-        <li>Don’t abuse, probe or disrupt the service or use it to violate any law.</li>
+        <li>Prices are in USD. Sales tax or VAT may be added at checkout, depending on where you are.</li>
+        <li>The AI Visibility Audit is a one-time payment and does not renew.</li>
+        <li>
+          Done-for-you is billed monthly. You can cancel at any time, and cancelling stops all
+          future payments.
+        </li>
+        <li>
+          You can ask for a refund within {REFUND_DAYS} days of paying. Our{" "}
+          <Link href="/refunds">refund policy</Link> explains how.
+        </li>
       </ul>
 
-      <h2>Billing</h2>
+      <h2>Acceptable use</h2>
+      <p>You agree not to use {BRAND}, or anything it produces:</p>
+      <ul>
+        <li>for anything unlawful, fraudulent or deceptive, or to send spam;</li>
+        <li>to infringe anyone’s copyright, trademarks or other rights;</li>
+        <li>to probe, attack, overload or get around the security of the service;</li>
+        <li>to scan or represent a business you aren’t authorized to act for;</li>
+        <li>
+          to create hateful, harassing or sexual content about real people, deepfakes or malware,
+          or to publish someone’s personal information;
+        </li>
+        <li>to try to make the AI models we use ignore their safeguards.</li>
+      </ul>
+
+      <h2>Your inputs and our AI-written output</h2>
       <p>
-        Prices are in USD. The AI Visibility Audit is a one-time payment and does not renew.
-        Done-for-you service is billed monthly and can be cancelled anytime — cancellation stops
-        future renewals. Payments are processed by Stripe; we never see or store your card details.
+        You’re responsible for what you give us (domains, competitor names, details about your
+        business) and for having the right to share it. Our reports and drafted fixes, such as
+        llms.txt files, structured data and FAQ answers, are written with the help of AI models
+        and can contain mistakes. Check them before you publish them. They are not legal, medical,
+        financial or other professional advice.
+      </p>
+      <p>
+        Once you’ve paid, you may use, change and publish the reports and fixes we deliver for your
+        business. The service itself, including our software, website, brand and methods, stays
+        ours. We may refuse or remove requests and content that break these terms. If you think
+        something on our site or in our output infringes your rights, tell us through the{" "}
+        <Link href="/contact">contact page</Link> and we will review it and take it down where
+        appropriate.
       </p>
 
-      <h2>No guarantees about third-party AI systems</h2>
+      <h2>No guarantees about AI assistants or uptime</h2>
       <p>
-        AI assistants are operated by third parties and change constantly. We measure and improve
-        the probability of being mentioned; we cannot and do not guarantee specific placements,
-        mentions or citations.
+        AI assistants are run by third parties and change constantly. We measure and work to raise
+        the chance of your business being mentioned, but we cannot guarantee any specific
+        placement, mention or citation. We also work to keep {BRAND} available, but we can’t promise
+        it will be uninterrupted or error-free.
+      </p>
+
+      <h2>Suspension and termination</h2>
+      <p>
+        We may suspend or end your access if you seriously or repeatedly break these terms, if a
+        payment fails or is reversed, or if we see a security or fraud risk. You can stop using
+        the service at any time.
       </p>
 
       <h2>Liability</h2>
       <p>
-        The service is provided “as is.” To the maximum extent permitted by law, {BRAND}’s
-        aggregate liability is limited to the amounts you paid in the twelve months before the
-        claim.
+        The service is provided “as is.” To the maximum extent permitted by law, our total
+        liability is limited to the amount you paid us in the twelve months before the claim.
       </p>
 
       <h2>Contact</h2>

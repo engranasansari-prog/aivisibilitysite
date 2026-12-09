@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Stagger from "@/components/motion/Stagger";
 import { MONITOR_SOON, OFFERS } from "@/lib/content";
+import { REFUND_DAYS } from "@/lib/legal";
 import WaitlistForm from "./WaitlistForm";
 
 const CheckIcon = () => (
@@ -9,7 +10,12 @@ const CheckIcon = () => (
   </svg>
 );
 
-const RISK = ["Free scan — no card", "Audit is one payment — nothing renews", "Done-for-you is month to month", "USD · no setup fees"];
+const RISK = [
+  "Free scan — no card",
+  "Audit is one payment — nothing renews",
+  `${REFUND_DAYS}-day money-back guarantee`,
+  "Done-for-you is month to month",
+];
 
 /** The four things you can buy today, then the one that's coming. */
 export default function Offers() {
@@ -38,7 +44,7 @@ export default function Offers() {
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
                 <span className="offer-price">{o.price}</span>
                 {o.per && (
-                  <span className="offer-card-per" style={{ fontSize: 15, color: "var(--muted-2)" }}>
+                  <span className="offer-card-per" style={{ fontSize: 15 }}>
                     {o.per}
                   </span>
                 )}
