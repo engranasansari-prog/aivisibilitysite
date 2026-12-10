@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 
 type Props = {
   domain: string;
@@ -51,6 +52,7 @@ export default function ReportGate({ domain, score, report, emailOn, children }:
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       setEmailing(Boolean(data.emailing));
       setUnlocked(true);
+      track("report-unlock");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setState("error");

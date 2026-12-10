@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Via from "@/components/via/Via";
+import { track } from "@/lib/analytics";
 
 export type QueuedScan = {
   state: "queued";
@@ -9,7 +10,7 @@ export type QueuedScan = {
   brand: string;
   willCheck: string[];
   cannotCheck: { name: string; note: string }[];
-  reason: "not-configured" | "budget";
+  reason: "not-configured" | "budget" | "busy";
 };
 
 /**
@@ -57,6 +58,7 @@ export default function ScanQueued({
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       setState("done");
+      track("queued-email", { reason: scan.reason });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setState("error");
@@ -159,7 +161,9 @@ export default function ScanQueued({
       <p className="queued-note">
         {scan.reason === "budget"
           ? "We’ve hit today’s scan budget, so yours goes in the queue — we’ll run it and email you the measured numbers rather than guess at them."
-          : "Live scanning isn’t switched on here yet, so we’ll run yours and email you the measured numbers rather than show you an estimate."}
+          : scan.reason === "busy"
+            ? "The AI assistants didn’t answer just now, so yours goes in the queue — we’ll run it again and email you the measured numbers rather than guess at them."
+            : "Live scanning isn’t switched on here yet, so we’ll run yours and email you the measured numbers rather than show you an estimate."}
       </p>
     </div>
   );

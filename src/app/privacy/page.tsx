@@ -3,6 +3,7 @@ import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
 import { LEGAL_ADDRESS, LEGAL_UPDATED, PADDLE, SELLER } from "@/lib/legal";
+import { UMAMI_ID } from "@/lib/analytics";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -48,6 +49,13 @@ export default function PrivacyPage() {
           <strong>Technical data:</strong> your IP address, used briefly to stop abuse such as
           automated scanning. This protects the service, which is in both your interest and ours.
         </li>
+        {UMAMI_ID ? (
+          <li>
+            <strong>Visit statistics:</strong> which pages are read, the site that sent you, and
+            your browser, device type and country, counted with Umami, which sets no cookies and
+            doesn’t identify you. We use the totals to see what visitors find useful.
+          </li>
+        ) : null}
       </ul>
 
       <h2>Who we share it with</h2>
@@ -64,8 +72,9 @@ export default function PrivacyPage() {
           do not receive your email or contact details.
         </li>
         <li>
-          <strong>Service providers</strong> that run the site and send email, such as our hosting
-          company and email provider.
+          <strong>Service providers</strong> that run the site, send email and store enquiries and
+          orders, such as our hosting company, email provider and database provider
+          {UMAMI_ID ? ", and Umami, which counts visits" : ""}.
         </li>
         <li>
           <strong>Professional advisers and authorities</strong>, such as an accountant, or a
@@ -109,8 +118,9 @@ export default function PrivacyPage() {
 
       <h2>Cookies</h2>
       <p>
-        We don’t use advertising or tracking cookies. Paddle’s checkout may set the cookies it
-        needs to take a payment safely.
+        We don’t use advertising or tracking cookies
+        {UMAMI_ID ? ", and our visit statistics use none at all" : ""}. Paddle’s checkout may set
+        the cookies it needs to take a payment safely.
       </p>
 
       <h2>Changes and contact</h2>

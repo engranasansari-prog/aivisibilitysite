@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { track } from "@/lib/analytics";
 
 /** What to pre-fill when a pricing button sends someone here. */
 const PLAN_MESSAGES: Record<string, string> = {
@@ -71,6 +72,7 @@ export default function ContactForm() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       setState("done");
+      track("contact-sent");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setState("error");

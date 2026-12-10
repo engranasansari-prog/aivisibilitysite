@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 
 /** Monitor waitlist — a lead, not a sale: the product isn't built yet. */
 export default function WaitlistForm() {
@@ -22,6 +23,7 @@ export default function WaitlistForm() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       setState("done");
+      track("waitlist-join");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setState("error");

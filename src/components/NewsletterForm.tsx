@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 
 type State = "idle" | "busy" | "done" | "error";
 
@@ -24,6 +25,7 @@ export default function NewsletterForm() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       setState("done");
+      track("newsletter-signup");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setState("error");

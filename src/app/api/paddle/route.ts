@@ -6,6 +6,7 @@ import { signToken } from "@/lib/scan/sign";
 import { noticeEmail } from "@/lib/emails";
 import { leadInbox, mailMode, sendMail } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
+import { claimOnce, keep } from "@/lib/store";
 
 /**
  * Paddle's payment webhook: delivers a paid audit with nobody at the keyboard.
@@ -29,7 +30,11 @@ export const dynamic = "force-dynamic";
 // The audit runs after the response; it is budgeted to finish well inside this.
 export const maxDuration = 60;
 
-/** Paddle can deliver an event more than once; per instance, each payment runs once. */
+/**
+ * Paddle can deliver an event more than once. Each payment runs once per
+ * instance from memory, and once across instances when the store
+ * (lib/store.ts) is connected.
+ */
 const seen = new Set<string>();
 
 export async function POST(req: Request) {
@@ -58,12 +63,17 @@ export async function POST(req: Request) {
   const order = paidOrderFrom(event.data, PADDLE.auditPriceId);
   if (!order) return Response.json({ ok: true, ignored: "no transaction id" });
   // The record of last resort, like SEENVIA_LEAD: kept even if mail is down.
-  console.info(`SEENVIA_ORDER ${JSON.stringify({ ...order, at: new Date().toISOString() })}`);
+  const record = { ...order, at: new Date().toISOString() };
+  console.info(`SEENVIA_ORDER ${JSON.stringify(record)}`);
 
   if (seen.has(order.txn)) return Response.json({ ok: true, duplicate: true });
   seen.add(order.txn);
+  if (!(await claimOnce(`txn:${order.txn}`, 30 * 24 * 3_600))) return Response.json({ ok: true, duplicate: true });
 
-  after(() => fulfil(order));
+  after(async () => {
+    await keep("orders", record);
+    await fulfil(order);
+  });
   return Response.json({ ok: true });
 }
 

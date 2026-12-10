@@ -6,6 +6,7 @@ import { signToken, verifyReport } from "@/lib/scan/sign";
 import { normalizeDomain, runScan } from "@/lib/scan/engine";
 import { SITE_URL } from "@/lib/site";
 import { TXN_RE } from "@/lib/paddle";
+import { keep } from "@/lib/store";
 import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 
 /**
@@ -153,6 +154,11 @@ export async function POST(req: Request) {
       if (!visitorEmailed) note = "Emailing their report failed — see SEENVIA_MAIL_FAILED in the logs.";
     }
 
+    // A permanent copy, when the store is connected (lib/store.ts): the
+    // log line above lasts an hour on Vercel Hobby.
+    await keep("leads", txn ? { ...lead, txn } : lead);
+
+    let rescanUrl: string | null = null;
     if (scanning) {
       try {
         const outcome = await runScan(company, { deferred: true });
@@ -160,8 +166,10 @@ export async function POST(req: Request) {
         else if (isQueued(outcome))
           note =
             outcome.reason === "budget"
-              ? "Today's scan allowance is used up — run this one by hand and send it to them."
-              : "No assistant keys are configured, so this couldn't run automatically.";
+              ? "Today's scan allowance (or Gemini's free quota) is used up, so it couldn't run yet."
+              : outcome.reason === "busy"
+                ? "The assistants didn't answer when we tried again, so it couldn't run yet."
+                : "No assistant keys are configured, so this couldn't run automatically.";
         else {
           fresh = outcome;
           visitorEmailed = await sendMail(reportEmail(outcome, email, { requested: true }));
@@ -169,7 +177,14 @@ export async function POST(req: Request) {
         }
       } catch (err) {
         console.error("[leads] background scan failed", err);
-        note = "The scan failed in the background — run it by hand and send it to them.";
+        note = "The scan failed in the background.";
+      }
+      // Not sent: the owner gets a one-click link that runs it again later
+      // and emails the visitor, instead of doing it by hand.
+      const d = normalizeDomain(company);
+      if (!visitorEmailed && !fresh && d) {
+        const t = signToken("scan-run", { d, e: email }, 7 * 24 * 60 * 60 * 1000);
+        rescanUrl = t ? `${SITE_URL}/api/rescan?t=${t}` : null;
       }
     }
 
@@ -195,7 +210,7 @@ export async function POST(req: Request) {
       }
       if (mailOn && !autoDelivery && allowRecipient(email)) await sendMail(orderConfirmationEmail(email, orderDomain, offer));
     } else if (inbox) {
-      await sendMail(leadEmail(lead, inbox, { report: report ?? fresh, visitorEmailed, note }));
+      await sendMail(leadEmail(lead, inbox, { report: report ?? fresh, visitorEmailed, note, rescanUrl }));
     }
 
     const webhook = process.env.LEADS_WEBHOOK_URL;

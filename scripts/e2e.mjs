@@ -439,6 +439,69 @@ async function leadStep(name, fn) {
     const post = await p.request.post(BASE + "/api/audit", { form: { t: "forged.token" } });
     if (post.status() !== 410) throw new Error("POST status " + post.status());
   });
+  await step("scan re-run link: a forged token is refused", async () => {
+    const r = await p.request.get(BASE + "/api/rescan?t=forged.token");
+    if (r.status() !== 410) throw new Error("status " + r.status());
+    const post = await p.request.post(BASE + "/api/rescan", { form: { t: "forged.token" } });
+    if (post.status() !== 410) throw new Error("POST status " + post.status());
+  });
+  await step("health says whether leads are stored and visits counted", async () => {
+    const h = await (await p.request.get(BASE + "/api/health")).json();
+    if (typeof h.store?.working !== "boolean" || typeof h.analytics?.on !== "boolean") {
+      throw new Error(JSON.stringify({ store: h.store, analytics: h.analytics }));
+    }
+    return `store ${h.store.working ? "on" : "off"} · stats ${h.analytics.on ? "on" : "off"} · leads: ${h.leadDelivery}`;
+  });
+
+  // Visitor stats. Umami's script is replaced with a stub that records each
+  // event, so this never counts a visit and works offline.
+  const statsOn = Boolean((await (await p.request.get(BASE + "/api/health")).json()).analytics?.on);
+  await step(statsOn ? "visitor stats: counted on the real host only, without query strings" : "visitor stats: off, so no script loads", async () => {
+    const sc = await b.newContext({ viewport: { width: 1440, height: 900 } });
+    const q = await sc.newPage();
+    await q.route("https://cloud.umami.is/**", (r) =>
+      r.fulfill({ contentType: "application/javascript", body: "window.__ev=[];window.umami={track:function(e,d){window.__ev.push([e,d||null])}};" }),
+    );
+    try {
+      await q.goto(BASE + "/", { waitUntil: "networkidle" });
+      const tag = await q.evaluate(() => {
+        const s = document.querySelector('script[src*="cloud.umami.is"]');
+        return s && { id: s.getAttribute("data-website-id"), domains: s.getAttribute("data-domains"), search: s.getAttribute("data-exclude-search") };
+      });
+      if (!statsOn) {
+        if (tag) throw new Error("a stats script loaded while stats are off");
+        return "";
+      }
+      if (!tag?.id || !tag.domains || tag.search !== "true") throw new Error(JSON.stringify(tag));
+      if (tag.domains.includes("localhost")) throw new Error(`counts ${tag.domains}`);
+      return `website ${tag.id.slice(0, 8)}… on ${tag.domains}`;
+    } finally {
+      await sc.close();
+    }
+  });
+  if (statsOn) {
+    await step("visitor stats: a scan is counted, with nothing the visitor typed", async () => {
+      const sc = await b.newContext({ viewport: { width: 1440, height: 900 } });
+      const q = await sc.newPage();
+      await q.route("https://cloud.umami.is/**", (r) =>
+        r.fulfill({ contentType: "application/javascript", body: "window.__ev=[];window.umami={track:function(e,d){window.__ev.push([e,d||null])}};" }),
+      );
+      try {
+        await q.goto(BASE + "/", { waitUntil: "networkidle" });
+        await q.waitForFunction(() => Array.isArray(window.__ev), null, { timeout: 8000 });
+        await q.fill('input[aria-label="Your website"]', "stats-check.example");
+        await q.locator("#scan form button").first().click();
+        await q.waitForFunction(() => window.__ev.some(([e]) => e !== "scan-start"), null, { timeout: 60000 });
+        const ev = await q.evaluate(() => window.__ev);
+        const names = ev.map(([e]) => e);
+        if (names[0] !== "scan-start") throw new Error(JSON.stringify(ev));
+        if (/stats-check|@/.test(JSON.stringify(ev))) throw new Error("an event carries what was typed: " + JSON.stringify(ev));
+        return JSON.stringify(ev);
+      } finally {
+        await sc.close();
+      }
+    });
+  }
 
   // ── 6. forms ──────────────────────────────────────────────────────────
   await leadStep("contact form submits", async () => {

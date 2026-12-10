@@ -10,6 +10,7 @@ import ScanQueued, { type QueuedScan } from "./ScanQueued";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
 import { auditBuyPath } from "@/lib/paddle";
+import { scoreBand, track } from "@/lib/analytics";
 
 export type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
@@ -126,6 +127,7 @@ export default function ScanCard({
   const runScan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (phase === "scanning") return;
+    track("scan-start");
     setPhase("scanning");
     setStep(0);
     setResult(null);
@@ -162,18 +164,21 @@ export default function ScanCard({
         if (timer.current) clearInterval(timer.current);
         setQueued(data);
         setPhase("queued");
+        track("scan-queued", { reason: data.reason });
         return;
       }
 
       const report = data as ScanResult;
       resultRef.current = report;
       setResult(report);
+      track("scan-result", { score: scoreBand(report.score), named: report.mentionCount > 0 });
       if (stepRef.current >= 5) {
         if (timer.current) clearInterval(timer.current);
         setPhase("done");
       }
     } catch (err) {
       if (timer.current) clearInterval(timer.current);
+      track("scan-error");
       setPhase("idle");
       setStep(0);
       setError(err instanceof Error ? err.message : "Scan failed — try again.");
@@ -679,10 +684,10 @@ export default function ScanCard({
           </ReportGate>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
             {/* Straight to checkout with this website filled in, once checkout is on. */}
-            <Link href={auditBuyPath(result.domain)} className="btn btn-primary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
+            <Link href={auditBuyPath(result.domain)} className="btn btn-primary" data-umami-event="scan-buy-audit" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               Get the full audit — $199
             </Link>
-            <Link href="/sample-audit" className="btn btn-secondary" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
+            <Link href="/sample-audit" className="btn btn-secondary" data-umami-event="scan-sample-audit" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               See a sample audit
             </Link>
             <button
