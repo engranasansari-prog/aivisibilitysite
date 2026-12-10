@@ -6,12 +6,12 @@ import { prefersReducedMotion } from "@/components/motion/util";
 import { viaSvg } from "@/lib/via";
 
 /**
- * Five kinds of business, one answer.
+ * Five kinds of small business, one answer.
  *
  * The page is a grid of text cards and nothing else, which is a lot to ask
  * of a visitor deciding whether any of it is about them. This says the whole
- * argument before a word is read: a shop, a store, an app, an enterprise and
- * an agency all funnel into a single answer, and only one brand in it is lit.
+ * argument before a word is read: a shop, a store, an app, a clinic and an
+ * agency all funnel into a single answer, and only one brand in it is lit.
  *
  * Drawn by hand as vector against the design tokens rather than shipped as a
  * raster: it stays sharp on any display, it is about two kilobytes, it
@@ -23,7 +23,7 @@ const BUSINESSES = [
   { x: 150, label: "shop", name: "Local" },
   { x: 348, label: "store", name: "E-commerce" },
   { x: 545, label: "app", name: "SaaS" },
-  { x: 742, label: "enterprise", name: "Enterprise" },
+  { x: 742, label: "practice", name: "Practices" },
   { x: 940, label: "agency", name: "Agencies" },
 ];
 
@@ -87,7 +87,7 @@ export default function SolutionsDiagram() {
       className="sol-diagram"
       viewBox="0 0 1088 608"
       role="img"
-      aria-label="Five kinds of business — a local shop, an online store, a software product, an enterprise and an agency — all feeding into a single AI answer, in which one brand is named and highlighted by Via, the SeenVia AI character."
+      aria-label="Five kinds of small business — a local shop, an online store, a software product, a clinic and an agency — all feeding into a single AI answer, in which one brand is named and highlighted by Via, the SeenVia AI character."
     >
       {/* the answer the assistant gives */}
       <rect
@@ -152,10 +152,11 @@ export default function SolutionsDiagram() {
         <rect x="461" y="444" width="168" height="112" rx="16" fill="var(--data-3)" />
         <rect x="461" y="444" width="168" height="26" rx="13" fill="var(--data-2)" />
       </g>
-      {/* enterprise — tower */}
+      {/* practice — a clinic with a cross */}
       <g>
-        <rect x="686" y="400" width="118" height="156" rx="12" fill="var(--data-2)" />
-        <rect x="726" y="514" width="38" height="42" rx="6" fill="var(--surface-1)" />
+        <rect x="686" y="420" width="118" height="136" rx="12" fill="var(--data-2)" />
+        <path d="M733 446 h24 v18 h18 v24 h-18 v18 h-24 v-18 h-18 v-24 h18 z" fill="var(--surface-1)" />
+        <rect x="726" y="522" width="38" height="34" rx="6" fill="var(--surface-1)" />
       </g>
       {/* agency — a cluster */}
       <g>

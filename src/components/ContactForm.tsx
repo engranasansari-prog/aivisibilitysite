@@ -119,7 +119,7 @@ export default function ContactForm() {
         </div>
         <div>
           <label htmlFor="cf-email" style={labelStyle}>
-            Work email *
+            Email *
           </label>
           <input
             id="cf-email"

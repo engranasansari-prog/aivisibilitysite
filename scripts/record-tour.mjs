@@ -1,21 +1,33 @@
 /**
  * Re-records the product tour (public/media/tour.*).
  *
- * The real interface, driven by Chromium. The scan result is an example for
- * "yourbrand.com" served to the browser, so a recording never waits on a live
- * four-assistant scan — and the tour badge says "example result".
+ * The real interface, driven by Chromium. The scan result and the fact-check
+ * are an example for "yourbrand.com" served to the browser, so a recording
+ * never waits on a live scan — and the tour badge says "example result".
  *
  *   1. Build and start the site with every assistant and mail "configured", so
  *      the page shows what production shows (no real calls are made):
  *        ANTHROPIC_API_KEY=x OPENAI_API_KEY=x GOOGLE_AI_API_KEY=x XAI_API_KEY=x \
  *        GMAIL_USER=demo GMAIL_APP_PASSWORD=x npx next build && … npx next start -p 3103
  *   2. node scripts/record-tour.mjs http://localhost:3103 /tmp/tour
- *   3. Encode, skipping the first 2s of the entrance animation:
- *        ffmpeg -ss 2 -i /tmp/tour/*.webm -an -c:v libx264 -preset slow -crf 30 \
- *          -pix_fmt yuv420p -r 30 -movflags +faststart public/media/tour.mp4
- *        ffmpeg -ss 2 -i /tmp/tour/*.webm -an -c:v libvpx-vp9 -b:v 0 -crf 44 \
- *          -row-mt 1 -r 30 public/media/tour.webm
+ *      It prints RESULT_AT, roughly the second at which the score has finished
+ *      drawing, and LOADED_AT, the second the home page had painted. The video
+ *      clock runs a little behind the script's, so check a frame at each
+ *      (ffmpeg -ss <t> -i … -frames:v 1 f.png) before encoding; the Dec 2026
+ *      recording used R=12.7 and L=1.0.
+ *   3. Encode so the video OPENS ON THE RESULT (the poster is the first frame,
+ *      so a visitor who never presses play still sees a finished scan): play
+ *      from RESULT_AT to the end, cross-fade into the recording from LOADED_AT,
+ *      and stop where the score is about to finish again — a seamless loop.
+ *        R=<RESULT_AT> L=<LOADED_AT> D=<duration>; A=$(echo "$D-$R" | bc)
+ *        ffmpeg -i /tmp/tour/*.webm -filter_complex \
+ *          "[0:v]trim=start=$R,setpts=PTS-STARTPTS,fps=30[a];\
+ *           [0:v]trim=start=$L:end=$R,setpts=PTS-STARTPTS,fps=30[b];\
+ *           [a][b]xfade=transition=fade:duration=0.5:offset=$(echo "$A-0.5" | bc),format=yuv420p[v]" \
+ *          -map "[v]" -an -c:v libx264 -preset slow -crf 30 -movflags +faststart public/media/tour.mp4
+ *        ffmpeg -i public/media/tour.mp4 -an -c:v libvpx-vp9 -b:v 0 -crf 44 -row-mt 1 public/media/tour.webm
  *        ffmpeg -i public/media/tour.mp4 -frames:v 1 -q:v 4 public/media/tour-poster.jpg
+ *      Keep both files under ~1.5MB.
  */
 import { createRequire } from "node:module";
 
@@ -55,6 +67,21 @@ const report = {
   competitorsAhead: 2, topCompetitors: ["Asana", "Linear"], mode: "live",
   generatedAt: new Date().toISOString(), cached: false, sig: "example",
 };
+// The free scan's fact-check panel, for the same made-up business.
+const truth = {
+  siteRead: true,
+  results: [
+    {
+      assistant: "Google Gemini",
+      summary: "Your Brand is project management software for small teams, known for being quick to set up.",
+      claims: [
+        { claim: "Free for teams of up to 10 people.", verdict: "conflicts", siteSays: "Free for up to 5 people." },
+        { claim: "Has time tracking and client portals.", verdict: "matches", siteSays: null },
+        { claim: "Based in Austin, Texas.", verdict: "not_on_site", siteSays: null },
+      ],
+    },
+  ],
+};
 
   const b = await chromium.launch();
   const ctx = await b.newContext({
@@ -84,28 +111,47 @@ const report = {
         }),
       [y, ms],
     );
+  await p.route("**/api/truth", async (route) => {
+    await new Promise((r) => setTimeout(r, 700));
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(truth) });
+  });
+  // Seconds since the recording started (the video starts with the page).
   const t0 = Date.now();
+  const at = () => ((Date.now() - t0) / 1000).toFixed(2);
+  const scrollToEl = async (selector, offset, ms) => {
+    const y = await p.evaluate(
+      ([sel, off]) => {
+        const el = typeof sel === "string" ? document.querySelector(sel) : null;
+        return el ? el.getBoundingClientRect().top + scrollY - off : scrollY;
+      },
+      [selector, offset],
+    );
+    await smooth(y, ms);
+  };
   await p.goto(BASE + "/", { waitUntil: "networkidle" });
-  await p.waitForTimeout(5600); // hero entrance + the first answer card plays out
-  const scanTop = await p.evaluate(() => document.getElementById("scan").getBoundingClientRect().top + scrollY - 120);
-  await smooth(scanTop, 1100);
-  await p.waitForTimeout(400);
+  console.log("LOADED_AT", at());
+  // The scan card is on the first screen: let the answer stage play its first
+  // card, then type straight into it.
+  await p.waitForTimeout(5200);
   const input = p.locator('input[aria-label="Your website"]');
   await input.click();
   await input.pressSequentially("yourbrand.com", { delay: 85 });
   await p.waitForTimeout(350);
   await p.locator("#scan form button").first().click();
+  // The hero hands the screen to the card and the scan runs (3.4s here).
   await p.waitForSelector('#scan input[type="email"]', { timeout: 20000 });
-  await p.waitForTimeout(1600);
-  const gateTop = await p.evaluate(() => {
-    const el = document.querySelector('#scan input[type="email"]');
-    return el.getBoundingClientRect().top + scrollY - 430;
-  });
-  await smooth(gateTop, 1000);
-  await p.waitForTimeout(700);
+  await p.waitForTimeout(1100); // the score finishes drawing
+  console.log("RESULT_AT", at());
+  await p.waitForTimeout(1500);
+  // The fact-check: what Gemini says about the business vs its own website.
+  await p.waitForSelector(".truth-claims", { timeout: 8000 });
+  await scrollToEl(".truth", 250, 1100);
+  await p.waitForTimeout(2600);
+  await scrollToEl('#scan input[type="email"]', 430, 900);
+  await p.waitForTimeout(500);
   const email = p.locator('#scan input[type="email"]').first();
   await email.click();
-  await email.pressSequentially("you@yourbrand.com", { delay: 60 });
+  await email.pressSequentially("you@yourbrand.com", { delay: 55 });
   await p.waitForTimeout(300);
   await p.locator('#scan button:has-text("full report")').first().click();
   await p.waitForSelector(".unlocked-note", { timeout: 8000 });
@@ -115,7 +161,7 @@ const report = {
     return el.getBoundingClientRect().top + scrollY - 260;
   });
   await smooth(fixTop, 1100);
-  await p.waitForTimeout(3600);
+  await p.waitForTimeout(3400);
   console.log("recorded seconds:", ((Date.now() - t0) / 1000).toFixed(1));
   await ctx.close();
   await b.close();

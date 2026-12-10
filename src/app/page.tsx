@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import localFont from "next/font/local";
 import Hero from "@/components/home/Hero";
 import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
 import Ticker from "@/components/home/Ticker";
@@ -10,7 +11,22 @@ import ShiftDiagram from "@/components/home/ShiftDiagram";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import ScrollTopButton from "@/components/ScrollTopButton";
+import WhoItsFor from "@/components/home/WhoItsFor";
+import WhatYouGet from "@/components/home/WhatYouGet";
+import PricingPreview from "@/components/home/PricingPreview";
+import FaqList from "@/components/pricing/FaqList";
+import { HOME_FAQS } from "@/lib/content";
 import { mailMode } from "@/lib/mail-config";
+
+// Handwriting for the note beside the scan button, and nothing else. Self-
+// hosted (Caveat, OFL, Latin only, 17 KB) and called here, not in the root
+// layout, so only the homepage loads it.
+const hand = localFont({
+  src: "./fonts/caveat-600-latin.woff2",
+  weight: "600",
+  variable: "--font-hand",
+  display: "swap",
+});
 
 const h2Style: CSSProperties = {
   fontFamily: "var(--font-display)",
@@ -25,12 +41,18 @@ const h2Style: CSSProperties = {
 export default function Home() {
   return (
     <>
-      <Hero
-        connected={configuredProviders().length}
-        emailOn={mailMode() !== "off"}
-        freeNames={freeScanProviders().map((p) => p.name)}
-      />
+      <div className={hand.variable}>
+        <Hero
+          connected={configuredProviders().length}
+          emailOn={mailMode() !== "off"}
+          freeNames={freeScanProviders().map((p) => p.name)}
+        />
+      </div>
       <Ticker />
+
+      {/* Who it's for: the owner has to see their own trade before anything
+          else on the page is worth reading. */}
+      <WhoItsFor />
 
       {/* The product, on video. Placed immediately after the hero because the
           first question a stranger has is not "what is AI visibility" — it is
@@ -66,6 +88,9 @@ export default function Home() {
         </div>
       </div>
 
+      {/* What the $199 buys, shown rather than described. */}
+      <WhatYouGet />
+
       {/* 001 — The shift */}
       <div style={{ position: "relative", padding: "96px 28px", overflow: "hidden" }}>
         <div
@@ -81,7 +106,7 @@ export default function Home() {
           }}
         />
         <div style={{ position: "relative", maxWidth: 1200, margin: "0 auto" }}>
-          <Eyebrow>001 — The shift</Eyebrow>
+          <Eyebrow>The shift</Eyebrow>
           <Reveal as="h2" style={{ ...h2Style, maxWidth: "17ch" }}>
             Search didn’t disappear. It moved inside the answer.
           </Reveal>
@@ -116,7 +141,7 @@ export default function Home() {
             }}
           >
             <div>
-              <Eyebrow>002 — The platform</Eyebrow>
+              <Eyebrow>The platform</Eyebrow>
               <Reveal as="h2" style={{ ...h2Style, maxWidth: "15ch" }}>
                 Everything you need to win the answer.
               </Reveal>
@@ -131,6 +156,21 @@ export default function Home() {
 
       {/* Trust through method, not invented quotes */}
       <Methodology />
+
+      {/* The three prices, so nobody has to leave the page to find them. */}
+      <PricingPreview />
+
+      {/* The five questions that stop a purchase; the rest are on /pricing. */}
+      <section className="home-faq" aria-labelledby="home-faq-title">
+        <Eyebrow>Questions</Eyebrow>
+        <Reveal as="h2" id="home-faq-title" className="home-h2" style={{ marginBottom: 28 }}>
+          What owners ask us.
+        </Reveal>
+        <FaqList items={HOME_FAQS} />
+        <Link href="/pricing#faq" className="link-quiet home-faq-more">
+          More questions →
+        </Link>
+      </section>
 
       {/* CTA band */}
       <div style={{ padding: "0 28px 100px" }}>

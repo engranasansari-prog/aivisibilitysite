@@ -5,12 +5,13 @@ import Stagger from "@/components/motion/Stagger";
 import { EASE } from "@/components/motion/util";
 import { FAQS } from "@/lib/content";
 
-export default function FaqList() {
+/** Every FAQ by default; the homepage passes the five it answers. */
+export default function FaqList({ items = FAQS }: { items?: { q: string; a: string }[] }) {
   const [open, setOpen] = useState(0);
 
   return (
     <Stagger style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {FAQS.map((f, i) => {
+      {items.map((f, i) => {
         const isOpen = open === i;
         return (
           <div

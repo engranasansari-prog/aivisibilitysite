@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/solutions" },
   title: "Solutions",
   description:
-    "Built for every kind of business. From the corner shop to the enterprise, if your customers ask AI questions, we make sure you're the answer.",
+    "Built for small businesses: dentists, plumbers, law firms, restaurants and shops. If your customers ask AI who to choose, we make sure you're the answer.",
 };
 
 export default function SolutionsPage() {
@@ -33,7 +33,7 @@ export default function SolutionsPage() {
             color: "var(--fg)",
           }}
         >
-          Built for every kind of business.
+          Built for small businesses.
         </Reveal>
         <Reveal
           as="p"
@@ -45,8 +45,8 @@ export default function SolutionsPage() {
             margin: "22px 0 0",
           }}
         >
-          From the corner shop to the enterprise, if your customers ask AI questions, we make sure
-          you’re the answer.
+          Dentists, plumbers, law firms, restaurants and shops: if your customers ask an assistant
+          who to choose, we make sure you’re the answer.
         </Reveal>
       </div>
 

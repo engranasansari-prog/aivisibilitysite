@@ -116,7 +116,7 @@ export default function ReportGate({ domain, score, report, emailOn, children }:
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@company.com"
-          aria-label="Work email"
+          aria-label="Your email"
           style={{
             flex: 1,
             minWidth: 210,

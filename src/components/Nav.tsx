@@ -8,8 +8,16 @@ import { BRAND } from "@/lib/theme";
 import SparkMark from "./SparkMark";
 import { EASE, prefersReducedMotion } from "./motion/util";
 
+/**
+ * Pages that skip the top strip: the homepage already points at the sample
+ * audit from its hero, the sample audit is where it points, and the checkout
+ * and thank-you pages shouldn't pull a buyer anywhere else.
+ */
+const NO_STRIP = /^\/($|sample-audit|checkout|thanks)/;
+
 export default function Nav() {
   const pathname = usePathname();
+  const strip = !NO_STRIP.test(pathname);
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const ctaRef = useRef<HTMLAnchorElement | null>(null);
@@ -66,7 +74,15 @@ export default function Nav() {
   }, []);
 
   return (
-    <header className="site-header">
+    <>
+      {strip && (
+        <Link href="/sample-audit" className="top-strip" data-umami-event="top-strip-sample">
+          <span className="top-strip-new">New</span>
+          <span>See a full sample audit, every section</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
+    <header className={strip && !scrolled ? "site-header below-strip" : "site-header"}>
       <div className="nav-wrap">
         <div className={scrolled ? "nav-pill scrolled" : "nav-pill"}>
           <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10 }} aria-label={`${BRAND} home`}>
@@ -141,5 +157,6 @@ export default function Nav() {
         </nav>
       </div>
     </header>
+    </>
   );
 }

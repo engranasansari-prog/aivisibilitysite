@@ -55,7 +55,7 @@ export default function PricingPage() {
       </div>
       <Offers />
 
-      <div style={{ padding: "20px 28px 110px", maxWidth: 820, margin: "0 auto" }}>
+      <div id="faq" style={{ padding: "20px 28px 110px", maxWidth: 820, margin: "0 auto", scrollMarginTop: 100 }}>
         <Reveal
           as="h2"
           style={{

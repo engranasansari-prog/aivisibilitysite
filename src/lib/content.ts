@@ -38,8 +38,8 @@ export const FOOTER_COLUMNS: { title: string; links: { text: string; href: strin
     title: "Solutions",
     links: [
       { text: "Local & small business", href: "/solutions#local" },
-      { text: "E-commerce & DTC", href: "/solutions#ecommerce" },
-      { text: "SaaS & tech", href: "/solutions#saas" },
+      { text: "Clinics & practices", href: "/solutions#practices" },
+      { text: "Home services", href: "/solutions#home-services" },
       { text: "Agencies", href: "/solutions#agencies" },
     ],
   },
@@ -90,7 +90,7 @@ export const CAPABILITIES = [
   {
     tag: "TRACK",
     title: "Visibility Tracking",
-    body: "Measure share-of-voice, mention rate and sentiment across every assistant, for the questions your buyers actually ask.",
+    body: "Measure how often each of the four assistants names you, where it ranks you and your share of voice, for the questions your buyers actually ask.",
   },
   {
     tag: "BENCHMARK",
@@ -110,7 +110,7 @@ export const CAPABILITIES = [
   {
     tag: "LOCAL",
     title: "Local AI Visibility",
-    body: "Win “near me” and local-intent answers across assistants and AI-powered maps.",
+    body: "Win “near me” and local answers: we ask the questions locals ask, and fix the listings and pages the assistants lean on.",
   },
   {
     tag: "REPORT",
@@ -153,17 +153,38 @@ export const PROCESS_STEPS = [
   { num: "02", title: "Diagnose", body: "Pinpoint the gaps, the winning competitors, and the exact reasons models cite them over you." },
   { num: "03", title: "Optimize", body: "Fix content, structure, schema and entities so models can trust and quote you — self-serve or done-for-you." },
   { num: "04", title: "Amplify", body: "Build the authority signals and third-party coverage that models reward with citations." },
-  { num: "05", title: "Measure", body: "Watch your score climb, track wins per assistant, and report the impact to everyone who cares." },
+  { num: "05", title: "Measure", body: "Re-run the same questions after 30 days and show, assistant by assistant, what moved." },
 ];
 
-/** `slug` anchors each card, so links can land on the right one. */
+/**
+ * `slug` anchors each card, so links can land on the right one.
+ *
+ * Small businesses only. Mid-market and Enterprise cards used to sit here,
+ * promising multi-brand tracking and audits per market that nothing behind
+ * the site delivers, and "from the corner shop to the enterprise" told the
+ * owners we actually serve that this was probably not for them.
+ */
 export const SOLUTIONS = [
   {
     tag: "LOCAL / SMB",
     slug: "local",
     title: "Local & Small Business",
-    body: "Be the shop, clinic or firm assistants recommend for “near me” and local questions in your area.",
+    body: "Shops, cafés, restaurants, salons and gyms: be the one assistants recommend for “near me” and local questions in your area.",
     win: "Win local + “near me” answers",
+  },
+  {
+    tag: "PRACTICES",
+    slug: "practices",
+    title: "Clinics & Practices",
+    body: "Dentists, clinics, physios, law firms and accountants: be the practice the assistant names when someone asks who to trust.",
+    win: "Be the practice AI recommends",
+  },
+  {
+    tag: "HOME SERVICES",
+    slug: "home-services",
+    title: "Home Services",
+    body: "Plumbers, HVAC, roofers, electricians and cleaners: be the name that comes up when someone needs help today.",
+    win: "Get called first",
   },
   {
     tag: "E-COMMERCE / DTC",
@@ -180,20 +201,6 @@ export const SOLUTIONS = [
     win: "Lead “best software for…” answers",
   },
   {
-    tag: "MID-MARKET",
-    slug: "mid-market",
-    title: "Mid-Market",
-    body: "Scale visibility across products and regions with tracking, benchmarking and expert support.",
-    win: "Consistent multi-brand coverage",
-  },
-  {
-    tag: "ENTERPRISE",
-    slug: "enterprise",
-    title: "Enterprise",
-    body: "Protect and grow brand presence across markets with audits per market, competitor tracking and expert support.",
-    win: "Enterprise-grade visibility control",
-  },
-  {
     tag: "AGENCIES",
     slug: "agencies",
     title: "Agencies",
@@ -202,10 +209,34 @@ export const SOLUTIONS = [
   },
 ];
 
+/**
+ * The homepage's "Who it's for" row: the owners the site is for, each with a
+ * question their customers really put to an assistant. They need to see
+ * themselves in one glance; nobody else in this market speaks to them.
+ */
+export const WHO_FOR: { icon: "tooth" | "wrench" | "scales" | "cup" | "clinic" | "bag"; name: string; ask: string; href: string }[] = [
+  { icon: "tooth", name: "Dentists", ask: "best dentist near me for a crown", href: "/solutions#practices" },
+  { icon: "wrench", name: "Home services", ask: "emergency plumber open now", href: "/solutions#home-services" },
+  { icon: "scales", name: "Law firms", ask: "car accident lawyer in Houston", href: "/solutions#practices" },
+  { icon: "cup", name: "Restaurants & cafés", ask: "best brunch spot downtown", href: "/solutions#local" },
+  { icon: "clinic", name: "Clinics", ask: "physio clinic that takes walk-ins", href: "/solutions#practices" },
+  { icon: "bag", name: "Shops", ask: "where to buy trail running shoes", href: "/solutions#local" },
+];
+
+/** The homepage's "Here's what you get": what the $199 audit contains, in the owner's words. */
+export const AUDIT_GETS: { title: string; body: string }[] = [
+  { title: "Four assistants, 40 answers", body: "ChatGPT, Gemini, Claude and Grok, each asked ten questions your buyers really ask." },
+  { title: "Who gets named instead", body: "Your share of voice against the rivals that come up, and up to five you choose." },
+  { title: "Why they win", body: "The pages the assistants read before answering, each opened and checked for your name." },
+  { title: "What AI gets wrong about you", body: "Every claim each assistant makes about your business, checked against your own website." },
+  { title: "Your fixes, written", body: "An llms.txt file, schema markup and five answers to publish, ready to paste." },
+  { title: "A 30-day re-check", body: "The same questions again a month later, so you can see what moved." },
+];
+
 export const VALUES = [
   { num: "01", title: "Answers over rankings", body: "We optimize for being the recommendation, not just a blue link nobody clicks." },
   { num: "02", title: "Transparent in USD & in method", body: "Clear pricing, clear reporting, and no black-box promises. You see exactly what we do." },
-  { num: "03", title: "Move at model speed", body: "Assistants change weekly. We track the shifts and adapt your strategy continuously." },
+  { num: "03", title: "Move at model speed", body: "Assistants change often, so done-for-you clients get a fresh audit every month and a plan that follows what moved." },
 ];
 
 /**
@@ -342,7 +373,7 @@ export const FAQS = [
   },
   {
     q: "How fast will I see results?",
-    a: "The free scan takes about 30 seconds, and the audit arrives by email within 24 hours. After fixes go live, retrieval-driven engines can reflect them within weeks; what the models learned in training shifts more slowly. Most businesses see meaningful movement across the first 4–8 weeks.",
+    a: "The free scan takes about 30 seconds, and the audit arrives by email within 24 hours. After fixes go live, assistants that search the web as they answer can reflect them within weeks; what a model learned in training shifts more slowly. Judge it over the first 4–8 weeks, which is why the audit includes a 30-day re-check.",
   },
   {
     q: "Am I signing up for a subscription?",
@@ -374,9 +405,23 @@ export const FAQS = [
   },
 ];
 
+/** The five questions the homepage answers; the pricing page has them all. */
+export const HOME_FAQS = [
+  "Can you guarantee I’ll be recommended?",
+  "What’s in the $199 audit that I can’t get by asking ChatGPT myself?",
+  "Am I signing up for a subscription?",
+  "What if the audit isn’t useful to me?",
+  "Is my data safe, and do you need access to my site?",
+].map((q) => {
+  const f = FAQS.find((x) => x.q === q);
+  if (!f) throw new Error(`HOME_FAQS: no FAQ "${q}"`);
+  return f;
+});
+
 export const DASHBOARD_MENTION_RATE = [
   { name: "ChatGPT", value: 82 },
   { name: "Grok", value: 74 },
+  { name: "Claude", value: 68 },
   { name: "Gemini", value: 61 },
 ];
 
@@ -392,7 +437,7 @@ export const BENTO_COPY = {
   track: {
     tag: "TRACK",
     title: "Visibility Tracking",
-    body: "Mention rate, share-of-voice and sentiment across every assistant, for the questions your buyers actually ask.",
+    body: "How often each assistant names you, and where it ranks you, for the questions your buyers actually ask.",
   },
   benchmark: {
     tag: "BENCHMARK",
@@ -423,10 +468,12 @@ export const BENTO_COPY = {
   },
 };
 
+/** Example numbers for the homepage's tracking tab — labelled as an example there. All four assistants. */
 export const BENTO_TRACKING = [
-  { name: "ChatGPT", value: 82 },
-  { name: "Grok", value: 74 },
-  { name: "Gemini", value: 61 },
+  { name: "ChatGPT", value: 82, rank: 2 },
+  { name: "Grok", value: 74, rank: 3 },
+  { name: "Claude", value: 68, rank: 2 },
+  { name: "Gemini", value: 61, rank: 4 },
 ];
 
 export const BENTO_BENCHMARK = [

@@ -41,6 +41,14 @@ const TABS: { id: TabId; tag: string; title: string; body: string }[] = [
 
 const ROTATE_MS = 5200;
 
+const WINDOW_TITLE: Record<TabId, string> = {
+  track: "Each assistant · yourbrand.com",
+  benchmark: "Share of voice · 40 answers",
+  aeo: "ChatGPT · answer",
+  geo: "How the assistants see you",
+  local: "Local questions · Austin, TX",
+};
+
 export default function FeatureSwitcher() {
   const [active, setActive] = useState<TabId>("track");
   const [touched, setTouched] = useState(false);
@@ -116,7 +124,20 @@ export default function FeatureSwitcher() {
         <div key={active} className="switcher-inner">
           <h3 className="switcher-title">{current.title}</h3>
           <p className="switcher-body">{current.body}</p>
-          <div className="switcher-visual">{visualFor(active)}</div>
+          <div className="switcher-visual">
+            {/* A small view of the product, not a measurement: every number
+                and name in it is an example, and it says so. */}
+            <div className="mini-win">
+              <div className="mini-bar">
+                <i aria-hidden="true" />
+                <i aria-hidden="true" />
+                <i aria-hidden="true" />
+                <span className="mini-title">{WINDOW_TITLE[active]}</span>
+                <span className="mini-ex">Example</span>
+              </div>
+              <div className="mini-body">{visualFor(active)}</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -132,13 +153,15 @@ function visualFor(id: TabId) {
         {BENTO_TRACKING.map((row, i) => (
           <div key={row.name}>
             <div className="viz-row-head">
-              <span>{row.name}</span>
+              <span>
+                {row.name} <span className="viz-rank">Cited #{row.rank}</span>
+              </span>
               <CountUp value={row.value} suffix="%" style={{ fontFamily: "var(--font-mono)" }} />
             </div>
             <Bar value={row.value} glow={i === 0} />
           </div>
         ))}
-        <p className="viz-note">Mention rate across the questions your buyers actually ask.</p>
+        <p className="viz-note">How often each assistant names you across your buyers’ questions, and its best position.</p>
       </div>
     );
   }
@@ -180,7 +203,7 @@ function visualFor(id: TabId) {
     return (
       <div className="viz-entity">
         {[
-          { k: "Entity", v: "Recognised across 4 of 5 assistants" },
+          { k: "Entity", v: "Recognised by 3 of 4 assistants" },
           { k: "Category", v: "Matches how buyers describe it" },
           { k: "Expertise", v: "Claims corroborated off-domain" },
           { k: "Consistency", v: "Same story on every source" },
@@ -210,7 +233,7 @@ function visualFor(id: TabId) {
           <span className="viz-local-state">{r.hit ? "named" : "not named"}</span>
         </div>
       ))}
-      <p className="viz-note">Local-intent questions, tracked per city and per assistant.</p>
+      <p className="viz-note">Local questions, asked of each assistant for your city.</p>
     </div>
   );
 }

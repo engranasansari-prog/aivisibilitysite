@@ -30,7 +30,7 @@ ${rows
   .filter(([, v]) => v)
   .map(
     ([k, v], i) =>
-      `<tr><td style="padding:8px 0;color:#7c818c;${i === 0 ? "width:120px;" : ""}border-top:1px solid #e6e2d8;">${esc(k)}</td><td style="padding:8px 0;border-top:1px solid #e6e2d8;">${i === 0 ? `<strong>${esc(v)}</strong>` : esc(v)}</td></tr>`,
+      `<tr><td style="padding:8px 0;color:#646974;${i === 0 ? "width:120px;" : ""}border-top:1px solid #e6e2d8;">${esc(k)}</td><td style="padding:8px 0;border-top:1px solid #e6e2d8;">${i === 0 ? `<strong>${esc(v)}</strong>` : esc(v)}</td></tr>`,
   )
   .join("\n")}
 </table>`;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { EASE, prefersReducedMotion } from "@/components/motion/util";
+import { prefersReducedMotion } from "@/components/motion/util";
 import ScanCard, { type ScanPhase } from "./ScanCard";
 import AnswerStage from "./AnswerStage";
 
@@ -16,8 +16,10 @@ import AnswerStage from "./AnswerStage";
  * takes the hero on its own: results need the room, and both have done their
  * job. "Run another scan" brings them back.
  *
- * Entrance: words (100 + i*60ms, blur-to-sharp) → subheadline → scan card →
- * stage. Under reduced motion everything is simply there.
+ * No entrance animation: the headline and the scan box are simply there.
+ * The old one (words blurring in, then the card) only started once the page's
+ * JavaScript had loaded, which on a phone left the first screen blank, or
+ * blinking, for about three seconds. The motion lives in the answer stage.
  */
 export default function Hero({
   connected,
@@ -28,55 +30,8 @@ export default function Hero({
   emailOn: boolean;
   freeNames: string[];
 }) {
-  const titleRef = useRef<HTMLHeadingElement | null>(null);
-  const subRef = useRef<HTMLParagraphElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const pillRef = useRef<HTMLAnchorElement | null>(null);
   const [phase, setPhase] = useState<ScanPhase>("idle");
-
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const words = Array.from(titleRef.current?.querySelectorAll<HTMLSpanElement>("[data-hw]") ?? []);
-    pillRef.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(-8px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 500, delay: 40, easing: EASE, fill: "backwards" },
-    );
-    words.forEach((w, i) => {
-      w.animate(
-        [
-          { opacity: 0, transform: "translateY(18px)", filter: "blur(8px)" },
-          { opacity: 1, transform: "translateY(0)", filter: "blur(0px)" },
-        ],
-        { duration: 550, delay: 100 + i * 60, easing: EASE, fill: "backwards" },
-      );
-    });
-    const end = 100 + words.length * 60 + 200;
-    subRef.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(16px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ],
-      { duration: 500, delay: end, easing: EASE, fill: "backwards" },
-    );
-    cardRef.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(22px)" },
-        { opacity: 1, transform: "translateY(0)" },
-      ],
-      { duration: 600, delay: end + 120, easing: EASE, fill: "backwards" },
-    );
-    stageRef.current?.animate(
-      [
-        { opacity: 0, transform: "translateY(26px) scale(0.97)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 900, delay: end + 40, easing: EASE, fill: "backwards" },
-    );
-  }, []);
 
   const scanning = phase !== "idle";
 
@@ -102,32 +57,40 @@ export default function Hero({
 
       <div className="hx-layout">
         <div className="hx-copy">
-          <Link ref={pillRef} href="/sample-audit" className="hx-announce">
+          <Link href="/sample-audit" className="hx-announce">
             <span className="hx-new">New</span>
             <span>See why AI picks your competitors</span>
             <span aria-hidden="true" className="hx-arrow">
               →
             </span>
           </Link>
-          <h1 ref={titleRef} id="hero-title" className="hx-title">
-            <span data-hw>Be</span> <span data-hw>the</span>{" "}
-            <span data-hw className="gradient-text">
-              answer
-            </span>
+          <h1 id="hero-title" className="hx-title">
+            Be the <span className="gradient-text">answer</span>
             <br />
-            <span data-hw>AI</span> <span data-hw>gives.</span>
+            AI gives.
           </h1>
-          <p ref={subRef} className="hx-sub">
+          <p className="hx-sub">
             When buyers ask ChatGPT, Gemini, Claude or Grok who to choose, make sure they hear your name, not a
             competitor’s.
           </p>
         </div>
 
         <div ref={cardRef} id="scan" className="hx-scan">
+          {/* A note in the margin, in handwriting: the one bit of personality
+              the dashboard tools don't have. Says nothing the card doesn't. */}
+          {!scanning && (
+            <span className="hand-note" aria-hidden="true">
+              free · 30 sec
+              <svg width="54" height="46" viewBox="0 0 54 46" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 4c14 2 30 10 36 30" />
+                <path d="M33 29l9 6 4-10" />
+              </svg>
+            </span>
+          )}
           <ScanCard connected={connected} emailOn={emailOn} freeNames={freeNames} onPhase={setPhase} />
         </div>
 
-        <div ref={stageRef} className="hx-stage">
+        <div className="hx-stage">
           {!scanning && <AnswerStage />}
         </div>
       </div>
