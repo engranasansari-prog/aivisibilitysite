@@ -4,6 +4,7 @@ import { dateOf, deliverAudit, type RunToken } from "@/lib/scan/deliver";
 import { mailMode } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
 import { confirmButton, detailRows, esc, ownerPage, p } from "@/lib/owner-page";
+import { PAYMENT_LINK_FROM } from "@/lib/order";
 
 /**
  * The owner's one-click audit delivery.
@@ -20,9 +21,9 @@ import { confirmButton, detailRows, esc, ownerPage, p } from "@/lib/owner-page";
  * it; it opens on day 30, runs the same audit again and shows then-vs-now.
  * No database: the token carries everything.
  *
- * Orders paid through the site's Paddle checkout don't need this page when
- * PADDLE_WEBHOOK_SECRET is set: /api/paddle runs them the moment Paddle
- * confirms the payment. The link in the order email is then the fallback.
+ * There is no card checkout to confirm a payment by itself (see
+ * lib/order.ts), so this link is how every paid audit is delivered: the owner
+ * checks the payment arrived, then presses it.
  */
 
 export const dynamic = "force-dynamic";
@@ -72,7 +73,7 @@ ${confirmButton("/api/audit", token!, "Run the re-check →")}`,
   }
   return page(
     "Run this customer’s audit?",
-    `${details(t)}${p("Check the payment shows under Transactions in Paddle first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.")}
+    `${details(t)}${p(`Check the payment has arrived in ${esc(PAYMENT_LINK_FROM)} first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.`)}
 ${confirmButton("/api/audit", token!, "Run the audit and email it →")}`,
   );
 }

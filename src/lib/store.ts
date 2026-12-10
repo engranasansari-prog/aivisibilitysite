@@ -1,13 +1,14 @@
 /**
  * A permanent copy of what the site would otherwise only log: every lead and
- * every paid order. Without it a lead lives in a log line that Vercel Hobby
- * keeps for one hour, plus the owner's inbox once email is on.
+ * every order. Without it a lead lives in a log line that Vercel Hobby keeps
+ * for one hour, plus the owner's inbox once email is on.
  *
  * Upstash Redis, spoken to over its REST API (no SDK, nothing to install).
  * Connect it in Vercel → Storage → Create → Upstash for Redis (free tier),
  * which adds KV_REST_API_URL and KV_REST_API_TOKEN to the project; the
  * UPSTASH_REDIS_REST_* names work too. Leads are then readable in Upstash's
- * Data Browser under `seenvia:leads` and `seenvia:orders`, newest first.
+ * Data Browser under `seenvia:leads` and `seenvia:orders` (audit and
+ * done-for-you orders, paid or awaiting payment), newest first.
  *
  * Off when those variables are unset. Never throws: a store that is down
  * must not cost a lead, so every caller carries on without it.

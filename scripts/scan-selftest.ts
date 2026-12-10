@@ -33,8 +33,7 @@ import { parseJsonObject } from "@/lib/scan/reason";
 import { resultLabel } from "@/lib/scan/verdict";
 import { mailMode } from "@/lib/mail-config";
 import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
-import { createHmac } from "node:crypto";
-import { paidOrderFrom, verifyPaddleSignature } from "@/lib/paddle-webhook";
+import { auditBuyPath } from "@/lib/order";
 import { claimOnce, keep, storeOn } from "@/lib/store";
 import { scoreBand } from "@/lib/analytics";
 import { runScan } from "@/lib/scan/engine";
@@ -689,56 +688,31 @@ console.log("\nthe truth check when the comparison can't run");
 }
 
 
-console.log("\nPaddle webhook signatures");
+console.log("\nordering the audit: an order before payment, a payment link, then the run link");
 {
-  const secret = "pdl_ntfset_selftest";
-  const body = JSON.stringify({ event_type: "transaction.completed", data: { id: "txn_01k9ppwf885xk7azx0xgnp6kp1" } });
-  const ts = 1765000000;
-  const h1 = createHmac("sha256", secret).update(`${ts}:${body}`).digest("hex");
-  check("a correct signature passes", verifyPaddleSignature(body, `ts=${ts};h1=${h1}`, secret, ts + 2), true);
-  check("…and so does a match among two h1 values (secret rotation)", verifyPaddleSignature(body, `ts=${ts};h1=${"0".repeat(64)};h1=${h1}`, secret, ts), true);
-  check("a changed body fails", verifyPaddleSignature(body.replace("completed", "created"), `ts=${ts};h1=${h1}`, secret, ts), false);
-  check("the wrong secret fails", verifyPaddleSignature(body, `ts=${ts};h1=${h1}`, "pdl_ntfset_other", ts), false);
-  check("an hour-old signature fails (a replay)", verifyPaddleSignature(body, `ts=${ts};h1=${h1}`, secret, ts + 3600), false);
-  check("no header fails", verifyPaddleSignature(body, null, secret, ts), false);
-  check("a header without a timestamp fails", verifyPaddleSignature(body, `h1=${h1}`, secret, ts), false);
-}
-
-console.log("\nPaddle orders: what a completed payment turns into");
-{
-  const AUDIT = "pri_01m9egc6wss4keannd8yk6q8sa";
-  const txn = (over: Record<string, unknown> = {}) => ({
-    id: "txn_01k9ppwf885xk7azx0xgnp6kp1",
-    status: "completed",
-    currency_code: "USD",
-    items: [{ price: { id: AUDIT, description: "AI Visibility Audit", name: "One-time payment" }, quantity: 1 }],
-    details: { totals: { total: "19900", grand_total: "19900" } },
-    custom_data: { offer: "audit", domain: "https://www.Acme-Dental.com/", email: " owner@acme-dental.com ", competitors: "Rival One, Rival Two" },
-    ...over,
-  });
-  const o = paidOrderFrom(txn(), AUDIT)!;
-  check("an audit payment is recognised by its price", o.isAudit, true);
-  check("the website is normalised", o.domain, "acme-dental.com");
-  check("the email is trimmed", o.email, "owner@acme-dental.com");
-  check("competitors are split", o.competitors, ["Rival One", "Rival Two"]);
-  check("the amount reads as money", o.total, "$199.00");
-  check("another price isn't the audit", paidOrderFrom(txn({ items: [{ price: { id: "pri_01other0000000000000000" } }] }), AUDIT)!.isAudit, false);
-  const bare = paidOrderFrom(txn({ custom_data: null }), AUDIT)!;
-  check("a payment made outside the checkout has no website or email", [bare.domain, bare.email], [null, null]);
-  check("a bad email is dropped, not trusted", paidOrderFrom(txn({ custom_data: { domain: "acme.com", email: "not-an-email" } }), AUDIT)!.email, null);
-  check("competitors as a list work too, capped at five", paidOrderFrom(txn({ custom_data: { domain: "acme.com", email: "a@b.co", competitors: ["a", "b", "c", "d", "e", "f"] } }), AUDIT)!.competitors.length, 5);
-  check("no transaction id is not an order", paidOrderFrom({ status: "completed" }, AUDIT), null);
-}
-
-console.log("\nthe owner's email for a paid order");
-{
+  check("every buy button opens the order form", [auditBuyPath(null), auditBuyPath(undefined)], ["/order", "/order"]);
+  check("…with the website filled in when there is one", auditBuyPath("acme dental.com"), "/order?domain=acme%20dental.com");
   const lead = { kind: "order" as const, email: "a@acme.com", name: "", company: "acme.com", message: "", at: new Date(0).toISOString() };
-  const auto = leadEmail(lead, "owner@example.com", { runUrl: "https://example.com/api/audit?t=x", txn: "txn_01k9ppwf885xk7azx0xgnp6kp1", autoDelivery: true });
-  check("a webhook-delivered order says it runs by itself", /runs by itself/.test(auto.text), true);
-  check("…and names the Paddle transaction", auto.text.includes("txn_01k9ppwf885xk7azx0xgnp6kp1"), true);
-  const manual = leadEmail(lead, "owner@example.com", { runUrl: "https://example.com/api/audit?t=x" });
-  check("a hand-delivered order says to check the payment first", /Check the payment arrived first/.test(manual.text), true);
-  check("…and no email mentions Stripe any more", /Stripe/.test(manual.html + manual.text + auto.html), false);
+  const run = "https://example.com/api/audit?t=x";
+  const unpaid = leadEmail(lead, "owner@example.com", { runUrl: run, offer: "AI Visibility Audit ($199)", awaitingPayment: true, price: "$199", competitors: ["Rival One", "Rival <Two>"] });
+  check("an unpaid order tells the owner to send the payment link", unpaid.subject.startsWith("🧾 New order, send the payment link: AI Visibility Audit ($199) for acme.com"), true);
+  check("…for the right amount, from Payoneer", /send them a Payoneer payment request for \$199/.test(unpaid.text), true);
+  check("…and to press the run link only once it's paid", unpaid.text.includes(run) && /once the payment has arrived/.test(unpaid.text), true);
+  check("…with the same in the HTML", unpaid.html.includes(run) && /Not yet: send a Payoneer payment request/.test(unpaid.html), true);
+  check("…and the competitors to compare, escaped", unpaid.text.includes("Competitors: Rival One, Rival <Two>") && unpaid.html.includes("Rival One, Rival &lt;Two&gt;"), true);
+  const paid = leadEmail(lead, "owner@example.com", { runUrl: run, offer: "AI Visibility Audit ($199)" });
+  check("an order after a payment by link says to check the payment arrived", /Check the payment arrived in Payoneer first/.test(paid.text), true);
+  check("…and is flagged as money", paid.subject.startsWith("💰 New order:"), true);
+  check("no email mentions Paddle or Stripe", /Paddle|Stripe/.test(unpaid.html + unpaid.text + paid.html + paid.text), false);
+
+  const waiting = orderConfirmationEmail("a@acme.com", "acme.com", "audit", { awaitingPayment: true });
+  check("the customer is told a payment link is coming", /payment link on its way/.test(waiting.subject), true);
+  check("…from Payoneer, within one business day", /secure payment link from Payoneer/.test(waiting.text) && /within one business day/i.test(waiting.text), true);
+  check("…that the audit follows the payment", /within 24 hours of payment/.test(waiting.text), true);
+  check("…and that nothing is charged yet", /Nothing is charged until you pay that link/.test(waiting.text) && /Nothing is charged until you pay that link/.test(waiting.html), true);
+  const after = orderConfirmationEmail("a@acme.com", "acme.com", "audit");
+  check("after a payment it says the audit is being prepared", /being prepared/.test(after.text) && !/payment link/.test(after.text), true);
+  check("done-for-you is never told to expect an audit payment link", /payment link/.test(orderConfirmationEmail("a@acme.com", "acme.com", "done-for-you", { awaitingPayment: true }).text), false);
 }
 
 console.log("\nthe owner's re-run link for a scan that couldn't run");
@@ -782,13 +756,13 @@ console.log("\nthe permanent lead store (fetch is simulated)");
   );
   check("…with the token", sent[0]?.auth, "Bearer test-token");
   next = () => reply(200, { result: "OK" });
-  check("the first claim on a payment wins", await claimOnce("txn:1", 60), true);
-  check("…as SET NX with an expiry", sent.at(-1)?.body, ["SET", "seenvia:once:txn:1", "1", "NX", "EX", 60]);
+  check("the first claim on an alert wins", await claimOnce("alert:busy", 60), true);
+  check("…as SET NX with an expiry", sent.at(-1)?.body, ["SET", "seenvia:once:alert:busy", "1", "NX", "EX", 60]);
   next = () => reply(200, { result: null });
-  check("a repeat claim loses", await claimOnce("txn:1", 60), false);
+  check("a repeat claim loses", await claimOnce("alert:busy", 60), false);
   next = () => reply(500, "down");
   check("a store that's down doesn't cost the lead", await keep("leads", {}), false);
-  check("…and lets claims through rather than block a payment", await claimOnce("txn:2", 60), true);
+  check("…and lets claims through rather than hold an alert back", await claimOnce("alert:budget", 60), true);
   globalThis.fetch = realFetch;
   for (const [k, v] of Object.entries({ KV_REST_API_URL: saved.u, KV_REST_API_TOKEN: saved.t, UPSTASH_REDIS_REST_URL: saved.uu, UPSTASH_REDIS_REST_TOKEN: saved.ut })) {
     if (v == null) delete process.env[k];

@@ -35,7 +35,7 @@ export default function SampleAuditPage() {
         <Eyebrow>Sample audit · a made-up business</Eyebrow>
         <h1 className="aud-h1">This is what $199 gets you.</h1>
         <p className="aud-hero-lede">
-          A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets, by email, within 24 hours.
+          A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets, by email, within 24 hours of payment.
         </p>
         <div className="aud-hero-ctas">
           <a className="btn btn-primary" href={audit.href}>
@@ -97,7 +97,7 @@ export default function SampleAuditPage() {
           <Via pose="celebrate" size={88} />
           <div>
             <h2>Get this for your business.</h2>
-            <p>$199, once. Delivered by email within 24 hours, with the 30-day re-check included.</p>
+            <p>$199, once. Delivered by email within 24 hours of payment, with the 30-day re-check included.</p>
           </div>
           <a className="btn btn-primary" href={audit.href}>
             Get your audit — $199

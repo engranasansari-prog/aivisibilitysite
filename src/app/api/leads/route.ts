@@ -5,12 +5,15 @@ import { leadEmail, orderConfirmationEmail, reportEmail } from "@/lib/emails";
 import { signToken, verifyReport } from "@/lib/scan/sign";
 import { normalizeDomain, runScan } from "@/lib/scan/engine";
 import { SITE_URL } from "@/lib/site";
-import { TXN_RE } from "@/lib/paddle";
 import { keep } from "@/lib/store";
+import { OFFERS } from "@/lib/content";
 import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 
 /**
- * Lead capture: contact form, newsletter, and the two scan forms.
+ * Lead capture: contact form, newsletter, the two scan forms, the Monitor
+ * waitlist, and orders (from /order before payment, from /thanks after a
+ * payment made by link). An order emails the owner a signed one-click link
+ * that runs the audit once the payment is in.
  *
  * Every lead is (1) logged as one greppable line, (2) emailed to the owner
  * when mail is configured, and (3) posted to LEADS_WEBHOOK_URL when that is
@@ -26,6 +29,7 @@ import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 export const maxDuration = 60;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "$199";
 
 // Best-effort in-memory rate limit (per serverless instance).
 const hits = new Map<string, { n: number; t: number }>();
@@ -55,8 +59,8 @@ type Lead = {
   /** Orders: which offer was paid for, and competitors to watch. */
   offer?: unknown;
   competitors?: unknown;
-  /** Orders paid through the site's Paddle checkout: the transaction ID. */
-  txn?: unknown;
+  /** Orders from /order: not paid yet, the owner sends a payment request. */
+  unpaid?: unknown;
   website?: unknown; // honeypot — real users never fill it
 };
 
@@ -108,13 +112,10 @@ export async function POST(req: Request) {
     .map((c) => c.trim().slice(0, 80))
     .filter(Boolean)
     .slice(0, 5);
-  // Not proof of payment (anyone can post this): it tells the owner which
-  // Paddle transaction to look at. Proof comes from Paddle's signed webhook.
-  const txn = kind === "order" && typeof body.txn === "string" && TXN_RE.test(body.txn) ? body.txn : null;
-  // With the webhook set up, /api/paddle delivers Paddle orders by itself, so
-  // the customer isn't sent an "order received" email minutes before the
-  // audit itself arrives, and the owner's run link is only the fallback.
-  const autoDelivery = txn != null && offer === "audit" && Boolean((process.env.PADDLE_WEBHOOK_SECRET ?? "").trim());
+  // An order from /order hasn't been paid: the owner sends a payment request
+  // first. One from /thanks follows a payment made by link. Either way only
+  // the owner's run link starts the audit, never this endpoint.
+  const awaitingPayment = kind === "order" && body.unpaid === true;
 
   const lead = { kind, email, name, company, message, at: new Date().toISOString() };
   const LABEL: Record<Kind, string> = {
@@ -122,14 +123,14 @@ export async function POST(req: Request) {
     scan_report: "🔥 Full report unlocked",
     contact: "New contact",
     newsletter: "Newsletter signup",
-    order: "💰 New paid order",
+    order: "💰 New order",
     waitlist: "Monitor waitlist",
   };
 
   // Logged first, always, as one greppable line — the record of last resort
   // if both mail and the webhook are down. (Vercel Hobby keeps runtime logs
   // for an hour, so this is a safety net, not storage.)
-  console.info(`SEENVIA_LEAD ${JSON.stringify(txn ? { ...lead, txn } : lead)}`);
+  console.info(`SEENVIA_LEAD ${JSON.stringify(awaitingPayment ? { ...lead, unpaid: true } : lead)}`);
 
   const mailOn = mailMode() !== "off" && !mailKnownBroken();
 
@@ -155,8 +156,10 @@ export async function POST(req: Request) {
     }
 
     // A permanent copy, when the store is connected (lib/store.ts): the
-    // log line above lasts an hour on Vercel Hobby.
-    await keep("leads", txn ? { ...lead, txn } : lead);
+    // log line above lasts an hour on Vercel Hobby. Orders get their own
+    // list, so the order book is one place to look.
+    if (kind === "order") await keep("orders", { ...lead, company: orderDomain ?? company, offer, competitors, unpaid: awaitingPayment });
+    else await keep("leads", lead);
 
     let rescanUrl: string | null = null;
     if (scanning) {
@@ -202,13 +205,14 @@ export async function POST(req: Request) {
         await sendMail(
           leadEmail({ ...lead, company: orderDomain }, inbox, {
             runUrl,
-            offer: offer === "audit" ? "AI Visibility Audit ($199)" : "Done-for-you",
-            txn,
-            autoDelivery,
+            offer: offer === "audit" ? `AI Visibility Audit (${AUDIT_PRICE})` : "Done-for-you",
+            awaitingPayment,
+            price: offer === "audit" ? AUDIT_PRICE : null,
+            competitors,
           }),
         );
       }
-      if (mailOn && !autoDelivery && allowRecipient(email)) await sendMail(orderConfirmationEmail(email, orderDomain, offer));
+      if (mailOn && allowRecipient(email)) await sendMail(orderConfirmationEmail(email, orderDomain, offer, { awaitingPayment }));
     } else if (inbox) {
       await sendMail(leadEmail(lead, inbox, { report: report ?? fresh, visitorEmailed, note, rescanUrl }));
     }
@@ -216,7 +220,8 @@ export async function POST(req: Request) {
     const webhook = process.env.LEADS_WEBHOOK_URL;
     if (webhook) {
       const who = name ? ` (${name}${company ? `, ${company}` : ""})` : company ? ` — ${company}` : "";
-      const summary = `${LABEL[kind]}: ${email}${who}${message ? `\n${message}` : ""}`;
+      const unpaid = awaitingPayment ? " (not paid yet: send the payment link)" : "";
+      const summary = `${LABEL[kind]}${unpaid}: ${email}${who}${message ? `\n${message}` : ""}`;
       try {
         const res = await fetch(webhook, {
           method: "POST",

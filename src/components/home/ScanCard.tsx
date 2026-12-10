@@ -11,7 +11,7 @@ import ScanShare from "./ScanShare";
 import ScanCompare from "./ScanCompare";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
-import { auditBuyPath } from "@/lib/paddle";
+import { auditBuyPath } from "@/lib/order";
 import { scoreBand, track } from "@/lib/analytics";
 
 export type ScanPhase = "idle" | "scanning" | "done" | "queued";
@@ -718,7 +718,7 @@ export default function ScanCard({
             )}
           </ReportGate>
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
-            {/* Straight to checkout with this website filled in, once checkout is on. */}
+            {/* Straight to the order form with this website filled in. */}
             <Link href={auditBuyPath(result.domain)} className="btn btn-primary" data-umami-event="scan-buy-audit" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               Get the full audit — $199
             </Link>

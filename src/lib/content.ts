@@ -1,5 +1,5 @@
 import { REFUND_DAYS } from "@/lib/legal";
-import { auditBuyPath } from "@/lib/paddle";
+import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "@/lib/order";
 import type { TradeIconName } from "@/components/TradeIcon";
 
 export type NavKey = "home" | "platform" | "solutions" | "pricing" | "tools" | "company";
@@ -261,13 +261,12 @@ export const VALUES = [
 ];
 
 /**
- * Where each offer's button goes. The audit is bought on the site's own
- * checkout once Paddle is switched on (lib/paddle.ts); until then, and for
- * done-for-you (a monthly service, agreed on a call and billed by payment
- * link), the button goes to the contact form, pre-filled with what they
- * wanted.
+ * Where each offer's button goes. The audit is ordered on /order, and the
+ * customer is sent a payment link (lib/order.ts). Done-for-you is a monthly
+ * service, agreed on a call and billed by payment link, so its button goes to
+ * the contact form, pre-filled with what they wanted.
  */
-const AUDIT_CHECKOUT = auditBuyPath(null, "/contact?plan=audit");
+const AUDIT_CHECKOUT = auditBuyPath(null);
 const DFY_CHECKOUT = "/contact?plan=done-for-you";
 
 export type Offer = {
@@ -329,7 +328,7 @@ export const OFFERS: Offer[] = [
       "Fixes written for you: llms.txt, JSON-LD, 5 answers to publish",
       "Share of voice vs. up to 5 competitors you choose",
       "30-day re-check: then vs now",
-      "Delivered by email within 24 hours",
+      "Delivered by email within 24 hours of payment",
     ],
   },
   {
@@ -394,7 +393,7 @@ export const FAQS = [
   },
   {
     q: "How fast will I see results?",
-    a: "The free scan takes about 30 seconds, and the audit arrives by email within 24 hours. After fixes go live, assistants that search the web as they answer can reflect them within weeks; what a model learned in training shifts more slowly. Judge it over the first 4–8 weeks, which is why the audit includes a 30-day re-check.",
+    a: "The free scan takes about 30 seconds, and the audit arrives by email within 24 hours of payment. After fixes go live, assistants that search the web as they answer can reflect them within weeks; what a model learned in training shifts more slowly. Judge it over the first 4–8 weeks, which is why the audit includes a 30-day re-check.",
   },
   {
     q: "Am I signing up for a subscription?",
@@ -402,7 +401,11 @@ export const FAQS = [
   },
   {
     q: "What if the audit isn’t useful to me?",
-    a: `Ask for a refund within ${REFUND_DAYS} days of paying and you get the full $199 back, no questions asked. Payments go through Paddle, our reseller, so you can request it at paddle.net or simply message us.`,
+    a: `Ask for a refund within ${REFUND_DAYS} days of paying and you get the full $199 back, no questions asked. Just reply to any email from us, or message us through the contact page.`,
+  },
+  {
+    q: "How do I pay?",
+    a: `Order the audit on the site and we email you a secure payment link from ${PAYMENT_LINK_FROM} within ${PAYMENT_LINK_WITHIN}. You pay on their page by card or bank transfer, with no account needed, and nothing is charged until you do. The audit arrives within 24 hours of payment. Done-for-you is billed the same way, once a month.`,
   },
   {
     q: "Where should I start?",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
-import { LEGAL_ADDRESS, LEGAL_UPDATED, PADDLE, SELLER } from "@/lib/legal";
+import { LEGAL_ADDRESS, LEGAL_UPDATED, PAYMENT_PROVIDER, SELLER } from "@/lib/legal";
 import { UMAMI_ID } from "@/lib/analytics";
 
 export const metadata: Metadata = {
@@ -41,9 +41,10 @@ export default function PrivacyPage() {
           the newsletter. Asking for a report does not put you on a mailing list.
         </li>
         <li>
-          <strong>Order details from Paddle:</strong> your name, email, country, what you bought
-          and what you paid. We use them to deliver your order and to keep the accounting records
-          the law requires.
+          <strong>Order and payment details:</strong> your name, email, what you ordered, and the
+          record of your payment that our payment provider shares with us (amount, date and
+          status). We use them to send your payment link, deliver your order and keep the
+          accounting records the law requires.
         </li>
         <li>
           <strong>Technical data:</strong> your IP address, used briefly to stop abuse such as
@@ -61,10 +62,10 @@ export default function PrivacyPage() {
       <h2>Who we share it with</h2>
       <ul>
         <li>
-          <strong>Paddle.com</strong> is the Merchant of Record for orders placed on our website.
-          Paddle collects your payment details directly, processes them under its own{" "}
-          <a href={PADDLE.privacy}>privacy notice</a>, and shares your order details with us. We
-          never see your card number.
+          <strong>{PAYMENT_PROVIDER.name}</strong> takes payments for us. When we send you a
+          payment link, {PAYMENT_PROVIDER.name} receives your name, email and the amount, collects
+          your payment details directly on its own page, and processes them under its own{" "}
+          <a href={PAYMENT_PROVIDER.privacy}>privacy policy</a>. We never see your card number.
         </li>
         <li>
           <strong>AI providers</strong> (Google, OpenAI, Anthropic and xAI) receive your domain,
@@ -119,8 +120,9 @@ export default function PrivacyPage() {
       <h2>Cookies</h2>
       <p>
         We don’t use advertising or tracking cookies
-        {UMAMI_ID ? ", and our visit statistics use none at all" : ""}. Paddle’s checkout may set
-        the cookies it needs to take a payment safely.
+        {UMAMI_ID ? ", and our visit statistics use none at all" : ""}. The payment page you
+        open from a payment link is run by {PAYMENT_PROVIDER.name} and may set the cookies it needs
+        to take a payment safely.
       </p>
 
       <h2>Changes and contact</h2>

@@ -53,7 +53,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/site.ts` | Canonical origin, site description. Drives metadata, sitemap, robots, JSON-LD. |
 | `src/lib/content.ts` | All marketing copy and data (nav, pricing tiers, FAQs, testimonials, solutions). Edit copy here, not in components. |
 | `src/lib/jsonld.ts` | Structured-data builders. |
-| `src/lib/legal.ts` | Who the customer buys from (legal name, postal address), the refund window and Paddle's links. Terms, Privacy, `/refunds`, the pricing guarantee and the refund FAQ all quote it. Paddle reviews these pages before it lets the site take payments: it wants the legal name, an address, a 14-90 day refund window and a line naming Paddle as Merchant of Record. |
+| `src/lib/legal.ts` | Who the customer buys from (legal name, postal address), the refund window and the payment provider (`PAYMENT_PROVIDER`: Payoneer, with its privacy link). Terms, Privacy, `/refunds`, the pricing guarantee and the refund FAQ all quote it. |
 | `src/components/motion/` | `Reveal`, `Stagger`, `Eyebrow`, `Bar`, `CountUp`, `Mark`, `Rule` — all share ONE IntersectionObserver in `observer.ts`. |
 | `src/components/TableOfContents.tsx` | Sticky article rail; built from the article's own H2 blocks, so it cannot drift. |
 | `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |
@@ -63,11 +63,11 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. |
 | `src/components/home/FeatureSwitcher.tsx` | Five capabilities, one on screen. Proper tablist semantics. |
 | `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. |
-| `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) stores it, emails the visitor their report, emails the owner the lead, and posts the webhook. A requested scan that still can't run gives the owner a one-click re-run link (`/api/rescan`). |
-| `src/lib/store.ts` | The permanent copy of every lead and paid order: Upstash Redis over its REST API, no SDK. Lists `seenvia:leads` / `seenvia:orders`, newest first, last 10,000 kept. `claimOnce` dedupes Paddle payments and alerts across instances. Off without its variables; never throws, fails open. |
+| `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) stores it, emails the visitor their report, emails the owner the lead, and posts the webhook. A requested scan that still can't run gives the owner a one-click re-run link (`/api/rescan`). An order (`kind: "order"`, from `/order` with `unpaid: true` or from `/thanks`) emails the owner a signed audit run link and the customer a confirmation, and is stored under `seenvia:orders`. |
+| `src/lib/store.ts` | The permanent copy of every lead and order: Upstash Redis over its REST API, no SDK. Lists `seenvia:leads` / `seenvia:orders` (orders paid or awaiting payment, `unpaid: true`), newest first, last 10,000 kept. `claimOnce` dedupes owner alerts across instances. Off without its variables; never throws, fails open. |
 | `src/lib/alerts.ts` | `alertOwner`: emails the owner when the product stops working for visitors (no assistant answered, Gemini's free quota spent, the day's scans used up). Each kind at most every few hours; never holds a scan up more than 4s. Always logged as `SEENVIA_ALERT`. |
 | `src/app/api/rescan/` + `src/lib/owner-page.ts` | The owner's re-run of a visitor's queued free scan: signed `scan-run` token (7 days), GET confirms, POST runs the scan and emails the visitor. `owner-page.ts` is the plain page both owner links (`/api/audit`, `/api/rescan`) render. |
-| `src/lib/analytics.ts` | Visitor stats with Umami Cloud (cookie-free), loaded in `layout.tsx` only when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set and only counted on the canonical host, query strings dropped. `track()` events: `scan-start`, `scan-result` (score band only), `scan-queued`, `scan-error`, `report-unlock`, `queued-email`, `scan-share`, `scan-compare`, `tool-run`, `tool-result`, `tool-error`, `checkout-open`, `checkout-paid`, `contact-sent`, `order-sent`, `newsletter-signup`, `waitlist-join`; buy buttons carry `data-umami-event` (trade and comparison pages add `data-umami-event-trade` / `-rival`). Never send what a visitor typed. |
+| `src/lib/analytics.ts` | Visitor stats with Umami Cloud (cookie-free), loaded in `layout.tsx` only when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set and only counted on the canonical host, query strings dropped. `track()` events: `scan-start`, `scan-result` (score band only), `scan-queued`, `scan-error`, `report-unlock`, `queued-email`, `scan-share`, `scan-compare`, `tool-run`, `tool-result`, `tool-error`, `contact-sent`, `order-sent`, `newsletter-signup`, `waitlist-join`; buy buttons carry `data-umami-event` (trade and comparison pages add `data-umami-event-trade` / `-rival`). Never send what a visitor typed. |
 | `src/lib/mail.ts`, `src/lib/mail-config.ts` | SMTP via nodemailer (Gmail app password or any SMTP host), per-address/day send caps, login check for `/api/health`. `mail-config.ts` is the nodemailer-free half pages may import. |
 | `src/lib/emails.ts` | Every email the site sends: the visitor's report, the owner's lead notification, the order confirmation, the audit, and `noticeEmail` for anything that needs the owner (a payment the site can't deliver by itself). Table layout, inline styles, everything escaped. |
 | `src/lib/scan/sign.ts` | HMAC over each report `/api/scan` returns. `/api/leads` only emails a report carrying a valid, recent signature — without it the endpoint would be an open mail relay. |
@@ -79,13 +79,13 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/scan/sources.ts` | Groups the sources behind the answers (Gemini grounding chunks, Claude web-search results) by website. Gemini's search grounding has its own, often zero, free quota: after one 429 it is switched off for an hour and sources simply don't show. |
 | `src/app/api/audit/` | Audit delivery. The order email carries a signed 14-day link; GET shows a confirmation page (mail scanners follow links), POST runs the audit in `after()` and emails customer + owner copy (llms.txt and JSON-LD attached). A first audit's email also carries the **30-day re-check** link: signed, holding the first audit's numbers, opening on day 30 and valid to day 45 — it re-runs the audit and the email shows then-vs-now. No database: the token carries everything. |
 | `src/app/sample-audit/` + `src/lib/sample-audit.ts` + `src/components/audit/` | The public sample audit for a made-up business (reserved `.example` domain, 555-01xx phone). Typed as a real `AuditReport`, its fixes produced by the real `finishKit`, and the self-test checks its score/grade/hit rates against the real scoring — so it can't drift from what customers get. `/sample-audit/email` renders the same data as the email. Linked from pricing, the scan result, the fact-check panel and the report email. |
-| `src/lib/paddle.ts` + `src/app/checkout/` + `src/components/checkout/` | Taking payment. Paddle is the Merchant of Record (Stripe doesn't accept Pakistan-based businesses). `/checkout` asks for website + email (+ competitors), then opens Paddle's overlay checkout with them attached as custom data; Paddle.js (`paddle-client.ts`) loads only when someone presses pay. The same page is Paddle's **default payment link** (`?_ptxn=…` opens that transaction by itself). With no client token the checkout is off: `/checkout` redirects to the contact form and every buy button goes there. `auditBuyPath()` is the one place that decides where "buy the audit" points. |
-| `src/app/api/paddle/` + `src/lib/paddle-webhook.ts` + `src/lib/scan/deliver.ts` | Paddle's `transaction.completed` webhook. Checks the `Paddle-Signature` HMAC (raw body, 5-min window), then, for the audit's price with a website and email in the custom data, runs the audit and emails it — the same `deliverAudit` the owner's run link uses. Anything else (another price, a payment made outside the checkout, email off) emails the owner instead. Answers 503 without `PADDLE_WEBHOOK_SECRET`. |
-| `src/app/thanks/` + `src/components/OrderForm.tsx` | After payment. `?paid=1` (from `/checkout`) only confirms: the details came with the payment. Anything else (a payment link, Payoneer, done-for-you) gets the order form: website + competitors, posted as a `kind: "order"` lead that emails the owner a one-click run link. |
+| `src/lib/order.ts` + `src/app/order/` + `src/components/order/AuditOrderForm.tsx` | Taking orders. **There is no card checkout**: Stripe doesn't accept Pakistan-based businesses and Paddle refused the account (Dec 2026: "marketing/consulting services"), so Paddle was removed. Every "buy the audit" button points where `auditBuyPath()` says: `/order` (`?domain=` prefills). The form posts `kind: "order", unpaid: true` to `/api/leads`; the owner gets the order with a one-click run link, sends a Payoneer payment request (within `PAYMENT_LINK_WITHIN`), and presses the link once paid. The customer is emailed that the payment link is coming. A future card checkout plugs in at `auditBuyPath()` and calls `deliverAudit` on payment. **Orders reach the owner only by email** (plus the store and logs). |
+| `src/lib/scan/deliver.ts` | `deliverAudit`: runs one customer's audit and emails it, customer plus owner copy. Used by the owner's run link (`/api/audit`). |
+| `src/app/thanks/` + `src/components/OrderForm.tsx` | After a payment made by link without ordering first (done-for-you, or an audit paid directly): website + competitors, posted as a `kind: "order"` lead that emails the owner a one-click run link. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
 | `src/components/home/Hero.tsx` | The first screen: "New" pill → headline → the free scan card (above the fold on every screen size) on the left, the answer stage on the right. **No entrance animation**: it is server-rendered and visible at first paint (the old one left phones blank for ~3s until JavaScript loaded); the motion lives in the answer stage. The handwritten "free · 30 sec" note uses Caveat, self-hosted in `src/app/fonts/` (OFL) and loaded only by the home page. While a scan is on screen (`data-scan="on"`) the headline and stage step aside and the card takes the hero; the hero then scrolls the card under the nav only if it isn't already there. |
 | `src/app/page.tsx` | Home order: hero → ticker → `WhoItsFor` (six trades and what their customers ask) → product tour → `WhatYouGet` (the $199 audit in a phone, built from `SAMPLE_AUDIT`) → the shift → the platform → methodology → `PricingPreview` (three offers from `OFFERS`) → five FAQs (`HOME_FAQS`) → closing CTA. Copy for the new blocks is `WHO_FOR`, `AUDIT_GETS`, `HOME_FAQS` in `content.ts`. |
-| `src/components/Nav.tsx` | Nav plus the dark top strip pointing to `/sample-audit` (not on home, the sample, checkout or thanks); while the strip shows, the floating header sits 38px lower. |
+| `src/components/Nav.tsx` | Nav plus the dark top strip pointing to `/sample-audit` (not on home, the sample, order or thanks); while the strip shows, the floating header sits 38px lower. |
 | `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the answer stage's visual language, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The solutions diagram and the company note carry Via too. |
 | `vercel.json` + `scripts/vercel-ignore.sh` | Ignored Build Step: only the live project (`aivisibilitysite-tsrf`) builds; the three spare projects connected to this repo are skipped. Fails safe — anything it can't positively identify as a spare builds. |
 | `src/components/home/AnswerStage.tsx` | The hero visual: one buyer question, four assistants' answers dealt like cards (3D tilt toward the pointer, radar sweep, floating chips). The front card plays out — question types, answers arrive, Via highlights "Your Brand" or flags it missing. An illustration and labelled as one: the brand is "Your Brand", every other business is made up. Cards stay opaque (a translucent card ghosts the answer behind it); back cards show only their assistant's name. Pauses off screen; frozen under reduced motion. |
@@ -120,9 +120,6 @@ should report zero running animations.
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | **Set these.** Switches on email: visitors get their report in their inbox, and every lead (report unlocks, scan requests, contact, newsletter) is emailed to the owner with Reply-To set to the visitor. The password is a Google **app password** (myaccount.google.com/apppasswords, needs 2-Step Verification) — not the account password; spaces are fine. `/api/health` → `email.working` confirms the login. |
 | `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional alternative to Gmail — any SMTP provider (Resend, Postmark, Brevo, SES…). Port 465 uses TLS, anything else STARTTLS. |
-| `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` | Switches the checkout on. Paddle → Developer tools → Authentication → client-side token (`live_…`; a `test_…` token runs Paddle's sandbox). Public by design: it can only open checkouts. Unset = buy buttons go to the contact form. Baked in at build, so redeploy after setting. **Set it only after Paddle approves the account and website, and after email works** — a paid audit is delivered by email. |
-| `NEXT_PUBLIC_PADDLE_AUDIT_PRICE_ID` | Optional. The $199 audit's price; defaults to the live catalog's `pri_01m9egc6wss4keannd8yk6q8sa`. A sandbox token needs the sandbox price here. |
-| `PADDLE_WEBHOOK_SECRET` | Makes delivery automatic. Paddle → Developer tools → Notifications → new destination `<site>/api/paddle`, event `transaction.completed`; its secret key (`pdl_ntfset_…`) goes here. Unset = each order emails the owner a run link instead. |
 | `SCAN_FREE_ASSISTANTS` | Which assistants the **free** scan asks. Default `gemini` — the only one with a free API tier — so a free scan costs nothing; ChatGPT, Claude and Grok show as "In full audit" and are asked only by the paid audit, which the customer's $199 covers. `gemini,chatgpt,claude,grok` restores all four (and their cost). |
 | `SCAN_REASONING` | Which model does the scan's own thinking (profiling the business, reading the answers). Default Gemini (free tier; Flash-Lite first for its larger free quota). `claude` switches to Claude Haiku. Without either, it falls back to generic questions and name-matching. |
 | `SCAN_CLAUDE_MODEL` | Optional. Model used for the Claude leg of scans and audits; default `claude-sonnet-5-5` (Opus was most of a scan's cost). |
@@ -132,7 +129,7 @@ should report zero running animations.
 | `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
 | `MAIL_DAILY_LIMIT`, `SCAN_DEFERRED_DAILY_LIMIT` | Abuse/cost caps. Defaults 300 mails/day/instance (Gmail allows ~500) and 25 background scans/day for visitors who asked to be emailed once the daily scan budget was spent. |
 | `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail, the store nor a webhook, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | **Set these** (Vercel → Storage → Create → Upstash for Redis, free; connecting it adds them). The permanent copy of every lead and order, and cross-instance dedupe of Paddle payments. `UPSTASH_REDIS_REST_URL` / `_TOKEN` work too. `/api/health` → `store`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | **Set these** (Vercel → Storage → Create → Upstash for Redis, free; connecting it adds them). The permanent copy of every lead and order, and cross-instance dedupe of owner alerts. `UPSTASH_REDIS_REST_URL` / `_TOKEN` work too. `/api/health` → `store`. |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Visitor stats (Umami Cloud, free Hobby plan: Settings → Websites → Add website → Website ID). Baked in at build, so redeploy after setting. Unset = no script loads. The privacy page mentions Umami only when it is set. |
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = profiling falls back to generic questions. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
@@ -209,14 +206,13 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
 
 ## Known placeholders — replace before selling against them
 
-- **The audit is paid through Paddle and can deliver itself.** With the client
-  token and webhook secret set, a customer pays on `/checkout` and Paddle's
-  signed webhook starts the audit; the owner's order email carries a run link
-  as the fallback. Without the webhook, the owner checks the payment in Paddle
-  and clicks the run link. Done-for-you is not sold through the checkout: it
-  is agreed on a call and billed by payment link (Payoneer, or a Paddle
-  transaction whose link opens `/checkout?_ptxn=…`). Paddle may refuse
-  human services not tied to software, which is why.
+- **The audit is paid by Payoneer payment request, sent by hand.** A customer
+  orders on `/order`; the owner is emailed the order and a run link, sends the
+  payment request, and runs the audit once paid. Nothing is automatic, and
+  nothing reaches the owner while email is off. Done-for-you and agency work
+  stay on the site, agreed on a call and billed the same way. Paddle rejected
+  the account for those services, so it was removed; Stripe needs a company
+  in a supported country (the owner's own, never a client's account).
 - **Monitor ($39/mo) is a waitlist, not a product.** Scheduled scans, history
   and alerts are not built; the pricing page says "Coming soon".
 - **Perplexity and Copilot were removed** from `PROVIDERS` at the owner's
@@ -266,9 +262,9 @@ off** (`GMAIL_USER` / `GMAIL_APP_PASSWORD` unset), so until it and the store
 are switched on every lead exists only as a `SEENVIA_LEAD` log line (kept one
 hour on Hobby), paid audits cannot be delivered and scan alerts go nowhere.
 When Gemini's free quota runs out the free scan now asks for an email
-instead of failing, and the owner gets an alert and a re-run link. Stripe is
-not an option (Pakistan); the Paddle checkout is built but off until Paddle
-finishes reviewing the account.
+instead of failing, and the owner gets an alert and a re-run link. There is
+no card checkout: Stripe is not an option from Pakistan and Paddle refused
+the account, so the audit is ordered on `/order` and paid by Payoneer link.
 
 Four Vercel projects are connected to this repo (`aivisibilitysite`, `-su46`,
 `-tsrf`, `-uiw4`); only `-tsrf` is the live site. `scripts/vercel-ignore.sh`
@@ -278,11 +274,9 @@ them entirely.
 Waiting on the owner:
 1. Gmail app password → the two variables above → redeploy → `/api/health`
    shows `email.working: true`.
-2. Paddle approval. Then: approve the site's domain in Paddle, set the default
-   payment link to `<site>/checkout`, create the client-side token and the
-   webhook destination, put `NEXT_PUBLIC_PADDLE_CLIENT_TOKEN` and
-   `PADDLE_WEBHOOK_SECRET` in Vercel, redeploy, and check `/api/health` →
-   `payments`.
+2. A Payoneer account that can send payment requests (card and bank
+   transfer), ready before the first order; `/api/health` → `orders` shows
+   whether orders reach the inbox.
 3. OpenAI credit and a new xAI key, for the audit's ChatGPT and Grok results
    (can wait until the first sale).
 4. Connect Upstash for Redis in Vercel → Storage (adds `KV_REST_API_URL` and
@@ -301,8 +295,8 @@ site, so everything was tested locally with Gemini only):
    free-tool flow, report depth, pricing pages, messaging and trust signals,
    then turn the findings into specific changes here.
 3. Once email works, run a real scan on production with the owner's address
-   and confirm the report email arrives; then, once checkout is on, buy one
-   audit through `/checkout` (refund it in Paddle afterwards) and confirm the
-   audit and the owner's copy arrive.
+   and confirm the report email arrives; then place one order on `/order` and
+   confirm the owner's order email (with its run link) and the customer's
+   "payment link on its way" email arrive.
 4. Optional: re-record the tour from production with a real scan, after which
    the badge can say "real result".

@@ -3,7 +3,7 @@ import type { AuditReport } from "./scan/audit";
 import { fixesFor } from "./scan/fixes";
 import { resultLabel, verdictFor } from "./scan/verdict";
 import { SITE_URL } from "./site";
-import { auditBuyPath } from "./paddle";
+import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "./order";
 import type { Mail } from "./mail";
 
 /**
@@ -254,24 +254,28 @@ export function leadEmail(
     /** Orders: the one-click link that runs the audit and emails it. */
     runUrl?: string | null;
     offer?: string | null;
-    /** Orders paid through the site's Paddle checkout: the transaction, and whether /api/paddle delivers it by itself. */
-    txn?: string | null;
-    autoDelivery?: boolean;
+    /** Orders from /order: not paid yet, so the owner sends a payment request first, for this price. */
+    awaitingPayment?: boolean;
+    price?: string | null;
+    /** Orders: the competitors the customer wants compared. */
+    competitors?: string[];
     /** Scan requests that couldn't run: the one-click link that runs the scan later and emails the visitor. */
     rescanUrl?: string | null;
   } = {},
 ): Mail {
   const r = extra.report ?? null;
-  // What the owner should check before pressing "run". A Paddle order the
-  // webhook delivers needs nothing; the button is then only the fallback.
-  const runNote = extra.autoDelivery
-    ? "Paid through Paddle, so the audit runs by itself: you'll get a copy within a few minutes. Use this button only if no copy reaches you within 30 minutes."
-    : extra.txn
-      ? `Check ${extra.txn} shows as completed under Transactions in Paddle first.`
-      : "Check the payment arrived first (in Paddle under Transactions, or in Payoneer).";
+  // What the owner does before pressing "run". An order from /order hasn't
+  // been paid: the customer is waiting for a payment request.
+  const awaiting = lead.kind === "order" && extra.awaitingPayment === true;
+  const runNote = awaiting
+    ? `Not paid yet. First send them a ${PAYMENT_LINK_FROM} payment request for ${extra.price ?? "the price"} (we told them it comes within ${PAYMENT_LINK_WITHIN}). Press the button once the payment has arrived.`
+    : `Check the payment arrived in ${PAYMENT_LINK_FROM} first.`;
+  const title = awaiting ? "New order: send the payment link" : LEAD_TITLE[lead.kind];
   const subject =
     lead.kind === "order"
-      ? `💰 New order: ${extra.offer ?? "AI Visibility Audit"} for ${lead.company || "a domain"} · ${lead.email}`
+      ? awaiting
+        ? `🧾 New order, send the payment link: ${extra.offer ?? "AI Visibility Audit"} for ${lead.company || "a domain"} · ${lead.email}`
+        : `💰 New order: ${extra.offer ?? "AI Visibility Audit"} for ${lead.company || "a domain"} · ${lead.email}`
       : lead.kind === "waitlist"
         ? `Monitor waitlist: ${lead.email}`
         : lead.kind === "scan_report"
@@ -286,7 +290,8 @@ export function leadEmail(
     ["Email", `<a href="mailto:${esc(lead.email)}" style="color:${C.limeInk};">${esc(lead.email)}</a>`],
     ...(lead.name ? ([["Name", esc(lead.name)]] as [string, string][]) : []),
     ...(extra.offer ? ([["Ordered", esc(extra.offer)]] as [string, string][]) : []),
-    ...(extra.txn ? ([["Paddle payment", esc(extra.txn)]] as [string, string][]) : []),
+    ...(extra.competitors?.length ? ([["Competitors", esc(extra.competitors.join(", "))]] as [string, string][]) : []),
+    ...(lead.kind === "order" ? ([["Paid", awaiting ? `Not yet: send a ${esc(PAYMENT_LINK_FROM)} payment request` : "They say so: check it arrived"]] as [string, string][]) : []),
     ...(lead.company
       ? ([[lead.kind.startsWith("scan") || lead.kind === "order" ? "Domain" : "Company", esc(lead.company)]] as [string, string][])
       : []),
@@ -319,16 +324,14 @@ ${r.topCompetitors.length ? `<p style="font-size:14px;line-height:1.6;color:${C.
     : "";
 
   const body = `${eyebrow(lead.kind === "newsletter" ? "Signup" : "New lead")}
-<div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 18px;">${esc(LEAD_TITLE[lead.kind])}</div>
+<div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 18px;">${esc(title)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${table}</table>
 ${summary}
 ${
   extra.runUrl
     ? `${button(extra.runUrl, "Run the audit and email it to them →")}
 <p style="font-size:13.5px;line-height:1.6;color:${C.faint};margin:8px 0 0;">${esc(runNote)} The button opens a confirmation page; the audit takes about a minute and they get it straight to their inbox, with a copy to you. The link works for 14 days.</p>`
-    : extra.autoDelivery
-      ? `<p style="font-size:14px;line-height:1.6;color:${C.muted};margin:16px 0 0;">${esc(runNote)}</p>`
-      : ""
+    : ""
 }
 ${
   extra.rescanUrl
@@ -339,11 +342,13 @@ ${
 ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:${lead.email}`, `Reply to ${lead.name || lead.email} →`)}`;
 
   const text = [
-    LEAD_TITLE[lead.kind],
+    title,
     "",
     `Email: ${lead.email}`,
     ...(lead.name ? [`Name: ${lead.name}`] : []),
-    ...(lead.company ? [`${lead.kind.startsWith("scan") ? "Domain" : "Company"}: ${lead.company}`] : []),
+    ...(extra.offer ? [`Ordered: ${extra.offer}`] : []),
+    ...(lead.company ? [`${lead.kind.startsWith("scan") || lead.kind === "order" ? "Domain" : "Company"}: ${lead.company}`] : []),
+    ...(extra.competitors?.length ? [`Competitors: ${extra.competitors.join(", ")}`] : []),
     ...(lead.message ? [`Message: ${lead.message}`] : []),
     `When: ${new Date(lead.at).toUTCString()}`,
     ...(r
@@ -357,8 +362,7 @@ ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:$
     ...(lead.kind.startsWith("scan")
       ? ["", extra.visitorEmailed ? "Their report was emailed to them." : (extra.note ?? "Their report was not emailed.")]
       : []),
-    ...(extra.txn ? [`Paddle payment: ${extra.txn}`] : []),
-    ...(extra.runUrl ? ["", runNote, `Run the audit and email it to them: ${extra.runUrl}`] : extra.autoDelivery ? ["", runNote] : []),
+    ...(extra.runUrl ? ["", runNote, `Run the audit and email it to them: ${extra.runUrl}`] : []),
     ...(extra.rescanUrl ? ["", RESCAN_NOTE, `Run their scan and email it to them: ${extra.rescanUrl}`] : []),
     "",
     "Reply to this email to answer them directly.",
@@ -375,27 +379,48 @@ ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:$
 
 /* ------------------------------ orders ------------------------------- */
 
-/** What a customer gets the moment they tell us where to look. */
-export function orderConfirmationEmail(to: string, domain: string, offer: "audit" | "done-for-you"): Mail {
+/**
+ * What a customer gets the moment they tell us where to look. An order from
+ * /order isn't paid yet (`awaitingPayment`): it says the payment request is
+ * coming, and that the audit follows the payment.
+ */
+export function orderConfirmationEmail(
+  to: string,
+  domain: string,
+  offer: "audit" | "done-for-you",
+  opts: { awaitingPayment?: boolean } = {},
+): Mail {
   const isAudit = offer === "audit";
-  const subject = isAudit
-    ? `We’ve got your order — your AI visibility audit for ${domain}`
-    : `Welcome aboard — next steps for ${domain}`;
+  const awaiting = isAudit && opts.awaitingPayment === true;
+  const subject = awaiting
+    ? `Your AI visibility audit for ${domain}: payment link on its way`
+    : isAudit
+      ? `We’ve got your order — your AI visibility audit for ${domain}`
+      : `Welcome aboard — next steps for ${domain}`;
+  const what = `ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok, every answer read, and a fix plan built from what they said`;
+  const first = awaiting
+    ? `We’ve got your order for an AI Visibility Audit of <strong>${esc(domain)}</strong>: ${what}.`
+    : isAudit
+      ? `Your AI Visibility Audit for <strong>${esc(domain)}</strong> is being prepared: ${what}.`
+      : `We’ll be in touch within one business day to get started on <strong>${esc(domain)}</strong>. The first step is a full audit, so we both know exactly where you stand before any work begins.`;
+  const second = awaiting
+    ? `Within ${PAYMENT_LINK_WITHIN} we’ll email you a secure payment link from ${esc(PAYMENT_LINK_FROM)}, our payment provider. You can pay by card or bank transfer, and you don’t need an account. Your audit arrives in this inbox within 24 hours of payment.`
+    : isAudit
+      ? "It will arrive in this inbox within 24 hours. If anything about your business has changed recently — a new location, a new service — just reply and tell us."
+      : "If there is anything we should know first — competitors you worry about, services that matter most — just reply to this email.";
   const body = `${eyebrow(isAudit ? "Order received" : "You’re in")}
 <div style="font-size:24px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 14px;">Thank you.</div>
-<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0 0 12px;">${
-    isAudit
-      ? `Your AI Visibility Audit for <strong>${esc(domain)}</strong> is being prepared: ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok, every answer read, and a fix plan built from what they said.`
-      : `We’ll be in touch within one business day to get started on <strong>${esc(domain)}</strong>. The first step is a full audit, so we both know exactly where you stand before any work begins.`
-  }</p>
-<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0;">${
-    isAudit
-      ? "It will arrive in this inbox within 24 hours. If anything about your business has changed recently — a new location, a new service — just reply and tell us."
-      : "If there is anything we should know first — competitors you worry about, services that matter most — just reply to this email."
-  }</p>`;
-  const text = isAudit
-    ? `Thank you. Your AI Visibility Audit for ${domain} is being prepared: ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok. It will arrive in this inbox within 24 hours. Reply if anything about your business has changed recently.`
-    : `Thank you. We'll be in touch within one business day to get started on ${domain}, beginning with a full audit. Reply with anything we should know first.`;
+<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0 0 12px;">${first}</p>
+<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0;">${second}</p>${
+    awaiting
+      ? `\n<p style="font-size:14px;line-height:1.6;color:${C.muted};margin:12px 0 0;">Nothing is charged until you pay that link. If anything about your business has changed recently, a new location or a new service, just reply and tell us.</p>`
+      : ""
+  }`;
+  const text = awaiting
+    ? `Thank you. We've got your order for an AI Visibility Audit of ${domain}: ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok. Within ${PAYMENT_LINK_WITHIN} we'll email you a secure payment link from ${PAYMENT_LINK_FROM} (card or bank transfer, no account needed). Your audit arrives within 24 hours of payment. Nothing is charged until you pay that link.`
+    : isAudit
+      ? `Thank you. Your AI Visibility Audit for ${domain} is being prepared: ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok. It will arrive in this inbox within 24 hours. Reply if anything about your business has changed recently.`
+      : `Thank you. We'll be in touch within one business day to get started on ${domain}, beginning with a full audit. Reply with anything we should know first.`;
   return {
     to,
     subject,
@@ -405,9 +430,8 @@ export function orderConfirmationEmail(to: string, domain: string, offer: "audit
 }
 
 /**
- * A short note to the owner about something that needs a person: a payment
- * the site can't deliver by itself, say. Plain rows and sentences, one
- * optional button.
+ * A short note to the owner about something that needs a person, such as the
+ * scan alerts in lib/alerts.ts. Plain rows and sentences, one optional button.
  */
 export function noticeEmail(
   to: string,
