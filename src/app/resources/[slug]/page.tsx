@@ -3,11 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ArticleBody, { headingId } from "@/components/ArticleBody";
 import ArticleMotif from "@/components/ArticleMotif";
+import KeepHyphens from "@/components/KeepHyphens";
 import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
 import Stagger from "@/components/motion/Stagger";
 import TableOfContents from "@/components/TableOfContents";
-import { ARTICLES, getArticle, relatedArticles } from "@/content";
+import { ARTICLES, getArticle, motifVariant, relatedArticles } from "@/content";
 import { articleLd, breadcrumbLd } from "@/lib/jsonld";
 
 export function generateStaticParams() {
@@ -77,10 +78,10 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
       />
       <ArticleShell
         eyebrow={article.eyebrow}
-        title={article.title}
+        title={<KeepHyphens text={article.title} />}
         lede={article.lede}
         meta={`${article.tag} · ${article.readMinutes} min read`}
-        motif={<ArticleMotif tag={article.tag} className="article-motif" />}
+        motif={<ArticleMotif tag={article.tag} variant={motifVariant(`/resources/${article.slug}`)} className="article-motif" />}
         aside={
           <>
             <TableOfContents items={toc} />
@@ -156,7 +157,7 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
                     lineHeight: 1.25,
                   }}
                 >
-                  {r.title}
+                  <KeepHyphens text={r.title} />
                 </span>
                 <span style={{ color: "var(--muted)", fontSize: 14, lineHeight: 1.5 }}>
                   {r.description}

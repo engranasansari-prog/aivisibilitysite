@@ -165,7 +165,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
         <div className="tl-grid tl-grid-2">
           {others.map((o) => (
             <Link key={o.slug} href={`/compare/${o.slug}`} className="tl-tool-card card-hover">
-              <span className="tl-tool-name">{BRAND_SHORT} vs {o.short} →</span>
+              <span className="tl-tool-name">{BRAND_SHORT} vs {o.short}&nbsp;→</span>
               <span>{o.blurb}</span>
             </Link>
           ))}

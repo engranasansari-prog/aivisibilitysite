@@ -303,7 +303,7 @@ export default function ScanCard({
               className="btn btn-primary hov-lift-1"
               style={{ borderRadius: 14, padding: "16px 26px", fontSize: 16 }}
             >
-              Run free scan →
+              Run free scan&nbsp;→
             </button>
           </form>
           <div
@@ -331,6 +331,9 @@ export default function ScanCard({
               "Measured, never made up",
             ].map((t) => (
               <span key={t} className="trust-item">
+                <svg className="trust-tick" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3.5 8.5l3 3 6-6.5" />
+                </svg>
                 {t}
               </span>
             ))}
@@ -519,7 +522,7 @@ export default function ScanCard({
                     {tone && <span className={`tone-tag tone-${tone.kind}`}>{tone.text}</span>}
                     {p.inAudit ? (
                       <Link href="/pricing#audit" className="in-audit-link">
-                        Checked in the $199 audit →
+                        Checked in the $199 audit&nbsp;→
                       </Link>
                     ) : (
                       p.note && (

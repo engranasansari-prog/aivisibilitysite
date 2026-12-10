@@ -172,7 +172,7 @@ export default function AuditOrderForm({ price, from, within }: { price: string;
         className="btn btn-primary hov-lift-1"
         style={{ borderRadius: 13, padding: "16px 28px", fontSize: 16, marginTop: 24, width: "100%", justifyContent: "center" }}
       >
-        {busy ? "Sending your order…" : `Order the audit: ${price} →`}
+        {busy ? "Sending your order…" : `Order the audit: ${price}\u00a0→`}
       </button>
       <p style={{ ...hintStyle, textAlign: "center", marginTop: 12 }}>
         No payment now. Within {within} we email you a secure {from} payment link (card or bank transfer, no account needed), and your audit

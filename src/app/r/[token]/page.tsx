@@ -41,7 +41,7 @@ export default async function SharedResult({ params }: Props) {
           <h1>This result has expired, or the link is incomplete.</h1>
           <p>Shared results last 90 days. Run a fresh scan to see where the business stands today.</p>
           <Link href="/#scan" className="btn btn-primary">
-            Run a free scan →
+            Run a free scan&nbsp;→
           </Link>
         </div>
       </section>
@@ -135,7 +135,7 @@ export default async function SharedResult({ params }: Props) {
       </div>
       <div className="sr-ctas">
         <Link href="/#scan" className="btn btn-primary" data-umami-event="share-to-scan">
-          Scan your own business, free →
+          Scan your own business, free&nbsp;→
         </Link>
         <Link href={auditBuyPath(s.domain)} className="btn btn-secondary" data-umami-event="share-to-audit">
           Full audit for {s.domain}: $199

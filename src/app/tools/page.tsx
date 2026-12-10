@@ -3,6 +3,7 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
+import ToolIcon from "@/components/tools/ToolIcon";
 import { breadcrumbLd } from "@/lib/jsonld";
 import { TOOLS } from "@/lib/tools/catalog";
 
@@ -31,7 +32,10 @@ export default function ToolsIndex() {
         <div className="tl-grid tl-grid-3">
           {TOOLS.map((t) => (
             <Link key={t.id} href={`/tools/${t.slug}`} className="tl-tool-card card-hover">
-              <span className="tl-tool-name">{t.name} →</span>
+              <span className="tl-tool-icon">
+                <ToolIcon id={t.id} />
+              </span>
+              <span className="tl-tool-name">{t.name}&nbsp;→</span>
               <span>{t.short}</span>
             </Link>
           ))}
@@ -42,7 +46,7 @@ export default function ToolsIndex() {
             <p>The free scan asks Gemini the questions your customers ask, and shows who it recommends.</p>
           </div>
           <Link href="/#scan" className="btn btn-primary" data-umami-event="tools-to-scan">
-            Run the free scan →
+            Run the free scan&nbsp;→
           </Link>
         </div>
       </section>

@@ -149,7 +149,7 @@ export default function OrderForm() {
           className="btn btn-primary hov-lift-1"
           style={{ borderRadius: 13, padding: "15px 28px", fontSize: 15.5 }}
         >
-          {state === "busy" ? "Sending…" : offer === "audit" ? "Start my audit →" : "Send →"}
+          {state === "busy" ? "Sending…" : offer === "audit" ? "Start my audit\u00a0→" : "Send\u00a0→"}
         </button>
         <span style={{ color: "var(--muted-3)", fontSize: 13 }}>
           {offer === "audit" ? "Delivered by email within 24 hours." : "We reply within one business day."}

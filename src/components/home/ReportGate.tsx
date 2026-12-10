@@ -134,7 +134,7 @@ export default function ReportGate({ domain, score, report, emailOn, children }:
           className="btn btn-primary"
           style={{ borderRadius: 13, padding: "14px 24px", fontSize: 15.5 }}
         >
-          {state === "busy" ? "Unlocking…" : "Show my full report →"}
+          {state === "busy" ? "Unlocking…" : "Show my full report\u00a0→"}
         </button>
       </form>
       {state === "error" && (

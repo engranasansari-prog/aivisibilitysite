@@ -95,7 +95,7 @@ export default function TruthPanel({ domain, brand }: { domain: string; brand: s
         </ul>
       )}
       <p className="truth-foot">
-        The full audit runs this check on ChatGPT, Claude and Grok too. <Link href="/sample-audit#facts">See an example →</Link>
+        The full audit runs this check on ChatGPT, Claude and Grok too. <Link href="/sample-audit#facts">See an example&nbsp;→</Link>
       </p>
     </div>
   );

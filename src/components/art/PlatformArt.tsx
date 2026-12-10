@@ -8,7 +8,12 @@ import Via from "@/components/via/Via";
  * motion.
  */
 
-const SCORES = [38, 40, 47, 55, 64, 72];
+/** The example account's score by month. The platform page's monthly report
+ *  shows the same account, so it reads these too and the two never disagree. */
+export const PLATFORM_SCORES = [38, 40, 47, 55, 64, 72] as const;
+const SCORES = PLATFORM_SCORES;
+const FIRST = SCORES[0];
+const LAST = SCORES[SCORES.length - 1];
 const X0 = 24;
 const STEP = 70;
 const y = (s: number) => 150 - (s - 30) * 2.6;
@@ -26,7 +31,7 @@ export default function PlatformArt() {
     <div
       className="art art-platform"
       role="img"
-      aria-label="Example: an AI visibility score rising from 38 to 72 over six months — measured first, fixed in month three, then proved by monthly re-audits."
+      aria-label={`Example: an AI visibility score rising from ${FIRST} to ${LAST} over six months — measured first, fixed in month three, then proved by monthly re-audits.`}
     >
       <div className="art-glow" aria-hidden="true" />
       <div className="art-dots" aria-hidden="true" />
@@ -37,9 +42,9 @@ export default function PlatformArt() {
           <span className="art-tag">Example</span>
         </div>
         <div className="pa-score">
-          <b>72</b>
+          <b>{LAST}</b>
           <span>/100</span>
-          <em>▲ 34 since month 1</em>
+          <em>▲ {LAST - FIRST} since month 1</em>
         </div>
         <svg className="pa-chart" viewBox="0 0 400 176">
           <defs>

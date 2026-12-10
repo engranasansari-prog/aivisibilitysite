@@ -83,7 +83,7 @@ export default function PricingArt() {
         <Via pose="wave" size={104} />
       </div>
       <Link href="/sample-audit" className="art-caption-link">
-        See every page of a sample audit →
+        See every page of a sample audit&nbsp;→
       </Link>
     </div>
   );

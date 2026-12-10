@@ -59,3 +59,19 @@ export const LEGACY_RESOURCES = [
     href: "/resources/glossary",
   },
 ];
+
+/**
+ * Which drawing of its tag's motif a resource gets: its place among the
+ * resources with the same tag, in the order /resources lists them (the
+ * glossary first, then the articles). The card and the article's head both
+ * read it, so they always show the same drawing.
+ */
+export function motifVariant(href: string): number {
+  const all = [
+    ...LEGACY_RESOURCES.map((r) => ({ tag: r.tag as Article["tag"], href: r.href })),
+    ...ARTICLES.map((a) => ({ tag: a.tag, href: `/resources/${a.slug}` })),
+  ];
+  const me = all.find((r) => r.href === href);
+  if (!me) return 0;
+  return all.filter((r) => r.tag === me.tag).findIndex((r) => r.href === href);
+}

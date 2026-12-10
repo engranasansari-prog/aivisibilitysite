@@ -52,10 +52,10 @@ export default function SampleAuditPage() {
           <p>
             <strong>Everything below is made up</strong> — the shop, its competitors and their results. The format is exactly what you get.{" "}
             <a href="/sample-audit/email" target="_blank" rel="noopener">
-              See it as the email →
+              See it as the email&nbsp;→
             </a>{" "}
             <a href="/sample-audit/pdf" target="_blank" rel="noopener" data-umami-event="sample-pdf">
-              Or as the PDF →
+              Or as the PDF&nbsp;→
             </a>
           </p>
         </div>

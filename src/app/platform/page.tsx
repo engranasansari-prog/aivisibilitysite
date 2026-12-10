@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import PlatformArt from "@/components/art/PlatformArt";
+import PlatformArt, { PLATFORM_SCORES } from "@/components/art/PlatformArt";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, softwareApplicationLd } from "@/lib/jsonld";
 import type { CSSProperties } from "react";
@@ -32,6 +32,52 @@ const dashLabelStyle: CSSProperties = {
   letterSpacing: "0.1em",
   textTransform: "uppercase",
 };
+
+const SCORE_FIRST = PLATFORM_SCORES[0];
+const SCORE_LAST = PLATFORM_SCORES[PLATFORM_SCORES.length - 1];
+
+/** The example account's score month by month, under the big number: the same
+ *  six months the hero chart shows. Static, graphite, the latest month marked. */
+function ScoreTrend() {
+  const W = 260;
+  const H = 70;
+  const PAD = 7;
+  const lo = Math.min(...PLATFORM_SCORES) - 4;
+  const hi = Math.max(...PLATFORM_SCORES) + 4;
+  const n = PLATFORM_SCORES.length;
+  const x = (i: number) => PAD + (i * (W - PAD * 2)) / (n - 1);
+  const y = (v: number) => PAD + ((hi - v) * (H - PAD * 2)) / (hi - lo);
+  const line = PLATFORM_SCORES.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const last = n - 1;
+  return (
+    <figure className="dash-trend">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={`Score by month: ${PLATFORM_SCORES.join(", ")}.`}
+      >
+        <line x1={PAD} x2={W - PAD} y1={H - 1} y2={H - 1} stroke="var(--data-track)" strokeWidth="2" />
+        <path d={line} fill="none" stroke="var(--data-1)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        {PLATFORM_SCORES.map((v, i) => (
+          <circle
+            key={i}
+            cx={x(i)}
+            cy={y(v)}
+            r={i === last ? 5.5 : 3.2}
+            fill={i === last ? "var(--data-you)" : "var(--surface-1)"}
+            stroke="var(--data-1)"
+            strokeWidth="2"
+          />
+        ))}
+      </svg>
+      <figcaption aria-hidden="true">
+        {PLATFORM_SCORES.map((_, i) => (
+          <span key={i}>M{i + 1}</span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function PlatformPage() {
   return (
@@ -128,12 +174,13 @@ export default function PlatformPage() {
                 letterSpacing: "-0.03em",
               }}
             >
-              <CountUp value={71} />
+              <CountUp value={SCORE_LAST} />
               <span style={{ fontSize: 20 }}>/100</span>
             </div>
             <div style={{ color: "var(--body-muted)", fontSize: 14 }}>
-              ▲ <CountUp value={33} /> pts since baseline
+              ▲ <CountUp value={SCORE_LAST - SCORE_FIRST} /> pts since month 1
             </div>
+            <ScoreTrend />
           </div>
           <div style={dashCardStyle}>
             <div style={{ ...dashLabelStyle, marginBottom: 16 }}>Mention rate by assistant</div>
@@ -284,7 +331,8 @@ export default function PlatformPage() {
               maxWidth: "18ch",
             }}
           >
-            Four disciplines. One visibility engine.
+            <span className="h-line">Four disciplines.</span>{" "}
+            <span className="h-line">One visibility engine.</span>
           </Reveal>
           <Reveal
             as="p"
@@ -361,7 +409,7 @@ export default function PlatformPage() {
             letterSpacing: "-0.03em",
             color: "var(--fg)",
             margin: "22px 0 44px",
-            maxWidth: "16ch",
+            maxWidth: "22ch",
           }}
         >
           How an engagement runs.
@@ -456,7 +504,7 @@ export default function PlatformPage() {
                 boxShadow: "var(--shadow-lg)",
               }}
             >
-              See pricing →
+              See pricing&nbsp;→
             </Link>
           </div>
         </Reveal>

@@ -2,8 +2,9 @@ import Reveal from "@/components/motion/Reveal";
 
 /**
  * The thesis in one picture: a page of links you had to climb, versus an
- * answer that names three brands. Shows why "page one" stopped being the
- * finish line.
+ * answer that names three brands, the kinds of sources it drew on, and the
+ * business it left out. Shows why "page one" stopped being the finish line.
+ * The names are made up; the source kinds are generic on purpose.
  */
 export default function ShiftDiagram() {
   return (
@@ -39,8 +40,18 @@ export default function ShiftDiagram() {
             <mark className="shift-mark">Meridian Clinic</mark>.
           </p>
           <div className="shift-cites">
-            <span>3 sources cited</span>
+            <span className="shift-cites-label">Sources</span>
+            {["Review site", "Local directory", "News story"].map((src, i) => (
+              <span className="shift-cite" key={src}>
+                <b aria-hidden="true">{i + 1}</b>
+                {src}
+              </span>
+            ))}
           </div>
+        </div>
+        <div className="shift-missing">
+          <span className="shift-missing-dot" aria-hidden="true" />
+          Your practice: not in the answer
         </div>
         <div className="shift-note shift-note-now">
           Three names. If you&rsquo;re not one, you were never considered.

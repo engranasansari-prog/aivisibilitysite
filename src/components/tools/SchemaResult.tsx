@@ -62,7 +62,7 @@ export default function SchemaResult({ r }: { r: SchemaReport }) {
           <p>The free scan shows whether Gemini names you when your customers ask, and who it names instead.</p>
         </div>
         <Link href={`/?scan=${encodeURIComponent(site)}#scan`} className="btn btn-primary" data-umami-event="tool-to-scan">
-          Run the free scan →
+          Run the free scan&nbsp;→
         </Link>
       </div>
     </div>

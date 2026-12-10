@@ -25,7 +25,7 @@ export default function WhoItsFor() {
           </Reveal>
         </div>
         <Link href="/for" className="link-quiet">
-          See how it works for your trade →
+          See how it works for your trade&nbsp;→
         </Link>
       </div>
       <Stagger className="who-grid">
