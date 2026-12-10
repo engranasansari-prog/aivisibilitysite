@@ -15,13 +15,13 @@ const SHORT: Record<string, string> = { "Google Gemini": "Gemini" };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 export const AUDIT_SECTIONS = [
-  { id: "assistants", label: "Each assistant" },
-  { id: "questions", label: "40 answers" },
+  { id: "assistants", label: "Assistants" },
+  { id: "questions", label: "By question" },
   { id: "voice", label: "Share of voice" },
-  { id: "sources", label: "Why competitors win" },
+  { id: "sources", label: "Competitors" },
   { id: "facts", label: "Fact-check" },
   { id: "plan", label: "Fix plan" },
-  { id: "kit", label: "Ready-to-paste fixes" },
+  { id: "kit", label: "Fixes to paste" },
   { id: "recheck", label: "30-day re-check" },
 ] as const;
 

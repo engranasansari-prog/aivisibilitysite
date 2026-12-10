@@ -44,6 +44,10 @@ npm run test:e2e               # every feature through a real browser (needs `np
   `--data-you` (lime) reserved for the one row that is the customer.
 - Pages are **server components** by default. Add `"use client"` only for
   genuine interactivity (forms, toggles, motion).
+- **Blur: write `-webkit-backdrop-filter` first, then `backdrop-filter`.** The
+  CSS build keeps only the last of the pair, and Chrome and Firefox ignore the
+  prefixed one: in the other order the floating header had no blur outside
+  Safari.
 
 ## Key files
 
