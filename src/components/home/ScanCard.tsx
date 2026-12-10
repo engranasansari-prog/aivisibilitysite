@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
 import ReportGate from "./ReportGate";
 import Via from "@/components/via/Via";
 import TruthPanel from "./TruthPanel";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
+import ScanShare from "./ScanShare";
+import ScanCompare from "./ScanCompare";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
 import { auditBuyPath } from "@/lib/paddle";
@@ -48,6 +50,12 @@ type ScanResult = {
   }[];
 };
 
+const noSubscribe = () => () => {};
+const scanFromUrl = () => {
+  const d = new URLSearchParams(window.location.search).get("scan");
+  return d && /^[a-z0-9.-]{3,253}$/i.test(d) ? d : null;
+};
+
 /**
  * The hero "free AI visibility scan". The stepper animation runs client-side
  * while /api/scan does the real work; the result view shows whichever
@@ -74,8 +82,15 @@ export default function ScanCard({
     onPhase?.(phase);
   }, [phase, onPhase]);
   const [step, setStep] = useState(0);
-  const [query, setQuery] = useState("");
+  // A link can hand over a website to scan (the free tools end with "Run the
+  // free scan" for the site just checked). It only fills the box: a scan is
+  // spent when the visitor presses the button, never on page load.
+  const urlScan = useSyncExternalStore(noSubscribe, scanFromUrl, () => null);
+  const [typed, setQuery] = useState<string | null>(null);
+  const query = typed ?? urlScan ?? "";
   const [result, setResult] = useState<ScanResult | null>(null);
+  // The visitor's own result, kept while they scan a competitor to compare with.
+  const [baseline, setBaseline] = useState<ScanResult | null>(null);
   const [queued, setQueued] = useState<QueuedScan | null>(null);
   const [error, setError] = useState("");
   const [placeholder, setPlaceholder] = useState("yourbrand.com");
@@ -192,6 +207,17 @@ export default function ScanCard({
     setResult(null);
     setQueued(null);
     setError("");
+    setBaseline(null);
+  };
+
+  // "Compare with a competitor": keep this result, empty the box for theirs.
+  const startCompare = () => {
+    if (!result) return;
+    track("scan-compare");
+    const mine = result;
+    resetScan();
+    setBaseline(mine);
+    setQuery("");
   };
 
   return (
@@ -246,12 +272,20 @@ export default function ScanCard({
 
       {phase === "idle" && (
         <div>
+          {baseline && (
+            <p className="cmp-note">
+              Now a competitor’s website. We’ll put it next to <strong>{baseline.domain}</strong> ({baseline.score}/100).{" "}
+              <button type="button" className="scan-mini" onClick={() => setBaseline(null)}>
+                Cancel
+              </button>
+            </p>
+          )}
           <form onSubmit={runScan} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={placeholder}
-              aria-label="Your website"
+              placeholder={baseline ? "competitor.com" : placeholder}
+              aria-label={baseline ? "Competitor’s website" : "Your website"}
               style={{
                 flex: 1,
                 minWidth: 220,
@@ -376,6 +410,7 @@ export default function ScanCard({
 
       {phase === "done" && result && (
         <div style={{ animation: "cig-rise .4s ease both" }}>
+          {baseline && baseline.domain !== result.domain && <ScanCompare mine={baseline} theirs={result} />}
           <div
             style={{
               display: "flex",
@@ -690,20 +725,13 @@ export default function ScanCard({
             <Link href="/sample-audit" className="btn btn-secondary" data-umami-event="scan-sample-audit" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               See a sample audit
             </Link>
-            <button
-              type="button"
-              onClick={resetScan}
-              className="btn"
-              style={{
-                background: "var(--surface-2)",
-                color: "var(--fg)",
-                border: "1px solid var(--border-soft)",
-                borderRadius: 12,
-                padding: "14px 20px",
-                fontWeight: 600,
-                fontSize: 15,
-              }}
-            >
+          </div>
+          <div className="scan-more">
+            <ScanShare report={result} />
+            <button type="button" className="scan-mini" onClick={startCompare}>
+              Compare with a competitor
+            </button>
+            <button type="button" className="scan-mini" onClick={resetScan}>
               Run another scan
             </button>
           </div>

@@ -32,6 +32,33 @@ const DAILY_LIMIT = num(process.env.SCAN_DAILY_LIMIT, 100);
  */
 const DEFERRED_DAILY_LIMIT = num(process.env.SCAN_DEFERRED_DAILY_LIMIT, 25);
 
+/**
+ * What the free scan actually asks, for pages that describe it (industry and
+ * comparison pages). Read from the same settings the scan uses, so the copy
+ * can't promise more assistants or questions than a visitor gets.
+ */
+export function freeScanFacts(): { names: string[]; questions: number } {
+  const ids = freeScanIds();
+  return { names: PROVIDERS.filter((p) => ids.includes(p.id)).map((p) => p.name), questions: MAX_QUESTIONS };
+}
+
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six"];
+export const numberWord = (n: number) => NUMBER_WORDS[n] ?? String(n);
+
+/** "Gemini", "Gemini and ChatGPT", "all four assistants". */
+export function freeScanWho(): string {
+  const { names } = freeScanFacts();
+  if (names.length >= 4) return "all four assistants";
+  if (names.length > 1) return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return names[0] ?? "one assistant";
+}
+
+/** "Gemini three questions", "all four assistants three questions". */
+export function freeScanAsks(): string {
+  const { questions } = freeScanFacts();
+  return `${freeScanWho()} ${numberWord(questions)} question${questions === 1 ? "" : "s"}`;
+}
+
 /** Per-instance cache. Serverless means several instances, which is fine:
  *  the worst case is a few extra scans, not unbounded spend (the daily cap
  *  is the real ceiling). Swap for a shared KV store to make it exact. */

@@ -29,8 +29,25 @@ Key facts:
 - [Solutions](/solutions): by type of business
 - [Pricing](/pricing): free scan, the $199 audit, done-for-you, agencies
 - [Sample audit](/sample-audit): a complete example of the $199 audit
+- [Compare](/compare): SeenVia beside HubSpot's AI Search Grader, BrightLocal and Otterly.AI, with sources
 - [Company](/company): who we are, brand facts and what we do not claim
 - [Contact](/contact)
+
+## Free tools
+
+- [AI crawler checker](/tools/ai-crawler-checker): whether ChatGPT, Gemini, Claude, Grok, Perplexity and Copilot can read a website (robots.txt, noindex, firewall)
+- [llms.txt generator](/tools/llms-txt-generator): an llms.txt drafted from a site's own pages, nothing invented
+- [Business schema checker](/tools/schema-checker): checks a site's JSON-LD and writes the missing Organization or LocalBusiness block
+
+## By industry
+
+- [Dentists](/for/dentists)
+- [Home services: plumbers, HVAC, electricians](/for/home-services)
+- [Law firms](/for/law-firms)
+- [Restaurants and cafés](/for/restaurants)
+- [Clinics and med spas](/for/clinics)
+- [Real estate agents](/for/real-estate)
+- [Roofers](/for/roofers)
 
 ## Resources
 

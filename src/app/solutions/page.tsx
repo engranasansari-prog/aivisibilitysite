@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, serviceCatalogueLd, serviceLd } from "@/lib/jsonld";
@@ -112,6 +113,15 @@ export default function SolutionsPage() {
             >
               {s.body}
             </p>
+            {s.trades && (
+              <div className="sol-trades">
+                {s.trades.map((t) => (
+                  <Link key={t.href} href={t.href} className="tr-tool">
+                    {t.text} →
+                  </Link>
+                ))}
+              </div>
+            )}
             <div
               style={{
                 display: "flex",

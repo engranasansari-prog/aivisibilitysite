@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
 import type { ScanReport } from "./types";
 
 /**
@@ -85,6 +86,36 @@ export function verifyToken<T extends Record<string, unknown>>(purpose: string, 
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
     const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as T & { exp?: number };
+    if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * signToken for a larger payload that has to fit in a link someone will
+ * paste into a message: the JSON is deflated, and the MAC is cut to 128
+ * bits, still far beyond guessing. Used for shared scan results.
+ */
+export function signPacked(purpose: string, payload: Record<string, unknown>, ttlMs: number): string | null {
+  const k = key();
+  if (!k) return null;
+  const body = deflateRawSync(Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + ttlMs }))).toString("base64url");
+  const mac = createHmac("sha256", k).update(`${purpose}\0${body}`).digest("base64url").slice(0, 22);
+  return `${body}.${mac}`;
+}
+
+export function verifyPacked<T extends Record<string, unknown>>(purpose: string, token: unknown): T | null {
+  const k = key();
+  if (!k || typeof token !== "string" || token.length > 3000) return null;
+  const [body, mac] = token.split(".");
+  if (!body || !mac) return null;
+  const expected = Buffer.from(createHmac("sha256", k).update(`${purpose}\0${body}`).digest("base64url").slice(0, 22));
+  const given = Buffer.from(mac);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const payload = JSON.parse(inflateRawSync(Buffer.from(body, "base64url"), { maxOutputLength: 20_000 }).toString("utf8")) as T & { exp?: number };
     if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
     return payload;
   } catch {
