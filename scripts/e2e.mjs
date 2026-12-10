@@ -592,6 +592,48 @@ async function leadStep(name, fn) {
     });
   }
 
+  await step("audit page: a broken link explains itself, and isn't indexed", async () => {
+    const res = await p.goto(BASE + "/audit/not-a-real-link", { waitUntil: "networkidle" });
+    const t = await p.evaluate(() => document.body.innerText);
+    if (res.status() >= 500) throw new Error(`status ${res.status()}`);
+    if (!/expired|incomplete/i.test(t)) throw new Error("no explanation shown");
+    const robots = await p.locator('meta[name="robots"]').getAttribute("content");
+    if (!/noindex/.test(robots ?? "")) throw new Error("audit pages must not be indexed");
+    const pdf = await p.request.get(BASE + "/audit/not-a-real-link/pdf");
+    if (pdf.status() !== 404) throw new Error(`a broken PDF link answered ${pdf.status()}`);
+  });
+  if (fx?.auditToken && LOCAL) {
+    await step("audit page: the link in the audit email shows the whole audit, and its PDF", async () => {
+      await p.goto(BASE + "/audit/" + fx.auditToken, { waitUntil: "networkidle" });
+      const t = await p.locator("main").innerText();
+      if (/expired|incomplete/i.test(t)) throw new Error("link refused: start the server with REPORT_SIGNING_SECRET=selftest-share-key");
+      for (const id of ["assistants", "questions", "voice", "sources", "facts", "plan", "kit", "recheck"]) {
+        if (!(await p.locator("#" + id).count())) throw new Error("missing section #" + id);
+      }
+      if (!t.includes("northwind-coffee.example") || !t.includes("Mixed tone")) throw new Error("audit or tone not shown");
+      if (await p.locator(".top-strip").count()) throw new Error("the sample-audit strip shows on a customer's own audit");
+      const robots = await p.locator('meta[name="robots"]').getAttribute("content");
+      if (!/noindex/.test(robots ?? "")) throw new Error("audit pages must not be indexed");
+      const href = await p.locator(".aud-hero-ctas a[download]").getAttribute("href");
+      const pdf = await p.request.get(BASE + href);
+      const body = await pdf.body();
+      if (pdf.status() !== 200 || !/application\/pdf/.test(pdf.headers()["content-type"] ?? "") || body.subarray(0, 5).toString("latin1") !== "%PDF-") {
+        throw new Error(`PDF ${pdf.status()} ${pdf.headers()["content-type"]}`);
+      }
+      return `${Math.round(body.length / 1024)} KB PDF`;
+    });
+  }
+  await step("sample audit: there is a PDF of it, and the page links it", async () => {
+    const r = await p.request.get(BASE + "/sample-audit/pdf");
+    const body = await r.body();
+    if (r.status() !== 200 || !/application\/pdf/.test(r.headers()["content-type"] ?? "") || body.subarray(0, 5).toString("latin1") !== "%PDF-") {
+      throw new Error(`PDF ${r.status()} ${r.headers()["content-type"]}`);
+    }
+    await p.goto(BASE + "/sample-audit", { waitUntil: "networkidle" });
+    if (!(await p.locator('a[href="/sample-audit/pdf"]').count())) throw new Error("the sample page doesn't link its PDF");
+    return `${Math.round(body.length / 1024)} KB`;
+  });
+
   // The scan itself is simulated here (its real run is section 2): an
   // example result for whichever website is typed, a stronger one for the
   // competitor.
@@ -602,7 +644,7 @@ async function leadStep(name, fn) {
     questions: ["Who is the best plumber in Austin?", "Emergency plumber near me open now?", "Who installs tankless water heaters?"],
     results: [
       { id: "chatgpt", name: "ChatGPT", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
-      { id: "gemini", name: "Google Gemini", status: score > 50 ? "cited" : "absent", rank: score > 50 ? 2 : null, hitRate: score > 50 ? 0.67 : 0, evidence: score > 50 ? `${domain} is a common pick.` : null, competitors: ["Radiant Plumbing"], note: null },
+      { id: "gemini", name: "Google Gemini", status: score > 50 ? "cited" : "absent", rank: score > 50 ? 2 : null, hitRate: score > 50 ? 0.67 : 0, evidence: score > 50 ? `${domain} is a common pick.` : null, tone: score > 50 ? "positive" : null, competitors: ["Radiant Plumbing"], note: null },
       { id: "claude", name: "Claude", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
       { id: "grok", name: "Grok", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
     ],
@@ -612,7 +654,7 @@ async function leadStep(name, fn) {
   const shared = [];
   await p.route("**/api/scan", async (r) => {
     const { domain } = JSON.parse(r.request().postData() || "{}");
-    await r.fulfill(json(exampleReport(domain, /rival/.test(domain) ? 82 : 41)));
+    await r.fulfill(json(exampleReport(domain, /rival|liked/.test(domain) ? 82 : 41)));
   });
   await p.route("**/api/truth", (r) => r.fulfill(json({ siteRead: false, results: [] })));
   await p.route("**/api/share", async (r) => {
@@ -641,6 +683,15 @@ async function leadStep(name, fn) {
     if (!t.includes("yourbrand.example") || !t.includes("rival.example")) throw new Error("not both sites: " + t.slice(0, 80));
   });
 
+  await step("scan: each assistant that names you says in what tone", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await p.fill('input[aria-label="Your website"]', "liked.example");
+    await p.locator("#scan form button").first().click();
+    await p.locator("#scan").getByText(/\/100/).first().waitFor({ timeout: 20000 });
+    const tags = await p.locator("#scan .tone-tag").allInnerTexts();
+    if (tags.join("|") !== "Positive tone") throw new Error("tone tags: " + JSON.stringify(tags));
+    return tags[0];
+  });
   await step("trades: the index lists every trade", async () => {
     await p.goto(BASE + "/for", { waitUntil: "networkidle" });
     const n = await p.locator(".who-card").count();
@@ -759,7 +810,7 @@ async function leadStep(name, fn) {
   });
   await step("mobile: no horizontal overflow", async () => {
     const over = [];
-    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/thanks"]) {
+    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/thanks", "/sample-audit", "/audit/not-a-real-link", ...(fx?.auditToken && LOCAL ? ["/audit/" + fx.auditToken] : [])]) {
       await mp.goto(BASE + r, { waitUntil: "networkidle" });
       const w = await mp.evaluate(() => document.documentElement.scrollWidth);
       if (w > 391) over.push(`${r}=${w}px`);

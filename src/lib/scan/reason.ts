@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import type { AssistantId, DomainProfile } from "./types";
+import type { AssistantId, DomainProfile, Tone } from "./types";
 import { cleanKey, geminiGenerate } from "./providers";
 
 /**
@@ -58,6 +58,7 @@ const ANALYSIS_SCHEMA = {
           mentioned: { type: "BOOLEAN" },
           rank: { type: "INTEGER", nullable: true },
           evidence: { type: "STRING", nullable: true },
+          tone: { type: "STRING", format: "enum", enum: ["positive", "neutral", "negative"], nullable: true },
           competitors: { type: "ARRAY", items: { type: "STRING" } },
         },
         required: ["index", "mentioned", "competitors"],
@@ -232,6 +233,8 @@ export type AnswerAnalysis = {
   /** 1-based position among named brands, when determinable. */
   rank: number | null;
   evidence: string | null;
+  /** How the answer talks about the brand; null when it doesn't name it or wasn't read for tone. */
+  tone: Tone | null;
   competitors: string[];
 };
 
@@ -247,7 +250,11 @@ const AnalysisSchema = z.object({
       evidence: z
         .string()
         .nullable()
-        .describe("Short quote from the answer naming the brand, or null"),
+        .describe("Short verbatim quote naming the brand (the criticism, when the answer criticises it), or null"),
+      tone: z
+        .enum(["positive", "neutral", "negative"])
+        .nullable()
+        .describe("How the answer talks about the brand when it names it; null when it doesn't name it"),
       competitors: z.array(z.string()).describe("Other brands named, strongest first"),
     }),
   ),
@@ -298,6 +305,7 @@ function fallbackAnalysis(brand: string, answers: RawAnswer[]): AnswerAnalysis[]
     mentioned: mentionsBrand(a.text, brand),
     rank: null,
     evidence: null,
+    tone: null,
     competitors: [],
   }));
 }
@@ -306,19 +314,31 @@ function fallbackAnalysis(brand: string, answers: RawAnswer[]): AnswerAnalysis[]
  * Reads every assistant answer in one call and reports, per answer, whether
  * the brand was named, where it ranked, and who was named instead.
  */
-type Finding = { index: number; mentioned: boolean; rank?: number | null; evidence?: string | null; competitors?: string[] };
+type Finding = { index: number; mentioned: boolean; rank?: number | null; evidence?: string | null; tone?: string | null; competitors?: string[] };
+
+const TONES: readonly Tone[] = ["positive", "neutral", "negative"];
+
+/** A model's tone label, kept only when it is one of ours; anything else is "not read". */
+export function readTone(v: unknown): Tone | null {
+  const t = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return (TONES as readonly string[]).includes(t) ? (t as Tone) : null;
+}
 
 function mapFindings(brand: string, answers: RawAnswer[], findings: Finding[]): AnswerAnalysis[] {
   return answers.map((a, i) => {
     const f = findings.find((x) => x.index === i);
     // Trust the deterministic check when the model disagrees about presence.
     const literal = mentionsBrand(a.text, brand);
+    const mentioned = f ? Boolean(f.mentioned) || literal : literal;
     return {
       assistant: a.assistant,
       question: a.question,
-      mentioned: f ? Boolean(f.mentioned) || literal : literal,
+      mentioned,
       rank: typeof f?.rank === "number" && f.rank > 0 ? Math.round(f.rank) : null,
       evidence: f?.evidence ? cleanQuote(f.evidence) : null,
+      // An answer that doesn't name the brand has no tone about it, whatever
+      // the model said.
+      tone: mentioned ? readTone(f?.tone) : null,
       competitors: (Array.isArray(f?.competitors) ? f.competitors : [])
         .filter((c): c is string => typeof c === "string")
         .filter((c) => c.toLowerCase().trim() !== brand.toLowerCase().trim()),
@@ -329,7 +349,10 @@ function mapFindings(brand: string, answers: RawAnswer[], findings: Finding[]): 
 const ANALYSIS_SYSTEM =
   "You analyze AI assistant answers to measure brand visibility. Be strict: only report a " +
   "brand as mentioned if it is genuinely named. Rank is its position among the brands named, " +
-  "counting from 1 in the order they appear.";
+  "counting from 1 in the order they appear. Tone is how the answer talks about the target " +
+  "brand when it names it: positive (recommends or praises it), neutral (lists it without " +
+  "judgement), negative (warns against it, or names complaints or problems with it); null " +
+  "when it isn't named. When the answer criticises the brand, quote the criticism as evidence.";
 
 const analysisPrompt = (brand: string, answers: RawAnswer[]) =>
   `Target brand: "${brand}"\n\nAnalyze every answer below and return one finding per answer.\n\n` +
@@ -366,44 +389,17 @@ export async function analyzeAnswers(
 
   try {
     const client = anthropic();
-    const payload = answers
-      .map((a, i) => `--- ANSWER ${i} (asked: ${a.question}) ---\n${a.text.slice(0, 4000)}`)
-      .join("\n\n");
-
     const parsed = await client.messages.parse({
       model: "claude-haiku-5-5",
       max_tokens: 4000,
-      system:
-        "You analyze AI assistant answers to measure brand visibility. Be strict: only report a " +
-        "brand as mentioned if it is genuinely named. Rank is its position among the brands named, " +
-        "counting from 1 in the order they appear.",
-      messages: [
-        {
-          role: "user",
-          content: `Target brand: "${brand}"\n\nAnalyze every answer below and return one finding per answer.\n\n${payload}`,
-        },
-      ],
+      system: ANALYSIS_SYSTEM,
+      messages: [{ role: "user", content: analysisPrompt(brand, answers) }],
       output_config: { format: zodOutputFormat(AnalysisSchema) },
     });
 
     const findings = parsed.parsed_output?.findings;
     if (!findings?.length) return fallbackAnalysis(brand, answers);
-
-    return answers.map((a, i) => {
-      const f = findings.find((x) => x.index === i);
-      // Trust the deterministic check when the model disagrees about presence.
-      const literal = mentionsBrand(a.text, brand);
-      return {
-        assistant: a.assistant,
-        question: a.question,
-        mentioned: f ? f.mentioned || literal : literal,
-        rank: f?.rank ?? null,
-        evidence: f?.evidence ? cleanQuote(f.evidence) : null,
-        competitors: (f?.competitors ?? []).filter(
-          (c) => c.toLowerCase().trim() !== brand.toLowerCase().trim(),
-        ),
-      };
-    });
+    return mapFindings(brand, answers, findings);
   } catch {
     return fallbackAnalysis(brand, answers);
   }

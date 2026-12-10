@@ -1,7 +1,7 @@
 import type { ScanReport } from "./scan/types";
-import type { AuditReport } from "./scan/audit";
+import { toneCounts, type AuditReport } from "./scan/audit";
 import { fixesFor } from "./scan/fixes";
-import { resultLabel, verdictFor } from "./scan/verdict";
+import { resultLabel, toneLabel, verdictFor } from "./scan/verdict";
 import { SITE_URL } from "./site";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "./order";
 import type { Mail } from "./mail";
@@ -93,10 +93,22 @@ function assistantRows(r: ScanReport, who: "you" | "them" = "you"): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="font-size:15px;font-weight:700;color:${C.ink};vertical-align:top;">${esc(p.name)}</td>
 <td align="right" style="vertical-align:top;">${badge}</td></tr></table>
-<div style="font-size:13.5px;line-height:1.5;color:${C.faint};margin-top:3px;">${detail}</div>${quote}</td></tr>`;
+<div style="font-size:13.5px;line-height:1.5;color:${C.faint};margin-top:3px;">${detail}</div>${toneHtml(p.tone)}${quote}</td></tr>`;
     })
     .join("");
 }
+
+/** "Positive tone" and the like, under an assistant's result; nothing when there's no tone. */
+function toneHtml(tone: string | null | undefined): string {
+  const t = toneLabel(tone);
+  return t ? `<div style="margin-top:7px;">${pill(t.text, t.kind)}</div>` : "";
+}
+
+/** The tone label for the plain-text emails: " · Positive tone", or nothing. */
+const toneText = (tone: string | null | undefined) => {
+  const t = toneLabel(tone);
+  return t ? ` · ${t.text}` : "";
+};
 
 function fixesHtml(r: ScanReport): string {
   return fixesFor(r)
@@ -196,7 +208,7 @@ You’re getting this because you asked for this report on <a href="${SITE_URL}"
     "HOW EACH ASSISTANT ANSWERED",
     ...r.results.map((p) => {
       const l = resultLabel(p);
-      return `- ${p.name}: ${l.text}${p.status === "cited" || p.status === "mentioned" ? ` (named in ${pct(p.hitRate)} of questions)` : ""}`;
+      return `- ${p.name}: ${l.text}${p.status === "cited" || p.status === "mentioned" ? ` (named in ${pct(p.hitRate)} of questions)${toneText(p.tone)}` : ""}`;
     }),
     ...(r.sources?.length
       ? ["", "WHERE THE ANSWERS CAME FROM", ...r.sources.map((x) => `- ${x.domain}${x.count > 1 ? ` (×${x.count})` : ""}`), r.selfCited ? "Your own website is one of them." : `${r.domain} isn't one of them.`]
@@ -463,7 +475,8 @@ const SHORT: Record<string, string> = { "Google Gemini": "Gemini" };
 function cellHtml(c: AuditReport["grid"][number][number]): string {
   if (!c) return `<span style="color:${C.faint};font-size:12px;">n/a</span>`;
   if (!c.named) return `<span style="color:${C.faint};font-size:14px;">—</span>`;
-  return `<span style="display:inline-block;min-width:26px;background:${C.limeSoft};color:${C.limeInk};font-size:12px;font-weight:800;padding:3px 6px;border-radius:999px;">${c.rank != null ? `#${c.rank}` : "✓"}</span>`;
+  const bad = c.tone === "negative";
+  return `<span style="display:inline-block;min-width:26px;background:${bad ? "#fde8e4" : C.limeSoft};color:${bad ? "#9f2d1b" : C.limeInk};font-size:12px;font-weight:800;padding:3px 6px;border-radius:999px;"${bad ? ' title="Named in a negative light"' : ""}>${c.rank != null ? `#${c.rank}` : "✓"}</span>`;
 }
 
 const pre = (code: string) =>
@@ -570,7 +583,18 @@ ${k.missingFacts.length ? `<div style="font-size:14.5px;font-weight:700;color:${
 }
 
 /** The paid audit, as the customer receives it. */
-export function auditEmail(a: AuditReport, to: string, opts: { recheckUrl?: string; recheckFrom?: string } = {}): Mail {
+export function auditEmail(
+  a: AuditReport,
+  to: string,
+  opts: {
+    recheckUrl?: string;
+    recheckFrom?: string;
+    /** The audit's own web page (lib/scan/audit-link.ts). */
+    viewUrl?: string | null;
+    /** The audit as a PDF, attached first. */
+    pdf?: { filename: string; content: Buffer } | null;
+  } = {},
+): Mail {
   const verdict = verdictFor(a);
   const subject = `Your AI Visibility Audit: ${a.domain} scored ${a.score}/100`;
   const namedAnswers = a.grid.flat().filter((c) => c?.named).length;
@@ -582,6 +606,13 @@ export function auditEmail(a: AuditReport, to: string, opts: { recheckUrl?: stri
     const cells = a.grid.map((row) => row[col]).filter((c) => c !== null);
     return { named: cells.filter((c) => c?.named).length, asked: cells.length };
   });
+  const tones = toneCounts(a.grid);
+  const toneRead = tones.positive + tones.neutral + tones.negative;
+  const toneSummary = toneRead
+    ? `How the ${toneRead} ${toneRead === 1 ? "answer" : "answers"} that named you talked about you: <strong style="color:${C.ink};">${tones.positive} positive</strong>, ${tones.neutral} neutral, ${
+        tones.negative ? `<strong style="color:#9f2d1b;">${tones.negative} negative</strong>` : "0 negative"
+      }.`
+    : "";
 
   const rows = a.results
     .map((p, col) => {
@@ -597,7 +628,7 @@ export function auditEmail(a: AuditReport, to: string, opts: { recheckUrl?: stri
       return `<tr><td style="padding:12px 0;border-bottom:1px solid ${C.line};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="font-size:15px;font-weight:700;color:${C.ink};">${esc(p.name)}</td><td align="right">${badge}</td></tr></table>
-<div style="font-size:13.5px;color:${C.faint};margin-top:3px;">${detail}</div></td></tr>`;
+<div style="font-size:13.5px;color:${C.faint};margin-top:3px;">${detail}</div>${toneHtml(p.tone)}</td></tr>`;
     })
     .join("");
 
@@ -648,11 +679,25 @@ export function auditEmail(a: AuditReport, to: string, opts: { recheckUrl?: stri
 <div style="margin-top:5px;"><span style="display:inline-block;background:${C.lime};color:${C.ink};font-size:12.5px;font-weight:800;padding:3px 10px;border-radius:999px;">${esc(a.grade)}</span></div></td>
 </tr></table>
 <p style="font-size:16px;line-height:1.6;color:${C.ink};margin:20px 0 0;"><strong>${esc(a.brand)}</strong> was named in <strong>${namedAnswers} of ${a.answersRead}</strong> answers, across ${a.questions.length} buyer questions and ${a.checkedCount} AI assistants. ${esc(verdict)}</p>
+${opts.viewUrl ? button(opts.viewUrl, "Open your audit online →") : ""}${
+    opts.viewUrl || opts.pdf
+      ? small(
+          [
+            opts.viewUrl ? "Your audit has its own page: come back to it, or forward it to whoever updates your website." : "",
+            opts.pdf ? "It is attached as a PDF too, for printing or your files." : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+          "margin-top:10px;",
+        )
+      : ""
+  }
 ${progressHtml(a, namedAnswers)}
 ${heading("How each assistant answered")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
+${toneSummary ? small(toneSummary, "margin-top:12px;") : ""}
 ${heading("Question by question")}
-<p style="font-size:13px;color:${C.faint};margin:-4px 0 10px;">#1 = named first · ✓ = named · — = not named · n/a = no answer this time</p>
+<p style="font-size:13px;color:${C.faint};margin:-4px 0 10px;">#1 = named first · ✓ = named · — = not named · n/a = no answer this time${tones.negative ? " · red = named in a negative light" : ""}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><th style="text-align:left;padding:6px 8px 6px 0;font-size:11px;font-weight:700;color:${C.muted};">Question</th>${head}</tr>${gridRows}</table>
 ${heading("Share of voice")}
 <p style="font-size:13px;color:${C.faint};margin:-4px 0 10px;">How many of the ${a.answersRead} answers named each business.</p>
@@ -679,9 +724,12 @@ ${button(dfy, "Want us to make these fixes? →")}
     `AI Visibility Audit: ${a.domain}`,
     `Score: ${a.score}/100 (${a.grade})`,
     `${a.brand} was named in ${namedAnswers} of ${a.answersRead} answers. ${verdict}`,
+    ...(opts.viewUrl ? ["", `Open your audit online: ${opts.viewUrl}`] : []),
+    ...(opts.pdf ? [`The full audit is attached as a PDF (${opts.pdf.filename}).`] : []),
     "",
     "HOW EACH ASSISTANT ANSWERED",
-    ...a.results.map((p, col) => `- ${p.name}: ${resultLabel(p).text} (${counts[col].named} of ${counts[col].asked} questions)`),
+    ...a.results.map((p, col) => `- ${p.name}: ${resultLabel(p).text} (${counts[col].named} of ${counts[col].asked} questions)${toneText(p.tone)}`),
+    ...(toneRead ? [`How the ${toneRead} answers that named you talked about you: ${tones.positive} positive, ${tones.neutral} neutral, ${tones.negative} negative.`] : []),
     "",
     "QUESTION BY QUESTION",
     ...a.questions.map(
@@ -689,7 +737,7 @@ ${button(dfy, "Want us to make these fixes? →")}
         `- ${q}\n  ${a.results
           .map((r, col) => {
             const c = a.grid[i][col];
-            return `${SHORT[r.name] ?? r.name}: ${!c ? "n/a" : !c.named ? "—" : c.rank != null ? `#${c.rank}` : "named"}`;
+            return `${SHORT[r.name] ?? r.name}: ${!c ? "n/a" : !c.named ? "—" : c.rank != null ? `#${c.rank}` : "named"}${c?.named && c.tone === "negative" ? " (negative)" : ""}`;
           })
           .join(" · ")}`,
     ),
@@ -738,16 +786,19 @@ ${button(dfy, "Want us to make these fixes? →")}
     `Want us to make these fixes? ${dfy}`,
   ].join("\n");
 
-  const attachments = a.kit
-    ? [
-        { filename: "llms.txt", content: a.kit.llmsTxt, contentType: "text/plain; charset=utf-8" },
-        {
-          filename: "structured-data.html",
-          content: `<script type="application/ld+json">\n${a.kit.jsonLd}\n</script>\n`,
-          contentType: "text/plain; charset=utf-8",
-        },
-      ]
-    : undefined;
+  const attachments: NonNullable<Mail["attachments"]> = [
+    ...(opts.pdf ? [{ filename: opts.pdf.filename, content: opts.pdf.content, contentType: "application/pdf" }] : []),
+    ...(a.kit
+      ? [
+          { filename: "llms.txt", content: a.kit.llmsTxt, contentType: "text/plain; charset=utf-8" },
+          {
+            filename: "structured-data.html",
+            content: `<script type="application/ld+json">\n${a.kit.jsonLd}\n</script>\n`,
+            contentType: "text/plain; charset=utf-8",
+          },
+        ]
+      : []),
+  ];
 
-  return { to, subject, html: shell(preheader, body, footer), text, ...(attachments ? { attachments } : {}) };
+  return { to, subject, html: shell(preheader, body, footer), text, ...(attachments.length ? { attachments } : {}) };
 }

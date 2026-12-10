@@ -106,16 +106,20 @@ export function signPacked(purpose: string, payload: Record<string, unknown>, tt
   return `${body}.${mac}`;
 }
 
-export function verifyPacked<T extends Record<string, unknown>>(purpose: string, token: unknown): T | null {
+export function verifyPacked<T extends Record<string, unknown>>(
+  purpose: string,
+  token: unknown,
+  limits: { maxToken?: number; maxBytes?: number } = {},
+): T | null {
   const k = key();
-  if (!k || typeof token !== "string" || token.length > 3000) return null;
+  if (!k || typeof token !== "string" || token.length > (limits.maxToken ?? 3000)) return null;
   const [body, mac] = token.split(".");
   if (!body || !mac) return null;
   const expected = Buffer.from(createHmac("sha256", k).update(`${purpose}\0${body}`).digest("base64url").slice(0, 22));
   const given = Buffer.from(mac);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   try {
-    const payload = JSON.parse(inflateRawSync(Buffer.from(body, "base64url"), { maxOutputLength: 20_000 }).toString("utf8")) as T & { exp?: number };
+    const payload = JSON.parse(inflateRawSync(Buffer.from(body, "base64url"), { maxOutputLength: limits.maxBytes ?? 20_000 }).toString("utf8")) as T & { exp?: number };
     if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
     return payload;
   } catch {

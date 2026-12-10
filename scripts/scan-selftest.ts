@@ -14,9 +14,13 @@
  * Run: node --experimental-strip-types scripts/scan-selftest.ts
  */
 
-import { dedupeNames, foldResults, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/engine";
-import { cleanQuote, type AnswerAnalysis } from "@/lib/scan/reason";
-import { verdictFor } from "@/lib/scan/verdict";
+import { dedupeNames, foldResults, foldTone, scoreFrom, gradeFor, normalizeDomain } from "@/lib/scan/engine";
+import { cleanQuote, readTone, type AnswerAnalysis } from "@/lib/scan/reason";
+import { toneLabel, verdictFor } from "@/lib/scan/verdict";
+import { toneCounts } from "@/lib/scan/audit";
+import { MAX_TOKEN, auditViewToken, readAuditView } from "@/lib/scan/audit-link";
+import { clean as pdfClean, renderAuditPdf, wrapCode } from "@/lib/pdf/audit-pdf";
+import { auditPdfName } from "@/lib/pdf/name";
 import { webhookBody } from "@/lib/leads";
 import { signReport, signToken, verifyReport, verifyToken } from "@/lib/scan/sign";
 import { fixesFor } from "@/lib/scan/fixes";
@@ -77,6 +81,7 @@ const analysis = (
   evidence: null,
   competitors: [],
   ...over,
+  tone: over.tone ?? null,
 });
 
 const ok = (assistant: AssistantId, question: string) => ({
@@ -970,6 +975,9 @@ console.log("\na shared result link carries the result, signed (needs a signing 
   const back = readShare(token);
   check("round trip", [back?.domain, back?.score, back?.results[1].status, back?.results[1].rank, back?.results[1].hitRate, back?.results[0].inAudit, back?.topCompetitors.length, back?.questions.length], ["peak.example", 69, "cited", 2, 0.67, true, 2, 3]);
   check("…with the quote", back?.results[1].evidence, "Peak Plumbing and Radiant are the usual recommendations.");
+  check("…and no tone, for a result read without one (links made before tone existed)", back?.results[1].tone, null);
+  const toned = readShare(shareToken({ ...report, results: report.results.map((x) => (x.id === "gemini" ? { ...x, tone: "mixed" as const } : x)) })!);
+  check("a result's tone travels in the link", toned?.results.map((x) => x.tone), [null, "mixed", null, null]);
   const [body, mac] = token.split(".");
   const flipped = body.slice(0, 10) + (body[10] === "A" ? "B" : "A") + body.slice(11);
   check("an altered link is refused", readShare(`${flipped}.${mac}`), null);
@@ -977,6 +985,118 @@ console.log("\na shared result link carries the result, signed (needs a signing 
   check("a link for another purpose is refused", verifyPacked("scan-share", signPacked("other", { a: 1 }, 60_000)), null);
   if (savedKey == null) delete process.env.REPORT_SIGNING_SECRET;
   else process.env.REPORT_SIGNING_SECRET = savedKey;
+}
+
+console.log("\nhow the assistants talk about the business (tone)");
+{
+  check("a model's tone label is kept only when it is one of ours", [readTone("Positive"), readTone(" negative "), readTone("hostile"), readTone(null)], ["positive", "negative", null, null]);
+  check(
+    "one assistant's tone over its answers",
+    [foldTone(["positive", "neutral"]), foldTone(["neutral", null]), foldTone(["negative", "negative"]), foldTone(["positive", "negative"]), foldTone(["neutral", "negative"]), foldTone([null, undefined]), foldTone([])],
+    ["positive", "neutral", "negative", "mixed", "mixed", null, null],
+  );
+  const providers = [{ id: "claude" }, { id: "chatgpt" }];
+  const r = foldResults(providers, [ok("claude", "q1"), ok("claude", "q2"), ok("chatgpt", "q1"), ok("chatgpt", "q2")], [
+    analysis("claude", "q1", { mentioned: true, rank: 1, evidence: "Acme is the one locals recommend.", tone: "positive" }),
+    analysis("claude", "q2", { mentioned: true, rank: 3, evidence: "Acme has slow support, according to reviews.", tone: "negative" }),
+    analysis("chatgpt", "q1", { mentioned: false, tone: "positive" }),
+    analysis("chatgpt", "q2", { mentioned: true, rank: 2, evidence: "Acme is one option.", tone: "neutral" }),
+  ]);
+  const by = (id: string) => r.find((x) => x.id === id)!;
+  check("praise in one answer and a warning in another is mixed", by("claude").tone, "mixed");
+  check("…and the quote shown is the warning, so it explains the tone", by("claude").evidence, "Acme has slow support, according to reviews.");
+  check("only the answers that named the business count", by("chatgpt").tone, "neutral");
+  check("an assistant that wasn't asked has no tone", by("gemini").tone ?? null, null);
+  check("tone never changes the score", scoreFrom(r), scoreFrom(r.map((x) => ({ ...x, tone: null }))));
+  const fx = fixesFor({ brand: "Acme", domain: "acme.example", category: "plumbers in Austin", questions: ["Who is the best plumber in Austin?"], topCompetitors: [], results: r });
+  check("a negative mention is the first fix (after not being named at all)", fx[0].title, "Change how Claude talks about you");
+  check("…quoting what was said, once punctuated", fx[0].body.includes("“Acme has slow support, according to reviews”."), true);
+  check(
+    "named in a bad light is said before anything about reach or rank",
+    verdictFor({ mentionCount: 1, checkedCount: 2, results: [{ status: "cited", rank: 1, hitRate: 1, tone: "negative" }, { status: "absent", rank: null, hitRate: 0 }] }),
+    "You are named, but not in a good light: change what the assistants say about you first.",
+  );
+  check("labels", ["positive", "neutral", "mixed", "negative", null].map((t) => toneLabel(t)?.text ?? null), ["Positive tone", "Neutral tone", "Mixed tone", "Negative tone", null]);
+  check("the sample audit's tones add up", toneCounts(SAMPLE_AUDIT.grid), { positive: 3, neutral: 3, negative: 1, unread: 0 });
+  const toneReport = reportEmail(
+    {
+      domain: "peak.example", brand: "Peak", category: "plumbers", questions: ["q"], score: 60, grade: "Moderate", mentionCount: 1, checkedCount: 1, totalAssistants: 4,
+      competitorsAhead: 0, topCompetitors: [], mode: "live", generatedAt: new Date().toISOString(), cached: false,
+      results: [{ id: "gemini", name: "Google Gemini", status: "cited", rank: 1, hitRate: 1, evidence: "Peak is great.", tone: "positive", competitors: [], note: null }],
+    },
+    "you@example.com",
+  );
+  check("the emailed report shows the tone", [toneReport.html.includes("Positive tone"), toneReport.text.includes("· Positive tone")], [true, true]);
+}
+
+console.log("\nthe audit's own page: a signed link that carries the audit");
+{
+  const savedKey = process.env.REPORT_SIGNING_SECRET;
+  process.env.REPORT_SIGNING_SECRET = "selftest-share-key";
+  const token = auditViewToken(SAMPLE_AUDIT)!;
+  fixtures.auditToken = token;
+  check("fits in a link", token.length <= MAX_TOKEN, true);
+  const back = readAuditView(token);
+  check(
+    "round trip",
+    [back?.domain, back?.score, back?.grid.length, back?.kit?.faqs.length, back?.truth?.results.length, back?.mode, back?.cached, back?.trimmed ?? null],
+    [SAMPLE_AUDIT.domain, SAMPLE_AUDIT.score, 10, 5, 4, "live", false, null],
+  );
+  check("…with the tones", back?.results.map((x) => x.tone ?? null), ["mixed", "positive", "neutral", null]);
+  const [body, mac] = token.split(".");
+  check("an altered link is refused", readAuditView(`${body.slice(0, 20)}${body[20] === "A" ? "B" : "A"}${body.slice(21)}.${mac}`), null);
+  check("a shared-scan link can't open an audit page", readAuditView(signPacked("scan-share", { ...SAMPLE_AUDIT }, 60_000)!), null);
+  check("an expired link is refused", readAuditView(signPacked("audit-view", { ...SAMPLE_AUDIT }, -1000)!), null);
+
+  // Text that doesn't compress, so the size is what a real long audit would be.
+  let seed = 7;
+  const noise = (n: number) =>
+    Array.from({ length: n }, () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return "abcdefghijklmnopqrstuvwxyz      .,"[seed % 34];
+    }).join("");
+  const kit = SAMPLE_AUDIT.kit!;
+  const bigKit = readAuditView(auditViewToken({ ...SAMPLE_AUDIT, kit: { ...kit, llmsTxt: noise(9000) } })!);
+  check("an audit too long for a link drops the fixes first (they're attached to the email)", [bigKit?.kit ?? null, bigKit?.trimmed], [null, ["kit"]]);
+  const truth = { siteRead: true, results: SAMPLE_AUDIT.truth!.results.map((t) => ({ ...t, claims: Array.from({ length: 8 }, () => ({ claim: noise(350), verdict: "matches" as const, siteSays: null })) })) };
+  const bigTruth = readAuditView(auditViewToken({ ...SAMPLE_AUDIT, truth })!);
+  check("…then keeps the most useful rows", [bigTruth?.trimmed, bigTruth?.truth?.results.map((t) => t.claims.length), bigTruth?.quotes.length], [["kit", "detail"], [4, 4, 4, 4], 3]);
+  check("…and one that still won't fit gets no link", auditViewToken({ ...SAMPLE_AUDIT, questions: SAMPLE_AUDIT.questions.map(() => noise(1500)) }), null);
+  if (savedKey == null) delete process.env.REPORT_SIGNING_SECRET;
+  else process.env.REPORT_SIGNING_SECRET = savedKey;
+}
+
+console.log("\nthe audit as a PDF");
+{
+  const t0 = Date.now();
+  const pdf = await renderAuditPdf(SAMPLE_AUDIT, { sample: true, viewUrl: "https://example.test/sample-audit" });
+  const ms = Date.now() - t0;
+  check("is a PDF", pdf.subarray(0, 5).toString("latin1"), "%PDF-");
+  const pages = (pdf.toString("latin1").match(/\/Type \/Page\b/g) ?? []).length;
+  check(`has a sensible number of pages (${pages})`, pages >= 4 && pages <= 12, true);
+  check(`draws in well under the audit's time budget (${ms}ms)`, ms < 8000, true);
+  check("emoji and dingbats are dropped, everything else kept", pdfClean("Joe’s Café 👍🏽 #1 ✨ — 100% ★"), "Joe’s Café  #1  — 100% ");
+  check("code keeps its indentation", wrapCode('{\n  "a": 1\n}', 80), ["{", "\u00a0\u00a0\"a\": 1", "}"]);
+  check("long code lines wrap at a space", wrapCode("alpha beta gamma delta epsilon zeta eta theta", 20), ["alpha beta gamma", "delta epsilon zeta", "eta theta"]);
+  check("…or mid-word when there is none", wrapCode("x".repeat(45), 20).map((l) => l.length), [20, 20, 5]);
+  const odd = await renderAuditPdf({
+    ...SAMPLE_AUDIT,
+    brand: "Café 🍩 Nørd",
+    kit: null,
+    truth: null,
+    sources: [],
+    quotes: [{ assistant: "ChatGPT", question: "q", text: `See https://example.test/${"very-long-path-".repeat(20)} for more ✅` }],
+    previous: { score: 12, namedAnswers: 3, answersRead: 39, at: "2026-10-01T00:00:00Z" },
+  }, { kitElsewhere: true });
+  check("an audit with missing parts, emoji and a long URL still draws", odd.subarray(0, 5).toString("latin1"), "%PDF-");
+  check("its filename", [auditPdfName(SAMPLE_AUDIT), auditPdfName(SAMPLE_AUDIT, true)], ["ai-visibility-audit-northwind-coffee.example-2026-11-02.pdf", "sample-ai-visibility-audit-northwind-coffee.example-2026-11-02.pdf"]);
+
+  const m = auditEmail(SAMPLE_AUDIT, "you@example.com", { viewUrl: "https://example.test/audit/abc.def", pdf: { filename: "a.pdf", content: pdf } });
+  check("the audit email carries the PDF first, then the two files", [m.attachments?.map((x) => x.filename), m.attachments?.[0].contentType], [["a.pdf", "llms.txt", "structured-data.html"], "application/pdf"]);
+  check("…links the audit's page, in both parts", [m.html.includes("https://example.test/audit/abc.def"), m.text.includes("https://example.test/audit/abc.def")], [true, true]);
+  check("…and shows each assistant's tone", [m.html.includes("Mixed tone"), m.text.includes("ChatGPT: Cited #4 (2 of 10 questions) · Mixed tone")], [true, true]);
+  const plain = auditEmail(SAMPLE_AUDIT, "you@example.com");
+  check("without a page or PDF it doesn't mention them", [plain.html.includes("Open your audit online"), plain.html.includes("attached as a PDF")], [false, false]);
 }
 
 console.log("\nindustry and comparison pages keep their rules");

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import type { AuditReport } from "@/lib/scan/audit";
+import { toneCounts, type AuditReport } from "@/lib/scan/audit";
 import { fixesFor } from "@/lib/scan/fixes";
-import { resultLabel, verdictFor } from "@/lib/scan/verdict";
+import { resultLabel, toneLabel, verdictFor } from "@/lib/scan/verdict";
 import CopyButton from "./CopyButton";
 
 /**
@@ -15,13 +15,13 @@ const SHORT: Record<string, string> = { "Google Gemini": "Gemini" };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 export const AUDIT_SECTIONS = [
-  { id: "assistants", label: "Each assistant" },
-  { id: "questions", label: "40 answers" },
+  { id: "assistants", label: "Assistants" },
+  { id: "questions", label: "By question" },
   { id: "voice", label: "Share of voice" },
-  { id: "sources", label: "Why competitors win" },
+  { id: "sources", label: "Competitors" },
   { id: "facts", label: "Fact-check" },
   { id: "plan", label: "Fix plan" },
-  { id: "kit", label: "Ready-to-paste fixes" },
+  { id: "kit", label: "Fixes to paste" },
   { id: "recheck", label: "30-day re-check" },
 ] as const;
 
@@ -61,6 +61,9 @@ export default function AuditView({ report: a, notes = false }: { report: AuditR
   const wrong = a.truth?.results.flatMap((r) => r.claims).filter((c) => c.verdict === "conflicts").length ?? 0;
   const order = { conflicts: 0, not_on_site: 1, matches: 2 } as const;
   const fixes = fixesFor(a, 5);
+  const tones = toneCounts(a.grid);
+  const toneRead = tones.positive + tones.neutral + tones.negative;
+  const anyNegative = tones.negative > 0;
   const ldSnippet = a.kit ? `<script type="application/ld+json">\n${a.kit.jsonLd}\n</script>` : "";
 
   return (
@@ -98,6 +101,7 @@ export default function AuditView({ report: a, notes = false }: { report: AuditR
         <ul className="aud-assistants">
           {a.results.map((p, col) => {
             const l = resultLabel(p);
+            const t = toneLabel(p.tone);
             return (
               <li key={p.id}>
                 <div className="aud-as-name">{p.name}</div>
@@ -107,10 +111,21 @@ export default function AuditView({ report: a, notes = false }: { report: AuditR
                     ? p.note
                     : `Named you in ${counts[col].named} of ${counts[col].asked} questions${p.rank != null ? ` · best position #${p.rank}` : ""}.`}
                 </div>
+                {t && (
+                  <div className="aud-as-tone">
+                    <Pill tone={t.kind}>{t.text}</Pill>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
+        {toneRead > 0 && (
+          <p className="aud-tone-sum">
+            How the {toneRead} {toneRead === 1 ? "answer" : "answers"} that named you talked about you: <strong>{tones.positive} positive</strong>, {tones.neutral} neutral,{" "}
+            {tones.negative ? <strong className="aud-bad-text">{tones.negative} negative</strong> : "0 negative"}.
+          </p>
+        )}
         {a.quotes.length > 0 && (
           <div className="aud-quotes">
             {a.quotes.slice(0, 3).map((q, i) => (
@@ -131,7 +146,9 @@ export default function AuditView({ report: a, notes = false }: { report: AuditR
         title="Question by question"
         note={notes && <>Every answer gets a cell, so you can see exactly which buyer questions you win and which you lose — and to whom.</>}
       >
-        <p className="aud-key">#1 = named first · ✓ = named · — = not named · n/a = no answer</p>
+        <p className="aud-key">
+          #1 = named first · ✓ = named · — = not named · n/a = no answer{anyNegative && " · red = named in a negative light"}
+        </p>
         <div className="aud-scroll">
           <table className="aud-grid">
             <thead>
@@ -150,7 +167,18 @@ export default function AuditView({ report: a, notes = false }: { report: AuditR
                   <th scope="row">{q}</th>
                   {a.grid[i].map((c, j) => (
                     <td key={j}>
-                      {!c ? <span className="aud-na">n/a</span> : !c.named ? <span className="aud-miss">—</span> : <span className="aud-hit">{c.rank != null ? `#${c.rank}` : "✓"}</span>}
+                      {!c ? (
+                        <span className="aud-na">n/a</span>
+                      ) : !c.named ? (
+                        <span className="aud-miss">—</span>
+                      ) : c.tone === "negative" ? (
+                        <span className="aud-hit aud-hit-bad" title="Named in a negative light">
+                          {c.rank != null ? `#${c.rank}` : "✓"}
+                          <span className="sr-only"> (negative)</span>
+                        </span>
+                      ) : (
+                        <span className="aud-hit">{c.rank != null ? `#${c.rank}` : "✓"}</span>
+                      )}
                     </td>
                   ))}
                 </tr>

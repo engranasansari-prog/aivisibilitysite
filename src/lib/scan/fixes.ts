@@ -5,7 +5,15 @@ export type FixInput = {
   category: string;
   questions: string[];
   topCompetitors: string[];
-  results: { name: string; status: string; rank: number | null; hitRate: number; competitors?: string[] }[];
+  results: {
+    name: string;
+    status: string;
+    rank: number | null;
+    hitRate: number;
+    competitors?: string[];
+    tone?: string | null;
+    evidence?: string | null;
+  }[];
 };
 
 /**
@@ -30,6 +38,8 @@ const CRAWLER: Record<string, string> = {
 
 const list = (xs: string[]) =>
   xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
 export function fixesFor(r: FixInput, limit = 3): Fix[] {
   const brand = r.brand || r.domain;
@@ -62,6 +72,26 @@ export function fixesFor(r: FixInput, limit = 3): Fix[] {
           (bots.length ? `make sure your site lets ${list(bots)} crawl it, and ` : "") +
           `earn mentions on the independent pages they cite — reviews, directories and ` +
           `${bestOf}.`,
+      },
+    });
+  }
+
+  // Named in a bad light: buyers are being steered away, which no amount of
+  // extra reach fixes. Only after "not named at all".
+  const critical = named.filter((x) => x.tone === "negative" || x.tone === "mixed");
+  if (critical.length) {
+    const names = critical.map((x) => x.name);
+    const quote = critical.find((x) => x.evidence)?.evidence;
+    out.push({
+      weight: 98,
+      fix: {
+        title: `Change how ${list(names)} talk${names.length === 1 ? "s" : ""} about you`,
+        body:
+          `${list(names)} name${names.length === 1 ? "s" : ""} ${brand}, but not in a good light` +
+          (quote ? `: “${cut(quote, 180).replace(/[.!?…\s]+$/u, "")}”.` : ".") +
+          ` Assistants repeat what reviews, forums and articles say. Find where that comes from, ` +
+          `answer it in public and fix the cause, then ask happy customers for fresh reviews so the ` +
+          `current picture outweighs the old one.`,
       },
     });
   }
@@ -154,7 +184,7 @@ export function fixesFor(r: FixInput, limit = 3): Fix[] {
     });
   }
 
-  if (!absent.length && !behind.length && !thin.length && !unranked.length && named.length) {
+  if (!absent.length && !behind.length && !thin.length && !unranked.length && !critical.length && named.length) {
     out.push({
       weight: 90,
       fix: {

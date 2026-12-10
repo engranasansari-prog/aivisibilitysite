@@ -1,4 +1,4 @@
-import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport } from "./types";
+import type { AssistantId, AssistantResult, ScanOutcome, ScanQueued, ScanReport, Tone, ToneSummary } from "./types";
 import { PROVIDERS, freeScanIds, freeScanProviders, publicNote } from "./providers";
 import { analyzeAnswers, brandFromDomain, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
 import type { AskResult } from "./providers";
@@ -201,6 +201,20 @@ async function alertScanFailure(
 }
 
 /**
+ * One assistant's tone over the answers that named the business. A warning
+ * in one answer is not averaged away by praise in another: any negative
+ * answer makes it "mixed", every answer negative makes it "negative".
+ */
+export function foldTone(tones: (Tone | null | undefined)[]): ToneSummary | null {
+  const read = tones.filter((t): t is Tone => t === "positive" || t === "neutral" || t === "negative");
+  if (!read.length) return null;
+  const negative = read.filter((t) => t === "negative").length;
+  if (negative === read.length) return "negative";
+  if (negative > 0) return "mixed";
+  return read.includes("positive") ? "positive" : "neutral";
+}
+
+/**
  * Folds per-question analyses into one result per assistant.
  *
  * Exported so it can be tested without four API keys and a live scan: this
@@ -272,6 +286,10 @@ export function foldResults(
     const hits = mine.filter((a) => a.mentioned);
     const ranks = hits.map((h) => h.rank).filter((r): r is number => typeof r === "number");
     const competitors = Array.from(new Set(mine.flatMap((a) => a.competitors))).slice(0, 5);
+    const tone = foldTone(hits.map((h) => h.tone));
+    // When the tone is negative or mixed, the quote shown is the criticism,
+    // so the label and the evidence under it tell the same story.
+    const critical = tone === "negative" || tone === "mixed" ? hits.find((h) => h.tone === "negative" && h.evidence) : undefined;
 
     return {
       id: p.id as AssistantId,
@@ -279,7 +297,8 @@ export function foldResults(
       status: hits.length === 0 ? "absent" : ranks.length ? "cited" : "mentioned",
       rank: ranks.length ? Math.min(...ranks) : null,
       hitRate: hits.length / mine.length,
-      evidence: hits.find((h) => h.evidence)?.evidence ?? null,
+      evidence: (critical ?? hits.find((h) => h.evidence))?.evidence ?? null,
+      tone,
       competitors,
       note: null,
     };

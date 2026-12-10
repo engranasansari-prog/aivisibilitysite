@@ -16,6 +16,17 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   /**
+   * The audit PDF (src/lib/pdf/audit-pdf.ts) reads its fonts from disk when it
+   * draws. The tracer can't follow a path built from process.cwd(), so the
+   * routes that draw PDFs name the font files here, or they would be missing
+   * from the deployed function.
+   */
+  outputFileTracingIncludes: {
+    "/api/audit": ["./src/lib/pdf/fonts/*.ttf"],
+    "/audit/*/pdf": ["./src/lib/pdf/fonts/*.ttf"],
+    "/sample-audit/pdf": ["./src/lib/pdf/fonts/*.ttf"],
+  },
+  /**
    * Permanent redirects for pages folded into others.
    *
    * Each pair below was two pages chasing one query — classic

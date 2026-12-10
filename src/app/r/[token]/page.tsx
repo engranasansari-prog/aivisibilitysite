@@ -3,7 +3,7 @@ import Link from "next/link";
 import Via from "@/components/via/Via";
 import { auditBuyPath } from "@/lib/order";
 import { readShare, type SharedScan } from "@/lib/scan/share";
-import { resultLabel, verdictFor } from "@/lib/scan/verdict";
+import { resultLabel, toneLabel, verdictFor } from "@/lib/scan/verdict";
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -93,10 +93,12 @@ export default async function SharedResult({ params }: Props) {
         <ul className="sr-rows">
           {s.results.map((r) => {
             const label = resultLabel(r);
+            const tone = toneLabel(r.tone);
             return (
               <li key={r.id} className={r.inAudit ? "sr-row sr-row-audit" : "sr-row"}>
                 <div>
                   <span className="sr-name">{r.name}</span>
+                  {tone && <span className={`tone-tag tone-${tone.kind}`}>{tone.text}</span>}
                   {r.inAudit && <span className="sr-note">Checked in the $199 audit</span>}
                   {r.evidence && <q className="sr-quote">{r.evidence}</q>}
                   {!r.inAudit && r.hitRate > 0 && r.hitRate < 1 && <span className="sr-note">Named in {Math.round(r.hitRate * 100)}% of the questions asked</span>}

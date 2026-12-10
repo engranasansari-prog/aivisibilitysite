@@ -20,11 +20,13 @@ const audit = OFFERS.find((o) => o.id === "audit")!;
 const COMPARE: [string, string, string][] = [
   ["Assistants asked", "Google Gemini", "ChatGPT, Gemini, Claude and Grok"],
   ["Buyer questions", "3", "10 — 40 answers read"],
+  ["How each assistant talks about you", "Gemini’s tone", "The tone of every answer, all four assistants"],
   ["Where the answers came from", "The main websites", "Every page opened and checked for your name and your competitors’"],
   ["Fact-check against your website", "Gemini", "All four assistants"],
   ["Fixes", "What to fix first", "Written for you: llms.txt, JSON-LD and five answers to publish"],
   ["Competitors of your choice", "—", "Up to 5, tracked in every answer"],
   ["30-day re-check", "—", "Included: then vs now"],
+  ["How you get it", "On screen, and by email if you ask", "By email, as a PDF and on its own page"],
 ];
 
 export default function SampleAuditPage() {
@@ -35,7 +37,7 @@ export default function SampleAuditPage() {
         <Eyebrow>Sample audit · a made-up business</Eyebrow>
         <h1 className="aud-h1">This is what $199 gets you.</h1>
         <p className="aud-hero-lede">
-          A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets, by email, within 24 hours of payment.
+          A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets within 24 hours of payment, by email, as a PDF and on its own page.
         </p>
         <div className="aud-hero-ctas">
           <a className="btn btn-primary" href={audit.href}>
@@ -51,6 +53,9 @@ export default function SampleAuditPage() {
             <strong>Everything below is made up</strong> — the shop, its competitors and their results. The format is exactly what you get.{" "}
             <a href="/sample-audit/email" target="_blank" rel="noopener">
               See it as the email →
+            </a>{" "}
+            <a href="/sample-audit/pdf" target="_blank" rel="noopener" data-umami-event="sample-pdf">
+              Or as the PDF →
             </a>
           </p>
         </div>
