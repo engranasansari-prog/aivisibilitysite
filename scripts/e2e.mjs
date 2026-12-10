@@ -287,15 +287,131 @@ async function leadStep(name, fn) {
     const cta = await p.locator(".aud-hero-ctas a").first().getAttribute("href");
     return `8 sections · JSON-LD parses · buy → ${cta}`;
   });
-  await step("pricing: audit button pre-fills the request", async () => {
+  // With Paddle switched on the audit button opens the site's checkout;
+  // without it (and while Paddle reviews the account) it asks by contact form.
+  let checkoutOn = false;
+  await step("pricing: the audit button opens the checkout, or the contact form while checkout is off", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     const href = await p.locator("#audit a.btn").getAttribute("href");
-    if (/^https:\/\/(buy|checkout)\.stripe\.com\//.test(href)) return "Stripe link: " + href;
+    if (href === "/checkout") {
+      checkoutOn = true;
+      await p.locator("#audit a.btn").click();
+      await p.waitForURL("**/checkout", { timeout: 8000 });
+      await p.waitForSelector("#co-domain", { timeout: 4000 });
+      return "checkout page";
+    }
     await p.locator("#audit a.btn").click();
     await p.waitForURL("**/contact?plan=audit", { timeout: 8000 });
     await p.waitForFunction(() => /AI Visibility Audit/.test(document.querySelector("#cf-message")?.value ?? ""), null, { timeout: 4000 });
-    return "contact form pre-filled";
+    const r = await p.request.get(BASE + "/checkout", { maxRedirects: 0 });
+    if (r.status() < 300 || r.status() > 308 || !/\/contact\?plan=audit$/.test(r.headers()["location"] ?? "")) {
+      throw new Error(`/checkout with checkout off: ${r.status()} → ${r.headers()["location"]}`);
+    }
+    return "contact form pre-filled · /checkout redirects there";
   });
+
+  // ── 5a. checkout (only when Paddle is switched on) ─────────────────────
+  if (checkoutOn) {
+    // Paddle.js comes from Paddle's CDN. A stand-in records what the page asks
+    // Paddle for and plays back a paid checkout, so this never takes a real
+    // payment, against a live site included. The order the page posts after
+    // paying is caught here too and checked, rather than sent as a lead.
+    const FAKE_PADDLE = `
+      window.__paddle = [];
+      window.Paddle = {
+        Environment: { set: (e) => window.__paddle.push(["env", e]) },
+        Initialize: (o) => { window.__paddle.push(["init", o.token]); window.__paddleCb = o.eventCallback; },
+        Checkout: {
+          open: (o) => {
+            window.__paddle.push(["open", o]);
+            setTimeout(() => window.__paddleCb({ name: "checkout.loaded" }), 50);
+            setTimeout(() => window.__paddleCb({ name: "checkout.completed", data: { transaction_id: "txn_01e2e000000000000000000000", status: "completed" } }), 400);
+          },
+          close: () => { window.__paddle.push(["close"]); window.__paddleCb({ name: "checkout.closed" }); },
+        },
+      };`;
+    let posted = null;
+    await p.route("https://cdn.paddle.com/**", (route) => route.fulfill({ contentType: "application/javascript", body: FAKE_PADDLE }));
+    await p.route("**/api/leads", (route) => {
+      posted = route.request().postDataJSON();
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
+    });
+    await step("checkout: the website from a scan arrives filled in", async () => {
+      await p.goto(BASE + "/checkout?domain=acme-e2e.com", { waitUntil: "networkidle" });
+      const v = await p.locator("#co-domain").inputValue();
+      if (v !== "acme-e2e.com") throw new Error("website field: " + v);
+      if (await p.evaluate(() => "Paddle" in window)) throw new Error("Paddle.js loaded before anyone asked to pay");
+    });
+    await step("checkout: a bad website is caught before payment", async () => {
+      await p.locator("#co-domain").fill("not a website");
+      await p.locator("#co-email").fill("e2e-buyer@example.com");
+      await p.locator('button:has-text("Continue to payment")').click();
+      await p.waitForSelector('.co-form [role="alert"]', { timeout: 3000 });
+      if (await p.evaluate(() => "Paddle" in window)) throw new Error("the checkout opened anyway");
+    });
+    await step("checkout: pays through Paddle and lands on the thank-you page", async () => {
+      await p.locator("#co-domain").fill("https://www.Acme-E2E.com/");
+      await p.locator("#co-competitors").fill("Rival One, Rival Two");
+      await p.locator('button:has-text("Continue to payment")').click();
+      await p.waitForURL("**/thanks?offer=audit&paid=1&domain=acme-e2e.com", { timeout: 10_000 });
+      await p.waitForSelector("text=/on its way/i", { timeout: 4000 });
+      const text = await p.locator("main").innerText();
+      if (!text.includes("e2e-buyer@example.com")) throw new Error("the thank-you page doesn't say where the audit goes");
+      if (await p.locator("#of-email").count()) throw new Error("the paid page still asks for details");
+      const open = (await p.evaluate(() => window.__paddle)).find((c) => c[0] === "open")?.[1];
+      if (!open) throw new Error("Paddle's checkout was never opened");
+      const want = { domain: "acme-e2e.com", email: "e2e-buyer@example.com", competitors: "Rival One, Rival Two" };
+      for (const [k, v] of Object.entries(want)) if (open.customData?.[k] !== v) throw new Error(`customData.${k}: ${open.customData?.[k]}`);
+      if (open.customer?.email !== want.email) throw new Error("email not passed to Paddle");
+      if (!/^pri_/.test(open.items?.[0]?.priceId ?? "")) throw new Error("no price: " + JSON.stringify(open.items));
+      if (posted?.kind !== "order" || posted?.txn !== "txn_01e2e000000000000000000000" || posted?.company !== "acme-e2e.com") {
+        throw new Error("order lead after paying: " + JSON.stringify(posted));
+      }
+      return `opened ${open.items[0].priceId} · order lead carries the transaction`;
+    });
+    await p.unroute("**/api/leads");
+    await p.unroute("https://cdn.paddle.com/**");
+  }
+
+  await step("paddle webhook: a forged event is refused", async () => {
+    const r = await p.request.post(BASE + "/api/paddle", {
+      data: { event_type: "transaction.completed", data: { id: "txn_01e2e000000000000000000000" } },
+      headers: { "paddle-signature": `ts=${Math.floor(Date.now() / 1000)};h1=${"0".repeat(64)}` },
+    });
+    if (r.status() === 503) return "webhook not set up on this deployment (503)";
+    if (r.status() !== 401) throw new Error("status " + r.status());
+    return "401";
+  });
+  // Locally the test can sign events with the same secret the server was
+  // started with. Mail is off in a test run, so nothing is sent or spent.
+  if (LOCAL && process.env.PADDLE_WEBHOOK_SECRET) {
+    const { createHmac } = await import("node:crypto");
+    const send = (event) => {
+      const body = JSON.stringify(event);
+      const ts = Math.floor(Date.now() / 1000);
+      const h1 = createHmac("sha256", process.env.PADDLE_WEBHOOK_SECRET).update(`${ts}:${body}`).digest("hex");
+      return p.request.post(BASE + "/api/paddle", { data: body, headers: { "content-type": "application/json", "paddle-signature": `ts=${ts};h1=${h1}` } });
+    };
+    await step("paddle webhook: a signed payment is accepted once", async () => {
+      const event = {
+        event_type: "transaction.completed",
+        data: {
+          id: `txn_01e2e${Date.now()}`,
+          status: "completed",
+          currency_code: "USD",
+          items: [{ price: { id: process.env.NEXT_PUBLIC_PADDLE_AUDIT_PRICE_ID || "pri_01m9egc6wss4keannd8yk6q8sa" }, quantity: 1 }],
+          details: { totals: { grand_total: "19900" } },
+          custom_data: { offer: "audit", domain: "example.com", email: "e2e-webhook@example.com" },
+        },
+      };
+      const first = await (await send(event)).json();
+      if (!first.ok || first.duplicate) throw new Error("first delivery: " + JSON.stringify(first));
+      const again = await (await send(event)).json();
+      if (!again.duplicate) throw new Error("a repeated delivery ran twice: " + JSON.stringify(again));
+      const other = await (await send({ event_type: "subscription.created", data: {} })).json();
+      if (!other.ignored) throw new Error("other events: " + JSON.stringify(other));
+    });
+  }
   await leadStep("pricing: Monitor waitlist accepts an email", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     await p.locator('input[aria-label="Email for the Monitor waitlist"]').fill("e2e-waitlist@example.com");

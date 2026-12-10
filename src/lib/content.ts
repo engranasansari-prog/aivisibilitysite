@@ -1,4 +1,5 @@
 import { REFUND_DAYS } from "@/lib/legal";
+import { auditBuyPath } from "@/lib/paddle";
 
 export type NavKey = "home" | "platform" | "solutions" | "pricing" | "company";
 
@@ -208,12 +209,14 @@ export const VALUES = [
 ];
 
 /**
- * Stripe Payment Links. Create each link in Stripe, paste it into Vercel as
- * the environment variable named here, and redeploy. Until a link exists the
- * button goes to the contact form, pre-filled with what they wanted.
+ * Where each offer's button goes. The audit is bought on the site's own
+ * checkout once Paddle is switched on (lib/paddle.ts); until then, and for
+ * done-for-you (a monthly service, agreed on a call and billed by payment
+ * link), the button goes to the contact form, pre-filled with what they
+ * wanted.
  */
-const AUDIT_CHECKOUT = process.env.NEXT_PUBLIC_STRIPE_AUDIT_URL || "/contact?plan=audit";
-const DFY_CHECKOUT = process.env.NEXT_PUBLIC_STRIPE_DFY_URL || "/contact?plan=done-for-you";
+const AUDIT_CHECKOUT = auditBuyPath(null, "/contact?plan=audit");
+const DFY_CHECKOUT = "/contact?plan=done-for-you";
 
 export type Offer = {
   id: "scan" | "audit" | "done-for-you" | "agency";
@@ -285,7 +288,7 @@ export const OFFERS: Offer[] = [
     per: "per month",
     tag: "We fix it for you",
     pitch: "We make the fixes, then prove they worked.",
-    cta: process.env.NEXT_PUBLIC_STRIPE_DFY_URL ? "Start done-for-you" : "Book a call",
+    cta: "Book a call",
     href: DFY_CHECKOUT,
     features: [
       "Starts with a full audit",

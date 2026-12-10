@@ -33,6 +33,8 @@ import { parseJsonObject } from "@/lib/scan/reason";
 import { resultLabel } from "@/lib/scan/verdict";
 import { mailMode } from "@/lib/mail-config";
 import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
+import { createHmac } from "node:crypto";
+import { paidOrderFrom, verifyPaddleSignature } from "@/lib/paddle-webhook";
 
 let failures = 0;
 function check(name: string, got: unknown, want: unknown) {
@@ -663,6 +665,59 @@ console.log("\nthe truth check when the comparison can't run");
   else process.env.GOOGLE_AI_API_KEY = savedGemini;
   check("the summary is the answer's first sentence, without markdown or labels", fallback[0]?.summary, "Acme is a specialty coffee roaster in Austin, Texas.");
   check("…and no verdicts are invented", fallback[0]?.claims, []);
+}
+
+
+console.log("\nPaddle webhook signatures");
+{
+  const secret = "pdl_ntfset_selftest";
+  const body = JSON.stringify({ event_type: "transaction.completed", data: { id: "txn_01k9ppwf885xk7azx0xgnp6kp1" } });
+  const ts = 1765000000;
+  const h1 = createHmac("sha256", secret).update(`${ts}:${body}`).digest("hex");
+  check("a correct signature passes", verifyPaddleSignature(body, `ts=${ts};h1=${h1}`, secret, ts + 2), true);
+  check("…and so does a match among two h1 values (secret rotation)", verifyPaddleSignature(body, `ts=${ts};h1=${"0".repeat(64)};h1=${h1}`, secret, ts), true);
+  check("a changed body fails", verifyPaddleSignature(body.replace("completed", "created"), `ts=${ts};h1=${h1}`, secret, ts), false);
+  check("the wrong secret fails", verifyPaddleSignature(body, `ts=${ts};h1=${h1}`, "pdl_ntfset_other", ts), false);
+  check("an hour-old signature fails (a replay)", verifyPaddleSignature(body, `ts=${ts};h1=${h1}`, secret, ts + 3600), false);
+  check("no header fails", verifyPaddleSignature(body, null, secret, ts), false);
+  check("a header without a timestamp fails", verifyPaddleSignature(body, `h1=${h1}`, secret, ts), false);
+}
+
+console.log("\nPaddle orders: what a completed payment turns into");
+{
+  const AUDIT = "pri_01m9egc6wss4keannd8yk6q8sa";
+  const txn = (over: Record<string, unknown> = {}) => ({
+    id: "txn_01k9ppwf885xk7azx0xgnp6kp1",
+    status: "completed",
+    currency_code: "USD",
+    items: [{ price: { id: AUDIT, description: "AI Visibility Audit", name: "One-time payment" }, quantity: 1 }],
+    details: { totals: { total: "19900", grand_total: "19900" } },
+    custom_data: { offer: "audit", domain: "https://www.Acme-Dental.com/", email: " owner@acme-dental.com ", competitors: "Rival One, Rival Two" },
+    ...over,
+  });
+  const o = paidOrderFrom(txn(), AUDIT)!;
+  check("an audit payment is recognised by its price", o.isAudit, true);
+  check("the website is normalised", o.domain, "acme-dental.com");
+  check("the email is trimmed", o.email, "owner@acme-dental.com");
+  check("competitors are split", o.competitors, ["Rival One", "Rival Two"]);
+  check("the amount reads as money", o.total, "$199.00");
+  check("another price isn't the audit", paidOrderFrom(txn({ items: [{ price: { id: "pri_01other0000000000000000" } }] }), AUDIT)!.isAudit, false);
+  const bare = paidOrderFrom(txn({ custom_data: null }), AUDIT)!;
+  check("a payment made outside the checkout has no website or email", [bare.domain, bare.email], [null, null]);
+  check("a bad email is dropped, not trusted", paidOrderFrom(txn({ custom_data: { domain: "acme.com", email: "not-an-email" } }), AUDIT)!.email, null);
+  check("competitors as a list work too, capped at five", paidOrderFrom(txn({ custom_data: { domain: "acme.com", email: "a@b.co", competitors: ["a", "b", "c", "d", "e", "f"] } }), AUDIT)!.competitors.length, 5);
+  check("no transaction id is not an order", paidOrderFrom({ status: "completed" }, AUDIT), null);
+}
+
+console.log("\nthe owner's email for a paid order");
+{
+  const lead = { kind: "order" as const, email: "a@acme.com", name: "", company: "acme.com", message: "", at: new Date(0).toISOString() };
+  const auto = leadEmail(lead, "owner@example.com", { runUrl: "https://example.com/api/audit?t=x", txn: "txn_01k9ppwf885xk7azx0xgnp6kp1", autoDelivery: true });
+  check("a webhook-delivered order says it runs by itself", /runs by itself/.test(auto.text), true);
+  check("…and names the Paddle transaction", auto.text.includes("txn_01k9ppwf885xk7azx0xgnp6kp1"), true);
+  const manual = leadEmail(lead, "owner@example.com", { runUrl: "https://example.com/api/audit?t=x" });
+  check("a hand-delivered order says to check the payment first", /Check the payment arrived first/.test(manual.text), true);
+  check("…and no email mentions Stripe any more", /Stripe/.test(manual.html + manual.text + auto.html), false);
 }
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
