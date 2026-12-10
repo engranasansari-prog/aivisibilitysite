@@ -35,6 +35,9 @@ import { mailMode } from "@/lib/mail-config";
 import type { AssistantId, AssistantResult, ScanReport } from "@/lib/scan/types";
 import { createHmac } from "node:crypto";
 import { paidOrderFrom, verifyPaddleSignature } from "@/lib/paddle-webhook";
+import { claimOnce, keep, storeOn } from "@/lib/store";
+import { scoreBand } from "@/lib/analytics";
+import { runScan } from "@/lib/scan/engine";
 
 let failures = 0;
 function check(name: string, got: unknown, want: unknown) {
@@ -718,6 +721,76 @@ console.log("\nthe owner's email for a paid order");
   const manual = leadEmail(lead, "owner@example.com", { runUrl: "https://example.com/api/audit?t=x" });
   check("a hand-delivered order says to check the payment first", /Check the payment arrived first/.test(manual.text), true);
   check("…and no email mentions Stripe any more", /Stripe/.test(manual.html + manual.text + auto.html), false);
+}
+
+console.log("\nthe owner's re-run link for a scan that couldn't run");
+{
+  const lead = { kind: "scan_request" as const, email: "v@acme.com", name: "", company: "acme.com", message: "", at: new Date(0).toISOString() };
+  const url = "https://example.com/api/rescan?t=abc";
+  const m = leadEmail(lead, "owner@example.com", { note: "The assistants didn't answer when we tried again, so it couldn't run yet.", rescanUrl: url });
+  check("the lead email carries a one-click re-run button", m.html.includes(url) && /Run their scan and email it/.test(m.html), true);
+  check("…and the text version has the link too", m.text.includes(url), true);
+  check("…and says why it didn't run", /didn&#39;t answer|didn't answer/.test(m.html), true);
+  check("no link, no button", /Run their scan/.test(leadEmail(lead, "owner@example.com", { note: "x" }).html), false);
+  const t = signToken("scan-run", { d: "acme.com", e: "v@acme.com" }, 60_000);
+  check("a re-run link opens only the re-run", [verifyToken<{ d: string }>("scan-run", t)?.d, verifyToken("audit-run", t)], ["acme.com", null]);
+}
+
+console.log("\nvisit statistics stay coarse");
+check("scores are banded, never sent exact", [0, 24, 25, 49, 50, 74, 75, 100].map(scoreBand), ["0-24", "0-24", "25-49", "25-49", "50-74", "50-74", "75-100", "75-100"]);
+
+console.log("\nthe permanent lead store (fetch is simulated)");
+{
+  const saved = { u: process.env.KV_REST_API_URL, t: process.env.KV_REST_API_TOKEN, uu: process.env.UPSTASH_REDIS_REST_URL, ut: process.env.UPSTASH_REDIS_REST_TOKEN };
+  for (const k of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"]) delete process.env[k];
+  check("off without its variables", storeOn(), false);
+  check("…then keep() stores nothing, quietly", await keep("leads", { a: 1 }), false);
+  check("…and claimOnce() lets everything through", await claimOnce("x", 60), true);
+
+  process.env.KV_REST_API_URL = "https://example-store.upstash.io/";
+  process.env.KV_REST_API_TOKEN = "test-token";
+  const sent: { url: string; auth: string | null; body: unknown }[] = [];
+  let next: () => Response = () => reply(200, [{ result: 1 }, { result: "OK" }]);
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    sent.push({ url: String(input), auth: new Headers(init?.headers).get("authorization"), body: JSON.parse(String(init?.body)) });
+    return next();
+  }) as typeof fetch;
+  check("on with Vercel's Upstash variables", storeOn(), true);
+  check("a lead is stored", await keep("leads", { email: "a@b.co" }), true);
+  check(
+    "…newest first and capped, in one round trip",
+    [sent[0]?.url, sent[0]?.body],
+    ["https://example-store.upstash.io/pipeline", [["LPUSH", "seenvia:leads", '{"email":"a@b.co"}'], ["LTRIM", "seenvia:leads", 0, 9999]]],
+  );
+  check("…with the token", sent[0]?.auth, "Bearer test-token");
+  next = () => reply(200, { result: "OK" });
+  check("the first claim on a payment wins", await claimOnce("txn:1", 60), true);
+  check("…as SET NX with an expiry", sent.at(-1)?.body, ["SET", "seenvia:once:txn:1", "1", "NX", "EX", 60]);
+  next = () => reply(200, { result: null });
+  check("a repeat claim loses", await claimOnce("txn:1", 60), false);
+  next = () => reply(500, "down");
+  check("a store that's down doesn't cost the lead", await keep("leads", {}), false);
+  check("…and lets claims through rather than block a payment", await claimOnce("txn:2", 60), true);
+  globalThis.fetch = realFetch;
+  for (const [k, v] of Object.entries({ KV_REST_API_URL: saved.u, KV_REST_API_TOKEN: saved.t, UPSTASH_REDIS_REST_URL: saved.uu, UPSTASH_REDIS_REST_TOKEN: saved.ut })) {
+    if (v == null) delete process.env[k];
+    else process.env[k] = v;
+  }
+}
+
+console.log("\na free scan no assistant answered asks for an email (fetch is simulated)");
+{
+  const savedG = process.env.GOOGLE_AI_API_KEY;
+  process.env.GOOGLE_AI_API_KEY = "test-gemini-key";
+  globalThis.fetch = (async () => reply(429, { error: { code: 429, message: "Resource has been exhausted (e.g. check quota).", status: "RESOURCE_EXHAUSTED" } })) as typeof fetch;
+  const quota = await runScan("quota-test.example");
+  check("spent free quota: queued as 'budget', not an error", [("state" in quota && quota.state) || ("error" in quota && quota.error), "reason" in quota ? quota.reason : null], ["queued", "budget"]);
+  globalThis.fetch = (async () => reply(503, { error: { code: 503, message: "The model is overloaded.", status: "UNAVAILABLE" } })) as typeof fetch;
+  const down = await runScan("down-test.example");
+  check("assistants down: queued as 'busy', not an error", [("state" in down && down.state) || ("error" in down && down.error), "reason" in down ? down.reason : null], ["queued", "busy"]);
+  globalThis.fetch = realFetch;
+  if (savedG == null) delete process.env.GOOGLE_AI_API_KEY;
+  else process.env.GOOGLE_AI_API_KEY = savedG;
 }
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");

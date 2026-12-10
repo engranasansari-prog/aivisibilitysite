@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Bricolage_Grotesque, Hanken_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/theme";
 import { SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { organizationLd, webSiteLd } from "@/lib/jsonld";
+import { UMAMI_DOMAIN, UMAMI_ID, UMAMI_SCRIPT } from "@/lib/analytics";
 import JsonLd from "@/components/JsonLd";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
@@ -90,6 +92,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main">{children}</main>
         <Footer />
         <ScrollNav />
+        {UMAMI_ID ? (
+          <Script
+            src={UMAMI_SCRIPT}
+            data-website-id={UMAMI_ID}
+            data-domains={UMAMI_DOMAIN}
+            data-exclude-search="true"
+            strategy="afterInteractive"
+          />
+        ) : null}
       </body>
     </html>
   );

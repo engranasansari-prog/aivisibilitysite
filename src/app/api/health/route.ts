@@ -3,6 +3,8 @@ import { canonicalOrigin } from "@/lib/canonical";
 import { PROVIDERS, checkAssistants, freeScanProviders, publicNote } from "@/lib/scan/providers";
 import { mailMode, verifyMail } from "@/lib/mail";
 import { CHECKOUT_ON, PADDLE } from "@/lib/paddle";
+import { storeWorks } from "@/lib/store";
+import { UMAMI_ID } from "@/lib/analytics";
 
 /**
  * GET /api/health
@@ -69,6 +71,9 @@ export async function GET(req: Request) {
     "NEXT_PUBLIC_SITE_URL",
     "NEXT_PUBLIC_PADDLE_CLIENT_TOKEN",
     "PADDLE_WEBHOOK_SECRET",
+    "KV_REST_API_URL",
+    "KV_REST_API_TOKEN",
+    "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
   ];
   const isSet = (k: string) => Boolean(process.env[k]);
   const present = [...REQUIRED, ...OPTIONAL].filter(isSet);
@@ -109,6 +114,26 @@ export async function GET(req: Request) {
           : "Checkout is on. Paid audits are delivered from the link in the order email; set PADDLE_WEBHOOK_SECRET to make that automatic.",
   };
 
+  // The permanent copy of every lead and paid order (lib/store.ts).
+  const stored = await storeWorks();
+  const store =
+    stored == null
+      ? {
+          working: false,
+          note: "Off. Leads live only in your inbox (and an hour of logs). Connect Upstash for Redis in Vercel → Storage (free) to keep every lead and order.",
+        }
+      : {
+          working: stored,
+          note: stored
+            ? "Every lead and paid order is saved (Upstash → Data Browser → seenvia:leads and seenvia:orders)."
+            : "Connected but not answering. Check KV_REST_API_URL and KV_REST_API_TOKEN in Vercel.",
+        };
+
+  // Visitor stats (lib/analytics.ts). Baked in at build, like the checkout.
+  const analytics = UMAMI_ID
+    ? { on: true, note: "Umami counts visits and the scan, report and checkout steps (cloud.umami.is)." }
+    : { on: false, note: "Off. Set NEXT_PUBLIC_UMAMI_WEBSITE_ID in Vercel and redeploy to count visitors." };
+
   return NextResponse.json(
     {
       status: live.length ? "live" : "not-configured",
@@ -131,8 +156,11 @@ export async function GET(req: Request) {
       siteUrl: canonicalOrigin(),
       email,
       payments,
+      store,
+      analytics,
       leadDelivery: [
         ...(email.working ? ["email"] : []),
+        ...(stored ? ["database"] : []),
         ...(process.env.LEADS_WEBHOOK_URL ? ["webhook"] : []),
         "log",
       ].join(" + "),

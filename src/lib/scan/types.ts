@@ -100,8 +100,12 @@ export type ScanQueued = {
   willCheck: string[];
   /** Assistants we cannot query at all, with the reason. */
   cannotCheck: { name: string; note: string }[];
-  /** Human-readable reason this could not run live. */
-  reason: "not-configured" | "budget";
+  /**
+   * Why this could not run live: no assistant connected, the day's scan
+   * allowance (or an assistant's free quota) is spent, or every assistant
+   * failed to answer just now.
+   */
+  reason: "not-configured" | "budget" | "busy";
 };
 
 export type ScanOutcome = ScanReport | ScanQueued | { error: string };

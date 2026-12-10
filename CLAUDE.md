@@ -58,12 +58,16 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/TableOfContents.tsx` | Sticky article rail; built from the article's own H2 blocks, so it cannot drift. |
 | `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |
 | `src/content/` | The nine long-form articles, as typed `Block[]` — not MDX, not HTML. |
-| `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. With no keys it returns a `queued` state — never a number. |
+| `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. With no keys, the day's allowance spent, or no assistant answering (`reason`: `not-configured` / `budget` / `busy`) it returns a `queued` state that asks for an email — never a number, never a dead-end error. |
 | `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. |
 | `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. |
 | `src/components/home/FeatureSwitcher.tsx` | Five capabilities, one on screen. Proper tablist semantics. |
 | `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. |
-| `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) emails the visitor their report, emails the owner the lead, and posts the webhook. |
+| `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) stores it, emails the visitor their report, emails the owner the lead, and posts the webhook. A requested scan that still can't run gives the owner a one-click re-run link (`/api/rescan`). |
+| `src/lib/store.ts` | The permanent copy of every lead and paid order: Upstash Redis over its REST API, no SDK. Lists `seenvia:leads` / `seenvia:orders`, newest first, last 10,000 kept. `claimOnce` dedupes Paddle payments and alerts across instances. Off without its variables; never throws, fails open. |
+| `src/lib/alerts.ts` | `alertOwner`: emails the owner when the product stops working for visitors (no assistant answered, Gemini's free quota spent, the day's scans used up). Each kind at most every few hours; never holds a scan up more than 4s. Always logged as `SEENVIA_ALERT`. |
+| `src/app/api/rescan/` + `src/lib/owner-page.ts` | The owner's re-run of a visitor's queued free scan: signed `scan-run` token (7 days), GET confirms, POST runs the scan and emails the visitor. `owner-page.ts` is the plain page both owner links (`/api/audit`, `/api/rescan`) render. |
+| `src/lib/analytics.ts` | Visitor stats with Umami Cloud (cookie-free), loaded in `layout.tsx` only when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set and only counted on the canonical host, query strings dropped. `track()` events: `scan-start`, `scan-result` (score band only), `scan-queued`, `scan-error`, `report-unlock`, `queued-email`, `checkout-open`, `checkout-paid`, `contact-sent`, `order-sent`, `newsletter-signup`, `waitlist-join`; buy buttons carry `data-umami-event`. Never send what a visitor typed. |
 | `src/lib/mail.ts`, `src/lib/mail-config.ts` | SMTP via nodemailer (Gmail app password or any SMTP host), per-address/day send caps, login check for `/api/health`. `mail-config.ts` is the nodemailer-free half pages may import. |
 | `src/lib/emails.ts` | Every email the site sends: the visitor's report, the owner's lead notification, the order confirmation, the audit, and `noticeEmail` for anything that needs the owner (a payment the site can't deliver by itself). Table layout, inline styles, everything escaped. |
 | `src/lib/scan/sign.ts` | HMAC over each report `/api/scan` returns. `/api/leads` only emails a report carrying a valid, recent signature — without it the endpoint would be an open mail relay. |
@@ -119,7 +123,9 @@ should report zero running animations.
 | `TRUTH_DAILY_LIMIT` | Free-scan fact-checks per day per instance (two free Gemini calls each). Default 150; over it the panel just doesn't appear. |
 | `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
 | `MAIL_DAILY_LIMIT`, `SCAN_DEFERRED_DAILY_LIMIT` | Abuse/cost caps. Defaults 300 mails/day/instance (Gmail allows ~500) and 25 background scans/day for visitors who asked to be emailed once the daily scan budget was spent. |
-| `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail nor a webhook, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
+| `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail, the store nor a webhook, leads exist only as `SEENVIA_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | **Set these** (Vercel → Storage → Create → Upstash for Redis, free; connecting it adds them). The permanent copy of every lead and order, and cross-instance dedupe of Paddle payments. `UPSTASH_REDIS_REST_URL` / `_TOKEN` work too. `/api/health` → `store`. |
+| `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Visitor stats (Umami Cloud, free Hobby plan: Settings → Websites → Add website → Website ID). Baked in at build, so redeploy after setting. Unset = no script loads. The privacy page mentions Umami only when it is set. |
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = profiling falls back to generic questions. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
 | `OPENAI_MODEL`, `XAI_MODEL` | Optional overrides, tried first. Otherwise ChatGPT tries `gpt-4.1-mini` → `gpt-4o-mini` → `gpt-4.1` → `gpt-4o`, and Grok `grok-4-fast-non-reasoning` → `grok-3-mini` → `grok-3` → `grok-4`, each inside one 26s budget; if every name is retired the account's own `/models` list is used. **Never put a slow reasoning model first** — `grok-4` first in line was why Grok never answered. When an assistant shows "No response", open `/api/health?check=assistants`: it sends each one real question and says why it failed (no credit, rejected key, retired models, timeout). |
@@ -233,7 +239,7 @@ audit across all four), which the owner tops up from audit revenue. The
 audit's extras (fact-check comparison, fix kit, reading source pages) run on
 the free Gemini tier or cost nothing; Claude Haiku is only their fallback.
 
-## Open items (as of 2026-12-05)
+## Open items (as of 2026-12-10)
 
 State: `main` deploys to `aivisibilitysite-tsrf` (the live site). It carries
 the audit upgrade (citation gap, fact-check, fix kit, 30-day re-check,
@@ -243,10 +249,13 @@ and Grok's xAI key is rejected (`/api/health?check=assistants` says so), so a
 paid audit currently measures Gemini and Claude only. Gemini's free search
 grounding quota is used up on the owner's Google project, so the free scan's
 "where the answers came from" row stays hidden until it resets. **Email is
-off** (`GMAIL_USER` / `GMAIL_APP_PASSWORD` unset), so every lead currently
-exists only as a `SEENVIA_LEAD` log line (kept one hour on Hobby) and paid
-audits cannot be delivered. Stripe is not an option (Pakistan); the Paddle
-checkout is built but off until Paddle finishes reviewing the account.
+off** (`GMAIL_USER` / `GMAIL_APP_PASSWORD` unset), so until it and the store
+are switched on every lead exists only as a `SEENVIA_LEAD` log line (kept one
+hour on Hobby), paid audits cannot be delivered and scan alerts go nowhere.
+When Gemini's free quota runs out the free scan now asks for an email
+instead of failing, and the owner gets an alert and a re-run link. Stripe is
+not an option (Pakistan); the Paddle checkout is built but off until Paddle
+finishes reviewing the account.
 
 Four Vercel projects are connected to this repo (`aivisibilitysite`, `-su46`,
 `-tsrf`, `-uiw4`); only `-tsrf` is the live site. `scripts/vercel-ignore.sh`
@@ -263,6 +272,10 @@ Waiting on the owner:
    `payments`.
 3. OpenAI credit and a new xAI key, for the audit's ChatGPT and Grok results
    (can wait until the first sale).
+4. Connect Upstash for Redis in Vercel → Storage (adds `KV_REST_API_URL` and
+   `KV_REST_API_TOKEN`), and an Umami Cloud website ID as
+   `NEXT_PUBLIC_UMAMI_WEBSITE_ID`; redeploy; `/api/health` → `store` and
+   `analytics`.
 
 For the next session (needs a cloud environment with **Full** network access —
 the previous one could not reach `vercel.app`, OpenAI, xAI or any competitor

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { track } from "@/lib/analytics";
 
 type State = "idle" | "busy" | "done" | "error";
 type Offer = "audit" | "done-for-you";
@@ -75,6 +76,7 @@ export default function OrderForm() {
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
       setSentTo(String(fd.get("email") ?? ""));
       setState("done");
+      track("order-sent", { offer });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setState("error");

@@ -51,11 +51,11 @@ export default function Offers() {
               </div>
               <p className="offer-pitch">{o.pitch}</p>
               {external ? (
-                <a href={o.href} className={ctaClass} style={{ borderRadius: 12, padding: "13px 20px", marginBottom: 24 }}>
+                <a href={o.href} className={ctaClass} data-umami-event={`pricing-${o.id}`} style={{ borderRadius: 12, padding: "13px 20px", marginBottom: 24 }}>
                   {o.cta}
                 </a>
               ) : (
-                <Link href={o.href} className={ctaClass} style={{ borderRadius: 12, padding: "13px 20px", marginBottom: 24 }}>
+                <Link href={o.href} className={ctaClass} data-umami-event={`pricing-${o.id}`} style={{ borderRadius: 12, padding: "13px 20px", marginBottom: 24 }}>
                   {o.cta}
                 </Link>
               )}
@@ -68,7 +68,7 @@ export default function Offers() {
                 ))}
               </ul>
               {o.id === "audit" && (
-                <Link href="/sample-audit" className="offer-sample">
+                <Link href="/sample-audit" className="offer-sample" data-umami-event="pricing-sample-audit">
                   See a complete sample audit →
                 </Link>
               )}

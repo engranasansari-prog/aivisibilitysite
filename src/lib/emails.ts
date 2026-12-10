@@ -240,6 +240,10 @@ const LEAD_TITLE: Record<LeadKind, string> = {
  * The owner's copy of a lead. Reply-To is the visitor, so answering the lead
  * is one click from the inbox.
  */
+/** Under the owner's "run their scan" button: when to press it, and what it does. */
+const RESCAN_NOTE =
+  "Press this once the assistants answer again (Gemini's free quota resets every day at midnight US Pacific time). It opens a confirmation page, runs the scan in about 30 seconds and emails them the report. The link works for 7 days.";
+
 export function leadEmail(
   lead: LeadForEmail,
   to: string,
@@ -253,6 +257,8 @@ export function leadEmail(
     /** Orders paid through the site's Paddle checkout: the transaction, and whether /api/paddle delivers it by itself. */
     txn?: string | null;
     autoDelivery?: boolean;
+    /** Scan requests that couldn't run: the one-click link that runs the scan later and emails the visitor. */
+    rescanUrl?: string | null;
   } = {},
 ): Mail {
   const r = extra.report ?? null;
@@ -324,6 +330,12 @@ ${
       ? `<p style="font-size:14px;line-height:1.6;color:${C.muted};margin:16px 0 0;">${esc(runNote)}</p>`
       : ""
 }
+${
+  extra.rescanUrl
+    ? `${button(extra.rescanUrl, "Run their scan and email it →")}
+<p style="font-size:13.5px;line-height:1.6;color:${C.faint};margin:8px 0 0;">${esc(RESCAN_NOTE)}</p>`
+    : ""
+}
 ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:${lead.email}`, `Reply to ${lead.name || lead.email} →`)}`;
 
   const text = [
@@ -347,6 +359,7 @@ ${lead.kind === "newsletter" || lead.kind === "waitlist" ? "" : button(`mailto:$
       : []),
     ...(extra.txn ? [`Paddle payment: ${extra.txn}`] : []),
     ...(extra.runUrl ? ["", runNote, `Run the audit and email it to them: ${extra.runUrl}`] : extra.autoDelivery ? ["", runNote] : []),
+    ...(extra.rescanUrl ? ["", RESCAN_NOTE, `Run their scan and email it to them: ${extra.rescanUrl}`] : []),
     "",
     "Reply to this email to answer them directly.",
   ].join("\n");

@@ -3,6 +3,7 @@ import { verifyToken } from "@/lib/scan/sign";
 import { dateOf, deliverAudit, type RunToken } from "@/lib/scan/deliver";
 import { mailMode } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
+import { confirmButton, detailRows, esc, ownerPage, p } from "@/lib/owner-page";
 
 /**
  * The owner's one-click audit delivery.
@@ -30,30 +31,14 @@ export const maxDuration = 60;
 
 const used = new Set<string>();
 
-const esc = (v: unknown) =>
-  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
-function page(title: string, body: string, status = 200) {
-  return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${esc(title)} · SeenVia AI</title></head>
-<body style="margin:0;background:#f7f5f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#15171c;">
-<main style="max-width:560px;margin:0 auto;padding:56px 20px;">
-<div style="font-size:17px;font-weight:800;margin-bottom:22px;">SeenVia <span style="background:#c8ff4d;padding:1px 5px;border-radius:4px;">AI</span></div>
-<div style="background:#fff;border:1px solid #e6e2d8;border-radius:16px;padding:28px 26px;">
-<h1 style="font-size:23px;line-height:1.25;margin:0 0 14px;">${esc(title)}</h1>${body}</div></main></body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
-  );
-}
-
-const p = (html: string) => `<p style="font-size:15.5px;line-height:1.6;margin:0 0 12px;">${html}</p>`;
+const page = ownerPage;
 
 function details(t: RunToken) {
-  return `<table style="width:100%;border-collapse:collapse;margin:6px 0 18px;font-size:14.5px;">
-<tr><td style="padding:8px 0;color:#7c818c;width:120px;border-top:1px solid #e6e2d8;">Website</td><td style="padding:8px 0;border-top:1px solid #e6e2d8;"><strong>${esc(t.d)}</strong></td></tr>
-<tr><td style="padding:8px 0;color:#7c818c;border-top:1px solid #e6e2d8;">Send it to</td><td style="padding:8px 0;border-top:1px solid #e6e2d8;">${esc(t.e)}</td></tr>
-${t.c?.length ? `<tr><td style="padding:8px 0;color:#7c818c;border-top:1px solid #e6e2d8;">Competitors</td><td style="padding:8px 0;border-top:1px solid #e6e2d8;">${esc(t.c.join(", "))}</td></tr>` : ""}
-</table>`;
+  return detailRows([
+    ["Website", t.d],
+    ["Send it to", t.e],
+    ["Competitors", t.c?.length ? t.c.join(", ") : null],
+  ]);
 }
 
 const expired = () =>
@@ -82,15 +67,13 @@ export async function GET(req: Request) {
     return page(
       "Run the 30-day re-check?",
       `${details(t)}${p(`The first audit (${esc(dateOf(Date.parse(t.p.t)))}) scored <strong>${t.p.s}/100</strong>, named in ${t.p.n} of ${t.p.a} answers. This asks the same assistants again and emails the before and after. It takes about a minute.`)}
-<form method="post" action="/api/audit"><input type="hidden" name="t" value="${esc(token)}">
-<button type="submit" style="margin-top:8px;background:#15171c;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">Run the re-check →</button></form>`,
+${confirmButton("/api/audit", token!, "Run the re-check →")}`,
     );
   }
   return page(
     "Run this customer’s audit?",
     `${details(t)}${p("Check the payment shows under Transactions in Paddle first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.")}
-<form method="post" action="/api/audit"><input type="hidden" name="t" value="${esc(token)}">
-<button type="submit" style="margin-top:8px;background:#15171c;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">Run the audit and email it →</button></form>`,
+${confirmButton("/api/audit", token!, "Run the audit and email it →")}`,
   );
 }
 

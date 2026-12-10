@@ -3,6 +3,7 @@ import { PROVIDERS, freeScanIds, freeScanProviders, publicNote } from "./provide
 import { analyzeAnswers, brandFromDomain, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
 import type { AskResult } from "./providers";
 import { tallySources } from "./sources";
+import { alertOwner } from "@/lib/alerts";
 
 /**
  * Runs a real AI visibility scan: works out what the business is, asks every
@@ -141,6 +142,38 @@ function queuedFor(domain: string, reason: ScanQueued["reason"]): ScanQueued {
 }
 
 /**
+ * Emails the owner (at most every few hours) when a free scan reached no
+ * assistant at all: every visitor is now being asked for an email instead of
+ * getting a score, and that should never go unnoticed for a week.
+ */
+async function alertScanFailure(
+  domain: string,
+  failures: { note: string; hint?: string }[],
+  quota: boolean,
+  deferred: boolean,
+): Promise<void> {
+  const hints = Array.from(new Set(failures.map((f) => f.hint).filter((h): h is string => Boolean(h))));
+  // Notes can hold a provider's pretty-printed JSON error: one line each.
+  const notes = Array.from(new Set(failures.map((f) => f.note.replace(/\s+/g, " ").trim().slice(0, 220))));
+  await alertOwner(quota ? "scan-quota" : "scan-failed", {
+    subject: quota ? "Free scans are paused: Gemini's free quota is used up" : "Free scans are failing: no assistant answered",
+    title: quota ? "Free scans are paused: Gemini's free quota is used up" : "Free scans are failing: no assistant answered",
+    lines: [
+      quota
+        ? "Google refused the free scan's Gemini requests with HTTP 429: the key's free quota is spent for now. Per-minute limits clear within a minute; the daily limit resets once a day."
+        : "Every assistant the free scan asks failed to answer, so no score could be measured.",
+      `Visitors are being asked for their email instead (the last was ${deferred ? "a background re-run" : "a scan"} of ${domain}), and each one is emailed to you as a lead.`,
+      ...(quota
+        ? ["To stop this happening, turn on billing for the Gemini API key in Google AI Studio (pay as you go), which lifts the free limits."]
+        : []),
+      ...hints,
+      `What the assistants said: ${notes.join(" | ") || "nothing"}`,
+      "Open /api/health?check=assistants on the site to see each assistant's state right now.",
+    ],
+  });
+}
+
+/**
  * Folds per-question analyses into one result per assistant.
  *
  * Exported so it can be tested without four API keys and a live scan: this
@@ -251,6 +284,19 @@ export async function runScan(
 
   const counter = opts.deferred ? deferredSpend : spend;
   if (!underLimit(counter, opts.deferred ? DEFERRED_DAILY_LIMIT : DAILY_LIMIT)) {
+    const limit = opts.deferred ? DEFERRED_DAILY_LIMIT : DAILY_LIMIT;
+    await alertOwner(
+      opts.deferred ? "scan-deferred-limit" : "scan-daily-limit",
+      {
+        subject: `Today's ${limit} free scans are used up`,
+        title: `Today's ${limit} free scans are used up`,
+        lines: [
+          `The site has run its daily limit of ${limit} ${opts.deferred ? "background scans (for visitors who left their email)" : "free scans"}. New visitors are asked for their email instead, and each one is emailed to you as a lead.`,
+          `To allow more, raise ${opts.deferred ? "SCAN_DEFERRED_DAILY_LIMIT" : "SCAN_DAILY_LIMIT"} in Vercel and redeploy. The count resets at midnight UTC.`,
+        ],
+      },
+      24,
+    );
     return queuedFor(domain, "budget");
   }
   counter.count += 1;
@@ -288,22 +334,20 @@ export async function runScan(
   const results = foldResults(providers, asked, analyses, { freeScan: true });
   const checked = results.filter((r) => r.status !== "unavailable");
 
-  // Every assistant failed (bad key, outage, all unconfigured). Reporting a
-  // 0/100 score here would read as "you are invisible" when in fact we
-  // measured nothing — say so instead.
+  // Every assistant failed (spent quota, bad key, outage). Reporting a 0/100
+  // score here would read as "you are invisible" when in fact we measured
+  // nothing. This used to show an error built from the first note it found —
+  // which was the "Checked in the full audit" label of an assistant the free
+  // scan never asks — and dropped the visitor. Now the visitor is asked for
+  // an email, like any scan that can't run this second, and the owner is
+  // told what broke.
   if (!checked.length) {
-    // Every free assistant refused because its free quota is spent for now:
-    // take the visitor's email instead of showing an error.
-    const failures = asked.filter((a) => !a.result.ok);
-    if (failures.length && failures.every((a) => !a.result.ok && / 429 /.test(a.result.note))) {
-      return queuedFor(domain, "budget");
-    }
-    const why = results.find((r) => r.note && !r.note.includes("not configured"))?.note;
-    return {
-      error: why
-        ? `We couldn't reach any AI assistant just now (${why}). Please try again shortly.`
-        : "No AI assistants are connected yet, so this scan couldn't run.",
-    };
+    const failures = asked.filter((a) => !a.result.ok).map((a) => a.result as Extract<AskResult, { ok: false }>);
+    const quota = failures.length > 0 && failures.every((f) => / 429 /.test(f.note));
+    // Awaited: a promise left floating can be frozen with the function once
+    // the response is sent. Throttled, so this costs time once every few hours.
+    await alertScanFailure(domain, failures, quota, Boolean(opts.deferred));
+    return queuedFor(domain, quota ? "budget" : "busy");
   }
 
   const named = checked.filter((r) => r.status === "cited" || r.status === "mentioned");

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ORDER_KEY, PADDLE } from "@/lib/paddle";
 import { loadPaddle, onPaddleEvent, type PaddleEvent } from "@/lib/paddle-client";
+import { track } from "@/lib/analytics";
 
 type State = "idle" | "opening" | "open" | "paid" | "error";
 type Order = { domain: string; email: string; competitors: string[] };
@@ -118,6 +119,7 @@ export default function CheckoutForm({ autoDelivery, price }: { autoDelivery: bo
         setState("error");
       } else if (e.name === "checkout.completed") {
         setState("paid");
+        track("checkout-paid");
         void paid(e.data?.transaction_id ?? null);
       }
     });
@@ -148,6 +150,7 @@ export default function CheckoutForm({ autoDelivery, price }: { autoDelivery: bo
     order.current = { domain, email, competitors };
     setError("");
     setState("opening");
+    track("checkout-open");
     try {
       const P = await loadPaddle();
       P.Checkout.open({
