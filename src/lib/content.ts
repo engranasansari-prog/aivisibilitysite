@@ -2,21 +2,29 @@ import { REFUND_DAYS } from "@/lib/legal";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "@/lib/order";
 import type { TradeIconName } from "@/components/TradeIcon";
 
-export type NavKey = "home" | "platform" | "solutions" | "pricing" | "tools" | "company";
+export type NavKey = "how" | "who" | "tools" | "pricing" | "learn";
 
 /**
- * Every item a different destination. "How it works" was dropped because it
- * pointed at the same page as "Platform", and a nav that offers the same
- * destination twice makes a visitor work out which one they want. "Free
- * tools" earns its place: it is the other free thing a visitor can use.
+ * Five places, named by what a visitor wants to know rather than by what the
+ * pages are called. Each is a different destination; `match` lists the paths
+ * that belong to it, so a trade page lights "Who it's for" and an article
+ * lights "Learn". Company, Solutions and Compare live in the footer.
+ *
+ * `hint` is the one line under each item in the phone menu, where there is
+ * room to say what a visitor will find before they tap.
  */
-export const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
-  { key: "platform", label: "Platform", href: "/platform" },
-  { key: "solutions", label: "Solutions", href: "/solutions" },
-  { key: "pricing", label: "Pricing", href: "/pricing" },
-  { key: "tools", label: "Free tools", href: "/tools" },
-  { key: "company", label: "Company", href: "/company" },
+export const NAV_ITEMS: { key: NavKey; label: string; href: string; hint: string; match: string[] }[] = [
+  { key: "how", label: "How it works", href: "/platform", hint: "The free scan, the audit and the fixes", match: ["/platform"] },
+  { key: "who", label: "Who it’s for", href: "/for", hint: "Dentists, trades, law firms and more", match: ["/for", "/solutions"] },
+  { key: "tools", label: "Free tools", href: "/tools", hint: "Check your site the way AI reads it", match: ["/tools"] },
+  { key: "pricing", label: "Pricing", href: "/pricing", hint: "Free scan, one-off audit, done-for-you", match: ["/pricing"] },
+  { key: "learn", label: "Learn", href: "/resources", hint: "Guides, comparisons and a glossary", match: ["/resources", "/compare"] },
 ];
+
+/** True when `pathname` is the item's page or one of the pages under it. */
+export function navActive(item: { match: string[] }, pathname: string): boolean {
+  return item.match.some((m) => pathname === m || pathname.startsWith(m + "/"));
+}
 
 /**
  * Three columns, every link a different destination.
@@ -32,7 +40,7 @@ export const FOOTER_COLUMNS: { title: string; links: { text: string; href: strin
   {
     title: "Product",
     links: [
-      { text: "Platform", href: "/platform" },
+      { text: "How it works", href: "/platform" },
       { text: "Pricing", href: "/pricing" },
       { text: "Free scan", href: "/#scan" },
       { text: "Free tools", href: "/tools" },

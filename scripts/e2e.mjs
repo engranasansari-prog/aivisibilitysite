@@ -242,10 +242,17 @@ async function leadStep(name, fn) {
   });
 
   // ── 4. navigation ─────────────────────────────────────────────────────
-  for (const label of ["Platform", "Solutions", "Pricing", "Free tools", "Company"]) {
+  for (const [label, path] of [
+    ["How it works", "/platform"],
+    ["Who it’s for", "/for"],
+    ["Free tools", "/tools"],
+    ["Pricing", "/pricing"],
+    ["Learn", "/resources"],
+  ]) {
     await step(`nav: ${label}`, async () => {
       await p.goto(BASE + "/", { waitUntil: "domcontentloaded" });
       await p.locator(`.nav-center a:has-text("${label}")`).click();
+      await p.waitForURL("**" + path, { timeout: 10000 });
       await p.waitForLoadState("networkidle");
       return p.url().replace(BASE, "");
     });
@@ -783,6 +790,13 @@ async function leadStep(name, fn) {
     await p.waitForFunction(() => window.scrollY < 5, null, { timeout: 6000 });
   });
 
+  await step("menu marks the section a page belongs to", async () => {
+    await p.goto(BASE + "/for/dentists", { waitUntil: "networkidle" });
+    const active = await p.locator(".nav-center .nav-link.active").allTextContents();
+    if (active.join("|") !== "Who it’s for") throw new Error(`active: ${active.join(", ") || "none"}`);
+    return "Who it’s for, on a trade page";
+  });
+
   // ── 9. mobile ─────────────────────────────────────────────────────────
   const m = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mp = await m.newPage();
@@ -807,6 +821,30 @@ async function leadStep(name, fn) {
     await mp.locator(".nav-burger").tap();
     const cta = await mp.locator(".nav-menu-cta").isVisible();
     if (!cta) throw new Error("no CTA in mobile menu");
+  });
+  await step("mobile: menu shows the five places, each with a line, and Escape closes it", async () => {
+    const labels = await mp.locator(".nav-menu.open .nav-menu-label").allTextContents();
+    const want = ["How it works", "Who it’s for", "Free tools", "Pricing", "Learn"];
+    if (labels.join("|") !== want.join("|")) throw new Error(`menu shows ${labels.join(", ")}`);
+    const hints = await mp.locator(".nav-menu.open .nav-menu-hint").count();
+    if (hints !== want.length) throw new Error(`${hints} hint lines for ${want.length} items`);
+    await mp.keyboard.press("Escape");
+    await mp.waitForSelector(".nav-menu.open", { state: "detached", timeout: 3000 }).catch(() => {
+      throw new Error("Escape did not close the menu");
+    });
+  });
+  await step("mobile: the scan bar waits until the hero scan box has scrolled away", async () => {
+    await mp.goto(BASE + "/", { waitUntil: "networkidle" });
+    if ((await mp.locator(".scanbar").getAttribute("data-show")) !== "false") throw new Error("bar shown over the hero scan box");
+    await mp.evaluate(() => window.scrollTo(0, window.scrollY + document.getElementById("scan").getBoundingClientRect().bottom + 400));
+    await mp.waitForSelector('.scanbar[data-show="true"]', { timeout: 4000 });
+    await mp.locator(".scanbar-cta").tap();
+    await mp.waitForFunction(() => {
+      const r = document.getElementById("scan").getBoundingClientRect();
+      return r.top >= 0 && r.top < window.innerHeight;
+    }, null, { timeout: 6000 });
+    await mp.waitForSelector('.scanbar[data-show="false"]', { timeout: 4000 });
+    return "hidden over the hero, shown below it, and its button goes back to the box";
   });
   await step("mobile: no horizontal overflow", async () => {
     const over = [];

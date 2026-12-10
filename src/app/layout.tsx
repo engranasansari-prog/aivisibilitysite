@@ -11,6 +11,7 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import ScrollProgress from "@/components/ScrollProgress";
 import ScrollNav from "@/components/ScrollNav";
+import PhoneScanBar from "@/components/PhoneScanBar";
 import SpotlightEffect from "@/components/SpotlightEffect";
 
 const bricolage = Bricolage_Grotesque({
@@ -94,6 +95,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main id="main">{children}</main>
         <Footer />
         <ScrollNav />
+        <PhoneScanBar />
         {UMAMI_ID ? (
           <Script
             src={UMAMI_SCRIPT}
