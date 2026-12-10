@@ -42,7 +42,7 @@ export default function CompareIndex() {
           {RIVALS.map((r) => (
             <Link key={r.slug} href={`/compare/${r.slug}`} className="tl-tool-card card-hover">
               <span className="tl-tool-name">
-                {BRAND_SHORT} vs {r.short} →
+                {BRAND_SHORT} vs {r.short}&nbsp;→
               </span>
               <span>{r.blurb}</span>
             </Link>

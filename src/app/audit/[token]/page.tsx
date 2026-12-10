@@ -43,7 +43,7 @@ export default async function OwnAudit({ params }: Props) {
           <h1>This audit link has expired, or it is incomplete.</h1>
           <p>Audit links last a year. If you copied it from your email, check the whole link came across, or reply to your audit email and we’ll send it again.</p>
           <Link href="/#scan" className="btn btn-primary">
-            Run a free scan →
+            Run a free scan&nbsp;→
           </Link>
         </div>
       </section>
@@ -112,7 +112,7 @@ export default async function OwnAudit({ params }: Props) {
             <p>That is our done-for-you service: we publish the fixes, earn the mentions and re-check every month.</p>
           </div>
           <Link className="btn btn-primary" href={`/contact?plan=done-for-you&domain=${encodeURIComponent(a.domain)}`}>
-            Talk to us →
+            Talk to us&nbsp;→
           </Link>
         </div>
       </div>

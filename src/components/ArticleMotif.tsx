@@ -48,23 +48,30 @@ function Guide() {
   );
 }
 
-function HowTo() {
-  // a ladder of steps, the last one reached
+function HowTo({ variant }: { variant: number }) {
+  // a ladder of steps, the last one reached; each how-to has its own count
+  const n = [4, 5, 3][variant % 3];
+  const gap = 14;
+  const w = (272 - gap * (n - 1)) / n;
   return (
     <>
-      {[0, 1, 2, 3].map((i) => (
-        <rect
-          key={i}
-          x={14 + i * 68}
-          y={78 - i * 18}
-          width="54"
-          height={10 + i * 18}
-          rx="4"
-          fill={i === 3 ? LIME : FAINT}
-          stroke={i === 3 ? INK : GREY}
-          strokeWidth="2"
-        />
-      ))}
+      {Array.from({ length: n }, (_, i) => {
+        const h = 10 + (i * 54) / (n - 1);
+        const last = i === n - 1;
+        return (
+          <rect
+            key={i}
+            x={14 + i * (w + gap)}
+            y={88 - h}
+            width={w}
+            height={h}
+            rx="4"
+            fill={last ? LIME : FAINT}
+            stroke={last ? INK : GREY}
+            strokeWidth="2"
+          />
+        );
+      })}
     </>
   );
 }
@@ -93,15 +100,19 @@ function Comparison() {
   );
 }
 
-function Industry() {
-  // a cluster of businesses; one gets named
-  const nodes: [number, number, number][] = [
-    [52, 30, 7],
-    [108, 64, 6],
-    [160, 26, 6],
-    [214, 58, 7],
-    [262, 32, 6],
-  ];
+function Industry({ variant }: { variant: number }) {
+  // a cluster of businesses; one gets named, a different one per article
+  const flip = variant % 2 === 1;
+  const named = [3, 1, 4][variant % 3];
+  const nodes: [number, number, number][] = (
+    [
+      [52, 30, 7],
+      [108, 64, 6],
+      [160, 26, 6],
+      [214, 58, 7],
+      [262, 32, 6],
+    ] as [number, number, number][]
+  ).map(([x, y, r]) => [x, flip ? 94 - y : y, r]);
   return (
     <>
       {nodes.slice(0, -1).map(([x, y], i) => {
@@ -109,7 +120,7 @@ function Industry() {
         return <line key={i} x1={x} y1={y} x2={nx} y2={ny} stroke={GREY} strokeWidth="1.75" />;
       })}
       {nodes.map(([cx, cy, r], i) =>
-        i === 3 ? (
+        i === named ? (
           <circle key={i} cx={cx} cy={cy} r={r + 3} fill={LIME} stroke={INK} strokeWidth="2.5" />
         ) : (
           <circle key={i} cx={cx} cy={cy} r={r} fill={FAINT} stroke={GREY} strokeWidth="2" />
@@ -119,14 +130,19 @@ function Industry() {
   );
 }
 
-function Reference() {
-  // a grid of defined terms
+function Reference({ variant }: { variant: number }) {
+  // a grid of defined terms, different ones looked up per article
+  const lookedUp = [
+    [2, 7],
+    [4, 6],
+    [0, 10],
+  ][variant % 3];
   return (
     <>
       {Array.from({ length: 12 }, (_, i) => {
         const col = i % 6;
         const row = Math.floor(i / 6);
-        const lit = i === 2 || i === 7;
+        const lit = lookedUp.includes(i);
         return (
           <rect
             key={i}
@@ -145,7 +161,7 @@ function Reference() {
   );
 }
 
-const MOTIFS: Record<Tag, () => React.ReactElement> = {
+const MOTIFS: Record<Tag, (props: { variant: number }) => React.ReactElement> = {
   GUIDE: Guide,
   "HOW-TO": HowTo,
   COMPARISON: Comparison,
@@ -153,7 +169,21 @@ const MOTIFS: Record<Tag, () => React.ReactElement> = {
   REFERENCE: Reference,
 };
 
-export default function ArticleMotif({ tag, className }: { tag: Tag; className?: string }) {
+/**
+ * `variant` picks one of a few drawings of the same motif, so two articles
+ * with the same tag side by side don't look copy-pasted. Pass
+ * `motifVariant(href)` from `@/content`: the card and the article's own head
+ * then show the same drawing.
+ */
+export default function ArticleMotif({
+  tag,
+  variant = 0,
+  className,
+}: {
+  tag: Tag;
+  variant?: number;
+  className?: string;
+}) {
   const Motif = MOTIFS[tag] ?? Guide;
   return (
     <svg
@@ -164,7 +194,7 @@ export default function ArticleMotif({ tag, className }: { tag: Tag; className?:
       aria-hidden="true"
       focusable="false"
     >
-      <Motif />
+      <Motif variant={variant} />
     </svg>
   );
 }

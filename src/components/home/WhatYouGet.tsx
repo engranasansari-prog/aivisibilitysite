@@ -142,7 +142,7 @@ export default function WhatYouGet() {
           </Stagger>
           <div className="wyg-ctas">
             <Link href={audit.href} className="btn btn-primary" data-umami-event="home-buy-audit">
-              Get the audit: $199 →
+              Get the audit: $199&nbsp;→
             </Link>
             <Link href="/sample-audit" className="btn btn-secondary" data-umami-event="home-sample-audit">
               See the full sample

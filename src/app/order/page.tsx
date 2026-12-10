@@ -68,7 +68,7 @@ export default function OrderPage() {
             questions asked. <Link href="/refunds">How refunds work</Link>
           </p>
           <Link href="/sample-audit" className="offer-sample">
-            See a complete sample audit →
+            See a complete sample audit&nbsp;→
           </Link>
         </aside>
       </div>

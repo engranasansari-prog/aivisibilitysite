@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Reveal from "@/components/motion/Reveal";
+import Eyebrow from "@/components/motion/Eyebrow";
 
 const STEPS = [
   {
@@ -44,6 +45,7 @@ export default function Methodology() {
   return (
     <div style={{ padding: "0 28px 100px" }}>
       <div style={{ maxWidth: 1060, margin: "0 auto" }}>
+        <Eyebrow>The method</Eyebrow>
         <Reveal
           as="h2"
           style={{
@@ -52,12 +54,13 @@ export default function Methodology() {
             fontSize: "clamp(30px,3.8vw,46px)",
             lineHeight: 1.04,
             letterSpacing: "-0.03em",
-            margin: "0 0 16px",
+            margin: "22px 0 16px",
             maxWidth: "20ch",
             color: "var(--fg)",
           }}
         >
-          How we measure. No black box.
+          <span className="h-line">How we measure.</span>{" "}
+          <span className="h-line">No black box.</span>
         </Reveal>
         <Reveal
           as="p"

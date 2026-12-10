@@ -48,6 +48,12 @@ npm run test:e2e               # every feature through a real browser (needs `np
   CSS build keeps only the last of the pair, and Chrome and Firefox ignore the
   prefixed one: in the other order the floating header had no blur outside
   Safari.
+- **Line breaks.** h1–h3 balance (`text-wrap: balance`) and paragraphs avoid a
+  one-word last line (`pretty`), site-wide in `globals.css`. A two-sentence
+  headline puts each sentence in `<span className="h-line">`. A link's
+  trailing arrow is bound to its last word, `&nbsp;→` in JSX or `\u00a0→` in a
+  string, so it never wraps onto a line alone. `KeepHyphens` keeps words like
+  "e-commerce" whole in headings.
 
 ## Key files
 
@@ -66,7 +72,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. |
 | `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. |
 | `src/components/home/FeatureSwitcher.tsx` | Five capabilities, one on screen. Proper tablist semantics. |
-| `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. |
+| `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. `variant` (from `motifVariant(href)` in `src/content`) draws each same-tag article differently, the same on its card and its page. `/resources` ends on a closing card that fills whatever its last row leaves empty. |
 | `src/app/api/leads/` | Lead capture — validates, honeypot, rate limit. Logs every lead, then (after the response, via `after()`) stores it, emails the visitor their report, emails the owner the lead, and posts the webhook. A requested scan that still can't run gives the owner a one-click re-run link (`/api/rescan`). An order (`kind: "order"`, from `/order` with `unpaid: true` or from `/thanks`) emails the owner a signed audit run link and the customer a confirmation, and is stored under `seenvia:orders`. |
 | `src/lib/store.ts` | The permanent copy of every lead and order: Upstash Redis over its REST API, no SDK. Lists `seenvia:leads` / `seenvia:orders` (orders paid or awaiting payment, `unpaid: true`), newest first, last 10,000 kept. `claimOnce` dedupes owner alerts across instances. Off without its variables; never throws, fails open. |
 | `src/lib/alerts.ts` | `alertOwner`: emails the owner when the product stops working for visitors (no assistant answered, Gemini's free quota spent, the day's scans used up). Each kind at most every few hours; never holds a scan up more than 4s. Always logged as `SEENVIA_ALERT`. |
@@ -93,7 +99,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/home/Hero.tsx` | The first screen: "New" pill → headline → the free scan card (above the fold on every screen size) on the left, the answer stage on the right. **No entrance animation**: it is server-rendered and visible at first paint (the old one left phones blank for ~3s until JavaScript loaded); the motion lives in the answer stage. The handwritten "free · 30 sec" note uses Caveat, self-hosted in `src/app/fonts/` (OFL) and loaded only by the home page. While a scan is on screen (`data-scan="on"`) the headline and stage step aside and the card takes the hero; the hero then scrolls the card under the nav only if it isn't already there. |
 | `src/app/page.tsx` | Home order: hero → ticker → `WhoItsFor` (six trades and what their customers ask) → product tour → `WhatYouGet` (the $199 audit in a phone, built from `SAMPLE_AUDIT`) → the shift → the platform → methodology → `PricingPreview` (three offers from `OFFERS`) → five FAQs (`HOME_FAQS`) → closing CTA. Copy for the new blocks is `WHO_FOR`, `AUDIT_GETS`, `HOME_FAQS` in `content.ts`. |
 | `src/components/Nav.tsx` | Nav plus the dark top strip pointing to `/sample-audit` (not on home, the sample, order or thanks); while the strip shows, the floating header sits 38px lower. |
-| `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the answer stage's visual language, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The solutions diagram and the company note carry Via too. |
+| `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the answer stage's visual language, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The platform page's monthly report reads `PLATFORM_SCORES` from `PlatformArt`, so its example score always matches the hero chart. The solutions diagram and the company note carry Via too. |
 | `vercel.json` + `scripts/vercel-ignore.sh` | Ignored Build Step: only the live project (`aivisibilitysite-tsrf`) builds; the three spare projects connected to this repo are skipped. Fails safe — anything it can't positively identify as a spare builds. |
 | `src/components/home/AnswerStage.tsx` | The hero visual: one buyer question, four assistants' answers dealt like cards (3D tilt toward the pointer, radar sweep, floating chips). The front card plays out — question types, answers arrive, Via highlights "Your Brand" or flags it missing. An illustration and labelled as one: the brand is "Your Brand", every other business is made up. Cards stay opaque (a translucent card ghosts the answer behind it); back cards show only their assistant's name. Pauses off screen; frozen under reduced motion. |
 | `src/lib/via.ts` + `src/components/via/Via.tsx` | Via, the brand character: an AI answer bubble with a highlighter. One SVG source, six poses (`wave`, `scan`, `celebrate`, `think`, `lost`, `avatar`); motion in globals.css under `.via-anim`, off under reduced motion. Placed in the hero, scan wait, result (pose follows the score), queued state, contact, thanks and 404. |

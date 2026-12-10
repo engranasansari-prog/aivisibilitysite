@@ -164,7 +164,7 @@ export default function ContactForm() {
           className="btn btn-primary hov-lift-1"
           style={{ borderRadius: 13, padding: "15px 28px", fontSize: 15.5 }}
         >
-          {state === "busy" ? "Sending…" : "Book my strategy call →"}
+          {state === "busy" ? "Sending…" : "Book my strategy call\u00a0→"}
         </button>
         <span style={{ color: "var(--muted-3)", fontSize: 13 }}>
           No spam, no obligation. We reply within one business day.

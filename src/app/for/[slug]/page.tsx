@@ -148,7 +148,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
           <span className="tr-tools-label">Free tools for some of these:</span>
           {TOOLS.map((t) => (
             <Link key={t.id} href={`/tools/${t.slug}`} className="tr-tool">
-              {t.name} →
+              {t.name}&nbsp;→
             </Link>
           ))}
         </div>
@@ -181,7 +181,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
               See a sample audit
             </Link>
             <Link href="/pricing#done-for-you" className="link-quiet">
-              Rather we did the fixes? Done-for-you →
+              Rather we did the fixes? Done-for-you&nbsp;→
             </Link>
           </div>
         </div>

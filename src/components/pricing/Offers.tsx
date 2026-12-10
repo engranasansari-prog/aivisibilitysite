@@ -69,7 +69,7 @@ export default function Offers() {
               </ul>
               {o.id === "audit" && (
                 <Link href="/sample-audit" className="offer-sample" data-umami-event="pricing-sample-audit">
-                  See a complete sample audit →
+                  See a complete sample audit&nbsp;→
                 </Link>
               )}
             </div>

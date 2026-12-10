@@ -103,7 +103,7 @@ export default function GlossaryPage() {
           </>
         }
         lede="Every term you'll meet in AI visibility work — defined in plain English, in the answer-first shape we optimize for."
-        cta={{ label: "Put the vocabulary to work →", href: "/platform" }}
+        cta={{ label: "Put the vocabulary to work\u00a0→", href: "/platform" }}
       >
         {TERMS.map((t) => (
           <section key={t.term}>

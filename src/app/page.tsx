@@ -107,8 +107,9 @@ export default function Home() {
         />
         <div style={{ position: "relative", maxWidth: 1200, margin: "0 auto" }}>
           <Eyebrow>The shift</Eyebrow>
-          <Reveal as="h2" style={{ ...h2Style, maxWidth: "17ch" }}>
-            Search didn’t disappear. It moved inside the answer.
+          <Reveal as="h2" style={{ ...h2Style, maxWidth: "22ch" }}>
+            <span className="h-line">Search didn’t disappear.</span>{" "}
+            <span className="h-line">It moved inside the answer.</span>
           </Reveal>
           <Reveal
             as="p"
@@ -147,7 +148,7 @@ export default function Home() {
               </Reveal>
             </div>
             <Link href="/platform" className="link-quiet">
-              Explore the platform →
+              Explore the platform&nbsp;→
             </Link>
           </div>
           <FeatureSwitcher />
@@ -168,7 +169,7 @@ export default function Home() {
         </Reveal>
         <FaqList items={HOME_FAQS} />
         <Link href="/pricing#faq" className="link-quiet home-faq-more">
-          More questions →
+          More questions&nbsp;→
         </Link>
       </section>
 
@@ -233,7 +234,7 @@ export default function Home() {
                 Run free scan
               </ScrollTopButton>
               <Link href="/pricing#audit" className="link-quiet" style={{ fontSize: 15.5 }}>
-                or get the full audit →
+                or get the full audit&nbsp;→
               </Link>
             </div>
           </div>

@@ -68,7 +68,7 @@ export default function LlmsResult({ r }: { r: LlmsReport }) {
           <p>A fuller llms.txt, your business schema and answers to the questions the assistants left you out of, from your whole site.</p>
         </div>
         <Link href="/sample-audit#kit" className="btn btn-secondary" data-umami-event="tool-to-sample">
-          See an example →
+          See an example&nbsp;→
         </Link>
       </div>
     </div>

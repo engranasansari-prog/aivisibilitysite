@@ -117,7 +117,7 @@ export default function SolutionsPage() {
               <div className="sol-trades">
                 {s.trades.map((t) => (
                   <Link key={t.href} href={t.href} className="tr-tool">
-                    {t.text} →
+                    {t.text}&nbsp;→
                   </Link>
                 ))}
               </div>

@@ -34,7 +34,7 @@ export default function PricingPreview() {
           </Reveal>
         </div>
         <Link href="/pricing" className="link-quiet">
-          Compare every plan →
+          Compare every plan&nbsp;→
         </Link>
       </div>
       <Stagger className="pp-grid">

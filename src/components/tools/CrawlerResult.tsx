@@ -114,7 +114,7 @@ export default function CrawlerResult({ r }: { r: CrawlerReport }) {
         ) : (
           <>
             No llms.txt yet.{" "}
-            <Link href={`/tools/llms-txt-generator?domain=${encodeURIComponent(site)}`}>Write one from your site in a minute →</Link>
+            <Link href={`/tools/llms-txt-generator?domain=${encodeURIComponent(site)}`}>Write one from your site in a minute&nbsp;→</Link>
           </>
         )}
       </p>
@@ -136,7 +136,7 @@ export default function CrawlerResult({ r }: { r: CrawlerReport }) {
           <p>The free scan asks Gemini real questions your customers ask and shows whether it names you, and who it names instead.</p>
         </div>
         <Link href={`/?scan=${encodeURIComponent(site)}#scan`} className="btn btn-primary" data-umami-event="tool-to-scan">
-          Run the free scan →
+          Run the free scan&nbsp;→
         </Link>
       </div>
     </div>

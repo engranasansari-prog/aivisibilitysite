@@ -5,10 +5,13 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
 import ArticleMotif from "@/components/ArticleMotif";
+import KeepHyphens from "@/components/KeepHyphens";
+import Via from "@/components/via/Via";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
-import { ARTICLES, LEGACY_RESOURCES } from "@/content";
+import { ARTICLES, LEGACY_RESOURCES, motifVariant } from "@/content";
 import type { Article } from "@/content/types";
+import type { CSSProperties } from "react";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -31,6 +34,12 @@ const RESOURCES: { tag: Article["tag"]; title: string; body: string; href: strin
     href: `/resources/${a.slug}`,
   })),
 ];
+
+/* The closing card fills whatever the last row leaves empty, at two columns
+   and at three, so the grid never ends on one lone card. Spanning the whole
+   row when the cards already fill it. */
+const LEFT_2 = (2 - (RESOURCES.length % 2)) % 2 || 2;
+const LEFT_3 = (3 - (RESOURCES.length % 3)) % 3 || 3;
 
 export default function ResourcesPage() {
   return (
@@ -76,16 +85,7 @@ export default function ResourcesPage() {
           <ResourcesArt />
         </div>
       </div>
-      <Stagger
-        style={{
-          padding: "48px 28px 150px",
-          maxWidth: 1200,
-          margin: "0 auto",
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))",
-          gap: 16,
-        }}
-      >
+      <Stagger className="res-grid">
         {RESOURCES.map((r) => (
           <Link
             key={r.href}
@@ -94,7 +94,7 @@ export default function ResourcesPage() {
             style={{ display: "flex", flexDirection: "column", color: "var(--fg)" }}
           >
             <div className="motif-wrap">
-              <ArticleMotif tag={r.tag} />
+              <ArticleMotif tag={r.tag} variant={motifVariant(r.href)} />
             </div>
             <div
               style={{
@@ -118,7 +118,7 @@ export default function ResourcesPage() {
                 color: "var(--fg)",
               }}
             >
-              {r.title}
+              <KeepHyphens text={r.title} />
             </h2>
             <p
               style={{
@@ -132,10 +132,34 @@ export default function ResourcesPage() {
               {r.body}
             </p>
             <span style={{ fontWeight: 600, fontSize: 14.5, color: "var(--accent-ink)" }}>
-              Read →
+              Read&nbsp;→
             </span>
           </Link>
         ))}
+        <div
+          className={`res-promo${LEFT_2 > 1 ? " res-promo-wide2" : ""}${LEFT_3 > 1 ? " res-promo-wide3" : ""}`}
+          style={{ "--left-2": LEFT_2, "--left-3": LEFT_3 } as CSSProperties}
+        >
+          <div className="res-promo-via" aria-hidden="true">
+            <Via pose="scan" size={116} />
+          </div>
+          <div className="res-promo-copy">
+            <div className="res-promo-kicker">PUT IT TO WORK</div>
+            <h2 className="res-promo-title">See what the assistants say about you.</h2>
+            <p>
+              The free scan asks the questions your customers ask and shows who gets named. The free tools check the
+              basics: crawlers, llms.txt and business schema.
+            </p>
+          </div>
+          <div className="res-promo-actions">
+            <Link href="/#scan" className="btn btn-primary" data-umami-event="resources-to-scan">
+              Run the free scan&nbsp;→
+            </Link>
+            <Link href="/tools" className="btn btn-secondary" data-umami-event="resources-to-tools">
+              Free tools
+            </Link>
+          </div>
+        </div>
       </Stagger>
     </>
   );

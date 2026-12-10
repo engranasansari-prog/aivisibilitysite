@@ -90,7 +90,7 @@ export default function ToolRunner({ tool, button }: { tool: ToolId; button: str
           className="tl-input"
         />
         <button type="submit" className="btn btn-primary tl-go" disabled={busy}>
-          {busy ? "Checking…" : `${button} →`}
+          {busy ? "Checking…" : `${button}\u00a0→`}
         </button>
       </form>
       <p className="tl-fine">Free, no sign-up. We read only public pages of the site you enter.</p>

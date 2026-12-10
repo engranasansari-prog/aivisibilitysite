@@ -61,7 +61,7 @@ export default function IndustriesPage() {
             </span>
             <span className="who-name">Any other business</span>
             <span className="who-ask">
-              <span>The free scan works for any business with a website →</span>
+              <span>The free scan works for any business with a website&nbsp;→</span>
             </span>
           </Link>
         </div>

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
+import ToolIcon from "@/components/tools/ToolIcon";
 import FaqList from "@/components/pricing/FaqList";
 import ToolRunner from "@/components/tools/ToolRunner";
 import { breadcrumbLd, faqLd, toolLd } from "@/lib/jsonld";
@@ -80,7 +81,10 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
         <div className="tl-grid tl-grid-2">
           {others.map((o) => (
             <Link key={o.id} href={`/tools/${o.slug}`} className="tl-tool-card card-hover">
-              <span className="tl-tool-name">{o.name} →</span>
+              <span className="tl-tool-icon">
+                <ToolIcon id={o.id} />
+              </span>
+              <span className="tl-tool-name">{o.name}&nbsp;→</span>
               <span>{o.short}</span>
             </Link>
           ))}

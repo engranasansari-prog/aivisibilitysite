@@ -152,7 +152,7 @@ export default function ScanQueued({
           className="queued-input"
         />
         <button type="submit" className="btn btn-primary queued-submit" disabled={state === "busy"}>
-          {state === "busy" ? "Sending…" : "Send me the report →"}
+          {state === "busy" ? "Sending…" : "Send me the report\u00a0→"}
         </button>
       </form>
 
