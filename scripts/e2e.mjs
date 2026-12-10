@@ -9,9 +9,9 @@
  *
  * Covers the scan (live when keys are configured), the report gate, every
  * interactive component, every nav and footer link, every form, the pricing
- * offers, the post-payment order page, article navigation, redirects, the
- * machine-readable routes, the 404 page and the mobile menu. Exits non-zero
- * if anything fails.
+ * offers, the audit order form, the post-payment order page, article
+ * navigation, redirects, the machine-readable routes, the 404 page and the
+ * mobile menu. Exits non-zero if anything fails.
  *
  * The free tools, the shared-result page and the compare flow are driven with
  * real results from the tools' own code, which the scan self-test produces
@@ -296,131 +296,72 @@ async function leadStep(name, fn) {
     const cta = await p.locator(".aud-hero-ctas a").first().getAttribute("href");
     return `8 sections · JSON-LD parses · buy → ${cta}`;
   });
-  // With Paddle switched on the audit button opens the site's checkout;
-  // without it (and while Paddle reviews the account) it asks by contact form.
-  let checkoutOn = false;
-  await step("pricing: the audit button opens the checkout, or the contact form while checkout is off", async () => {
+  // There is no card checkout: the audit button opens the order form, and
+  // the owner emails a payment link (lib/order.ts).
+  await step("pricing: the audit button opens the order form", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     const href = await p.locator("#audit a.btn").getAttribute("href");
-    if (href === "/checkout") {
-      checkoutOn = true;
-      await p.locator("#audit a.btn").click();
-      await p.waitForURL("**/checkout", { timeout: 8000 });
-      await p.waitForSelector("#co-domain", { timeout: 4000 });
-      return "checkout page";
-    }
+    if (href !== "/order") throw new Error("audit button: " + href);
     await p.locator("#audit a.btn").click();
-    await p.waitForURL("**/contact?plan=audit", { timeout: 8000 });
-    await p.waitForFunction(() => /AI Visibility Audit/.test(document.querySelector("#cf-message")?.value ?? ""), null, { timeout: 4000 });
-    const r = await p.request.get(BASE + "/checkout", { maxRedirects: 0 });
-    if (r.status() < 300 || r.status() > 308 || !/\/contact\?plan=audit$/.test(r.headers()["location"] ?? "")) {
-      throw new Error(`/checkout with checkout off: ${r.status()} → ${r.headers()["location"]}`);
-    }
-    return "contact form pre-filled · /checkout redirects there";
+    await p.waitForURL("**/order", { timeout: 8000 });
+    await p.waitForSelector("#co-domain", { timeout: 4000 });
+    const text = await p.locator("main").innerText();
+    if (!/Payoneer/.test(text) || !/Nothing is charged/i.test(text)) throw new Error("the order page doesn't say how paying works");
+    if (/Paddle|Stripe/.test(text)) throw new Error("the order page still names an old payment provider");
+    return "order page · says how paying works";
   });
 
-  // ── 5a. checkout (only when Paddle is switched on) ─────────────────────
-  if (checkoutOn) {
-    // Paddle.js comes from Paddle's CDN. A stand-in records what the page asks
-    // Paddle for and plays back a paid checkout, so this never takes a real
-    // payment, against a live site included. The order the page posts after
-    // paying is caught here too and checked, rather than sent as a lead.
-    const FAKE_PADDLE = `
-      window.__paddle = [];
-      window.Paddle = {
-        Environment: { set: (e) => window.__paddle.push(["env", e]) },
-        Initialize: (o) => { window.__paddle.push(["init", o.token]); window.__paddleCb = o.eventCallback; },
-        Checkout: {
-          open: (o) => {
-            window.__paddle.push(["open", o]);
-            setTimeout(() => window.__paddleCb({ name: "checkout.loaded" }), 50);
-            setTimeout(() => window.__paddleCb({ name: "checkout.completed", data: { transaction_id: "txn_01e2e000000000000000000000", status: "completed" } }), 400);
-          },
-          close: () => { window.__paddle.push(["close"]); window.__paddleCb({ name: "checkout.closed" }); },
-        },
-      };`;
-    let posted = null;
-    await p.route("https://cdn.paddle.com/**", (route) => route.fulfill({ contentType: "application/javascript", body: FAKE_PADDLE }));
+  // ── 5a. ordering the audit ────────────────────────────────────────────
+  {
+    // Every post the order form makes is caught and checked, then goes
+    // through to /api/leads like any order. Locally it comes from an address
+    // of its own (a documentation range), so it doesn't use up the per-IP
+    // lead allowance the later form steps need; Vercel overwrites the header.
+    const posts = [];
     await p.route("**/api/leads", (route) => {
-      posted = route.request().postDataJSON();
-      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
+      posts.push(route.request().postDataJSON());
+      if (!SEND_LEADS) return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
+      return route.continue(LOCAL ? { headers: { ...route.request().headers(), "x-forwarded-for": "203.0.113.9" } } : undefined);
     });
-    await step("checkout: the website from a scan arrives filled in", async () => {
-      await p.goto(BASE + "/checkout?domain=acme-e2e.com", { waitUntil: "networkidle" });
+    await step("order: the website from a scan arrives filled in", async () => {
+      await p.goto(BASE + "/order?domain=acme-e2e.com", { waitUntil: "networkidle" });
       const v = await p.locator("#co-domain").inputValue();
       if (v !== "acme-e2e.com") throw new Error("website field: " + v);
-      if (await p.evaluate(() => "Paddle" in window)) throw new Error("Paddle.js loaded before anyone asked to pay");
     });
-    await step("checkout: a bad website is caught before payment", async () => {
+    await step("order: a bad website or email is caught before anything is sent", async () => {
       await p.locator("#co-domain").fill("not a website");
       await p.locator("#co-email").fill("e2e-buyer@example.com");
-      await p.locator('button:has-text("Continue to payment")').click();
+      await p.locator('button:has-text("Order the audit")').click();
       await p.waitForSelector('.co-form [role="alert"]', { timeout: 3000 });
-      if (await p.evaluate(() => "Paddle" in window)) throw new Error("the checkout opened anyway");
+      await p.locator("#co-domain").fill("acme-e2e.com");
+      await p.locator("#co-email").fill("not-an-email");
+      await p.locator('button:has-text("Order the audit")').click();
+      await p.waitForFunction(() => /valid email/i.test(document.querySelector('.co-form [role="alert"]')?.textContent ?? ""), null, { timeout: 3000 });
+      if (posts.length) throw new Error("sent anyway: " + JSON.stringify(posts));
     });
-    await step("checkout: pays through Paddle and lands on the thank-you page", async () => {
+    await leadStep("order: sends the order and says what happens next", async () => {
       await p.locator("#co-domain").fill("https://www.Acme-E2E.com/");
+      await p.locator("#co-email").fill("e2e-buyer@example.com");
       await p.locator("#co-competitors").fill("Rival One, Rival Two");
-      await p.locator('button:has-text("Continue to payment")').click();
-      await p.waitForURL("**/thanks?offer=audit&paid=1&domain=acme-e2e.com", { timeout: 10_000 });
-      await p.waitForSelector("text=/on its way/i", { timeout: 4000 });
-      const text = await p.locator("main").innerText();
-      if (!text.includes("e2e-buyer@example.com")) throw new Error("the thank-you page doesn't say where the audit goes");
-      if (await p.locator("#of-email").count()) throw new Error("the paid page still asks for details");
-      const open = (await p.evaluate(() => window.__paddle)).find((c) => c[0] === "open")?.[1];
-      if (!open) throw new Error("Paddle's checkout was never opened");
-      const want = { domain: "acme-e2e.com", email: "e2e-buyer@example.com", competitors: "Rival One, Rival Two" };
-      for (const [k, v] of Object.entries(want)) if (open.customData?.[k] !== v) throw new Error(`customData.${k}: ${open.customData?.[k]}`);
-      if (open.customer?.email !== want.email) throw new Error("email not passed to Paddle");
-      if (!/^pri_/.test(open.items?.[0]?.priceId ?? "")) throw new Error("no price: " + JSON.stringify(open.items));
-      if (posted?.kind !== "order" || posted?.txn !== "txn_01e2e000000000000000000000" || posted?.company !== "acme-e2e.com") {
-        throw new Error("order lead after paying: " + JSON.stringify(posted));
+      await p.locator('button:has-text("Order the audit")').click();
+      await p.waitForSelector("text=/Your order is in/i", { timeout: 8000 });
+      const text = await p.locator(".co-grid").innerText();
+      for (const want of ["acme-e2e.com", "e2e-buyer@example.com", "Payoneer", "within 24 hours of payment"]) {
+        if (!text.includes(want)) throw new Error(`the confirmation doesn't mention "${want}"`);
       }
-      return `opened ${open.items[0].priceId} · order lead carries the transaction`;
+      const o = posts.at(-1);
+      const sent = { kind: o?.kind, offer: o?.offer, unpaid: o?.unpaid, company: o?.company, email: o?.email, competitors: o?.competitors };
+      const want = { kind: "order", offer: "audit", unpaid: true, company: "acme-e2e.com", email: "e2e-buyer@example.com", competitors: ["Rival One", "Rival Two"] };
+      if (JSON.stringify(sent) !== JSON.stringify(want)) throw new Error("order sent: " + JSON.stringify(o));
+      return "order posted as unpaid · next steps shown";
     });
     await p.unroute("**/api/leads");
-    await p.unroute("https://cdn.paddle.com/**");
   }
-
-  await step("paddle webhook: a forged event is refused", async () => {
-    const r = await p.request.post(BASE + "/api/paddle", {
-      data: { event_type: "transaction.completed", data: { id: "txn_01e2e000000000000000000000" } },
-      headers: { "paddle-signature": `ts=${Math.floor(Date.now() / 1000)};h1=${"0".repeat(64)}` },
-    });
-    if (r.status() === 503) return "webhook not set up on this deployment (503)";
-    if (r.status() !== 401) throw new Error("status " + r.status());
-    return "401";
+  await step("the old checkout and payment webhook are gone", async () => {
+    const statuses = await Promise.all(["/checkout", "/api/paddle"].map(async (u) => (await p.request.get(BASE + u, { maxRedirects: 0 })).status()));
+    if (statuses.some((s) => s !== 404)) throw new Error("statuses: " + statuses.join(", "));
+    return statuses.join(" · ");
   });
-  // Locally the test can sign events with the same secret the server was
-  // started with. Mail is off in a test run, so nothing is sent or spent.
-  if (LOCAL && process.env.PADDLE_WEBHOOK_SECRET) {
-    const { createHmac } = await import("node:crypto");
-    const send = (event) => {
-      const body = JSON.stringify(event);
-      const ts = Math.floor(Date.now() / 1000);
-      const h1 = createHmac("sha256", process.env.PADDLE_WEBHOOK_SECRET).update(`${ts}:${body}`).digest("hex");
-      return p.request.post(BASE + "/api/paddle", { data: body, headers: { "content-type": "application/json", "paddle-signature": `ts=${ts};h1=${h1}` } });
-    };
-    await step("paddle webhook: a signed payment is accepted once", async () => {
-      const event = {
-        event_type: "transaction.completed",
-        data: {
-          id: `txn_01e2e${Date.now()}`,
-          status: "completed",
-          currency_code: "USD",
-          items: [{ price: { id: process.env.NEXT_PUBLIC_PADDLE_AUDIT_PRICE_ID || "pri_01m9egc6wss4keannd8yk6q8sa" }, quantity: 1 }],
-          details: { totals: { grand_total: "19900" } },
-          custom_data: { offer: "audit", domain: "example.com", email: "e2e-webhook@example.com" },
-        },
-      };
-      const first = await (await send(event)).json();
-      if (!first.ok || first.duplicate) throw new Error("first delivery: " + JSON.stringify(first));
-      const again = await (await send(event)).json();
-      if (!again.duplicate) throw new Error("a repeated delivery ran twice: " + JSON.stringify(again));
-      const other = await (await send({ event_type: "subscription.created", data: {} })).json();
-      if (!other.ignored) throw new Error("other events: " + JSON.stringify(other));
-    });
-  }
   await leadStep("pricing: Monitor waitlist accepts an email", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
     await p.locator('input[aria-label="Email for the Monitor waitlist"]').fill("e2e-waitlist@example.com");
@@ -454,12 +395,13 @@ async function leadStep(name, fn) {
     const post = await p.request.post(BASE + "/api/rescan", { form: { t: "forged.token" } });
     if (post.status() !== 410) throw new Error("POST status " + post.status());
   });
-  await step("health says whether leads are stored and visits counted", async () => {
+  await step("health says whether orders reach the owner, leads are stored and visits counted", async () => {
     const h = await (await p.request.get(BASE + "/api/health")).json();
-    if (typeof h.store?.working !== "boolean" || typeof h.analytics?.on !== "boolean") {
-      throw new Error(JSON.stringify({ store: h.store, analytics: h.analytics }));
+    if (typeof h.store?.working !== "boolean" || typeof h.analytics?.on !== "boolean" || h.orders?.page !== "/order" || h.orders.working !== h.email?.working) {
+      throw new Error(JSON.stringify({ orders: h.orders, store: h.store, analytics: h.analytics }));
     }
-    return `store ${h.store.working ? "on" : "off"} · stats ${h.analytics.on ? "on" : "off"} · leads: ${h.leadDelivery}`;
+    if ("payments" in h || /paddle/i.test(JSON.stringify(h))) throw new Error("health still reports Paddle");
+    return `orders ${h.orders.working ? "reach the owner" : "need email"} · store ${h.store.working ? "on" : "off"} · stats ${h.analytics.on ? "on" : "off"} · leads: ${h.leadDelivery}`;
   });
 
   // Visitor stats. Umami's script is replaced with a stub that records each
@@ -817,7 +759,7 @@ async function leadStep(name, fn) {
   });
   await step("mobile: no horizontal overflow", async () => {
     const over = [];
-    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link"]) {
+    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/thanks"]) {
       await mp.goto(BASE + r, { waitUntil: "networkidle" });
       const w = await mp.evaluate(() => document.documentElement.scrollWidth);
       if (w > 391) over.push(`${r}=${w}px`);

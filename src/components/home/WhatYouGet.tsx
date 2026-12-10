@@ -149,7 +149,7 @@ export default function WhatYouGet() {
             </Link>
           </div>
           <p className="wyg-fine">
-            By email within 24 hours · One payment, nothing renews · {REFUND_DAYS}-day money-back guarantee
+            By email within 24 hours of payment · One payment, nothing renews · {REFUND_DAYS}-day money-back guarantee
           </p>
         </div>
       </div>

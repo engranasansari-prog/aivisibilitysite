@@ -3568,7 +3568,7 @@ body > * {
   border: 0;
 }
 
-/* ───────────────────────── Checkout (/checkout) ───────────────────────── */
+/* ───────────────────────── Order (/order) ───────────────────────── */
 
 .co-page {
   padding: 160px 28px 110px;
@@ -3621,6 +3621,50 @@ body > * {
   color: var(--fg);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* How paying works: three numbered steps, the number in a small ink disc. */
+.co-steps {
+  list-style: none;
+  counter-reset: co-step;
+  margin: 22px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--border-soft);
+  display: grid;
+  gap: 12px;
+}
+.co-steps li {
+  counter-increment: co-step;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--body-muted);
+}
+.co-steps li::before {
+  content: counter(co-step);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.co-done-steps {
+  margin: 18px 0 0;
+  padding: 0 0 0 20px;
+  display: grid;
+  gap: 8px;
+  color: var(--body-muted);
+  font-size: 15.5px;
+  line-height: 1.55;
+}
+.co-done-steps strong {
+  color: var(--fg);
 }
 @media (max-width: 860px) {
   .co-page {

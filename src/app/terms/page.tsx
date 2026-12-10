@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
-import { LEGAL_UPDATED, PADDLE, REFUND_DAYS, SELLER } from "@/lib/legal";
+import { LEGAL_UPDATED, PAYMENT_PROVIDER, REFUND_DAYS, SELLER } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -34,17 +34,17 @@ export default function TermsPage() {
 
       <h2>Ordering and payment</h2>
       <p>
-        Our order process is conducted by our online reseller Paddle.com. Paddle.com is the
-        Merchant of Record for all orders placed through our website. Paddle handles the payment,
-        any sales tax or VAT, and invoices, under the{" "}
-        <a href={PADDLE.buyerTerms}>Paddle buyer terms</a>. We never see or store your card details.
+        You buy from {SELLER}. When you order on our website, nothing is charged: we email you a
+        secure payment link from {PAYMENT_PROVIDER.name}, our payment provider, and you pay on its
+        page by card or bank transfer. {PAYMENT_PROVIDER.name} handles the payment itself, so we
+        never see or store your card details. We start work once your payment has arrived.
       </p>
       <ul>
-        <li>Prices are in USD. Sales tax or VAT may be added at checkout, depending on where you are.</li>
+        <li>Prices are in USD.</li>
         <li>The AI Visibility Audit is a one-time payment and does not renew.</li>
         <li>
-          Done-for-you is billed monthly. You can cancel at any time, and cancelling stops all
-          future payments.
+          Done-for-you is billed monthly, by a payment link we send for each month. You can
+          cancel at any time, and cancelling stops all future payments.
         </li>
         <li>
           You can ask for a refund within {REFUND_DAYS} days of paying. Our{" "}

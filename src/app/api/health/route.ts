@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { canonicalOrigin } from "@/lib/canonical";
 import { PROVIDERS, checkAssistants, freeScanProviders, publicNote } from "@/lib/scan/providers";
 import { mailMode, verifyMail } from "@/lib/mail";
-import { CHECKOUT_ON, PADDLE } from "@/lib/paddle";
+import { PAYMENT_LINK_FROM } from "@/lib/order";
 import { storeWorks } from "@/lib/store";
 import { UMAMI_ID } from "@/lib/analytics";
 
@@ -69,8 +69,6 @@ export async function GET(req: Request) {
     "GMAIL_APP_PASSWORD",
     "LEADS_WEBHOOK_URL",
     "NEXT_PUBLIC_SITE_URL",
-    "NEXT_PUBLIC_PADDLE_CLIENT_TOKEN",
-    "PADDLE_WEBHOOK_SECRET",
     "KV_REST_API_URL",
     "KV_REST_API_TOKEN",
     "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
@@ -98,23 +96,7 @@ export async function GET(req: Request) {
             : (login?.error ?? "Could not check the mail login."),
         };
 
-  // Taking money: whether the buy buttons open Paddle's checkout (decided at
-  // build, so a token added later needs a redeploy), and whether a paid audit
-  // is then delivered by itself.
-  const webhook = Boolean((process.env.PADDLE_WEBHOOK_SECRET ?? "").trim());
-  const payments = {
-    checkout: CHECKOUT_ON ? (PADDLE.sandbox ? "sandbox" : "live") : "off",
-    autoDelivery: CHECKOUT_ON && webhook && email.working,
-    note: !CHECKOUT_ON
-      ? "Off. Buy buttons go to the contact form. Set NEXT_PUBLIC_PADDLE_CLIENT_TOKEN in Vercel and redeploy to switch the checkout on."
-      : !email.working
-        ? "Checkout is on but email isn't working, so a paid audit can't be delivered. Fix email first."
-        : webhook
-          ? "Checkout is on, and Paddle's webhook delivers each paid audit by itself."
-          : "Checkout is on. Paid audits are delivered from the link in the order email; set PADDLE_WEBHOOK_SECRET to make that automatic.",
-  };
-
-  // The permanent copy of every lead and paid order (lib/store.ts).
+  // The permanent copy of every lead and order (lib/store.ts).
   const stored = await storeWorks();
   const store =
     stored == null
@@ -125,13 +107,25 @@ export async function GET(req: Request) {
       : {
           working: stored,
           note: stored
-            ? "Every lead and paid order is saved (Upstash → Data Browser → seenvia:leads and seenvia:orders)."
+            ? "Every lead and order is saved (Upstash → Data Browser → seenvia:leads and seenvia:orders)."
             : "Connected but not answering. Check KV_REST_API_URL and KV_REST_API_TOKEN in Vercel.",
         };
 
-  // Visitor stats (lib/analytics.ts). Baked in at build, like the checkout.
+  // Taking orders (lib/order.ts): there is no card checkout. Buy buttons
+  // open /order; each order emails the owner the details and a run link, and
+  // the owner sends the payment request. So orders depend on email working.
+  const orders = {
+    page: "/order",
+    payment: `${PAYMENT_LINK_FROM} payment request, sent by you`,
+    working: email.working,
+    note: email.working
+      ? `On. Each order emails you the details and a run link. Send the customer a ${PAYMENT_LINK_FROM} payment request, and press the link once it's paid.`
+      : `Orders are taken on /order, but email isn't working, so you won't hear about them${stored ? " (they are saved under seenvia:orders in Upstash)" : ": they exist only in an hour of logs"}. Fix email first.`,
+  };
+
+  // Visitor stats (lib/analytics.ts). Baked in at build.
   const analytics = UMAMI_ID
-    ? { on: true, note: "Umami counts visits and the scan, report and checkout steps (cloud.umami.is)." }
+    ? { on: true, note: "Umami counts visits and the scan, report and order steps (cloud.umami.is)." }
     : { on: false, note: "Off. Set NEXT_PUBLIC_UMAMI_WEBSITE_ID in Vercel and redeploy to count visitors." };
 
   return NextResponse.json(
@@ -155,7 +149,7 @@ export async function GET(req: Request) {
       freeScan: freeScanProviders().map((p) => p.name),
       siteUrl: canonicalOrigin(),
       email,
-      payments,
+      orders,
       store,
       analytics,
       leadDelivery: [

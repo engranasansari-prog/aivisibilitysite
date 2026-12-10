@@ -1,6 +1,6 @@
 /**
  * Visitor stats: how many people come, which pages they read, and how many of
- * them scan, unlock a report, open the checkout and pay. Without it the only
+ * them scan, unlock a report and order the audit. Without it the only
  * signal is the leads that reach the inbox, which says nothing about the
  * visitors who left.
  *
@@ -11,7 +11,7 @@
  *
  * Counted only on the canonical host, so the spare Vercel projects, preview
  * builds and local runs never pollute the numbers, and with query strings
- * dropped, so `/checkout?domain=…` is recorded as `/checkout`.
+ * dropped, so `/order?domain=…` is recorded as `/order`.
  *
  * Events never carry what a visitor typed: no email, no website, no message.
  */

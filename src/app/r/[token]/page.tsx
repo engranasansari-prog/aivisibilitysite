@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Via from "@/components/via/Via";
-import { auditBuyPath } from "@/lib/paddle";
+import { auditBuyPath } from "@/lib/order";
 import { readShare, type SharedScan } from "@/lib/scan/share";
 import { resultLabel, verdictFor } from "@/lib/scan/verdict";
 

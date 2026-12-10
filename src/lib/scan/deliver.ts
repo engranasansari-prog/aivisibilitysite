@@ -6,9 +6,9 @@ import { SITE_URL } from "@/lib/site";
 
 /**
  * Runs one customer's audit and emails it: to the customer, with a copy to
- * the owner. Shared by the owner's one-click link (/api/audit) and Paddle's
- * payment webhook (/api/paddle), so a paid order is delivered the same way
- * whichever of them starts it.
+ * the owner. The owner's one-click link (/api/audit) calls it today; a card
+ * checkout's payment confirmation should call the same function when one is
+ * added (see lib/order.ts), so every paid order is delivered the same way.
  */
 
 /** What an audit run needs. p: the first audit's numbers (re-check only) · nb: not before (ms since epoch). */

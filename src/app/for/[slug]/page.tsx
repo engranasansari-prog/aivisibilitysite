@@ -10,7 +10,7 @@ import { AUDIT_GETS } from "@/lib/content";
 import { INDUSTRIES, faqsFor, industryBySlug, type Industry } from "@/lib/industries";
 import { breadcrumbLd, faqLd } from "@/lib/jsonld";
 import { mailMode } from "@/lib/mail-config";
-import { auditBuyPath } from "@/lib/paddle";
+import { auditBuyPath } from "@/lib/order";
 import { freeScanAsks } from "@/lib/scan/engine";
 import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
 import { SITE_URL, abs } from "@/lib/site";

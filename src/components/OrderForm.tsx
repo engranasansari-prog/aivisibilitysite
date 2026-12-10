@@ -27,12 +27,12 @@ const labelStyle: React.CSSProperties = {
 };
 
 /**
- * For a payment made outside the site's checkout (a payment link sent by
- * email, a Payoneer request, done-for-you): asks the two things the audit
- * needs — which website, and which competitors — and hands them to
- * /api/leads as an order, which emails the owner a one-click link that runs
- * the audit and sends it. The site's own checkout asks before payment, so
- * its customers never see this form.
+ * On /thanks, after a payment made by link (a payment request sent by email,
+ * done-for-you): asks the two things the audit needs — which website, and
+ * which competitors — and hands them to /api/leads as an order, which emails
+ * the owner a one-click link that runs the audit and sends it. Audit orders
+ * placed on /order (AuditOrderForm) gave the website before paying, so those
+ * customers never see this form.
  */
 const noSubscribe = () => () => {};
 const offerFromUrl = (): Offer =>

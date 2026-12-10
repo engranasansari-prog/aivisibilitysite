@@ -10,10 +10,10 @@ import { EASE, prefersReducedMotion } from "./motion/util";
 
 /**
  * Pages that skip the top strip: the homepage already points at the sample
- * audit from its hero, the sample audit is where it points, and the checkout
+ * audit from its hero, the sample audit is where it points, and the order
  * and thank-you pages shouldn't pull a buyer anywhere else.
  */
-const NO_STRIP = /^\/($|sample-audit|checkout|thanks)/;
+const NO_STRIP = /^\/($|sample-audit|order|thanks)/;
 
 export default function Nav() {
   const pathname = usePathname();

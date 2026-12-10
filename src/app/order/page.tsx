@@ -1,24 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import CheckoutForm from "@/components/checkout/CheckoutForm";
+import AuditOrderForm from "@/components/order/AuditOrderForm";
 import Eyebrow from "@/components/motion/Eyebrow";
 import { OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
-import { CHECKOUT_ON } from "@/lib/paddle";
+import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN } from "@/lib/order";
 
 export const metadata: Metadata = {
-  title: "Checkout",
-  description: `Order your AI Visibility Audit: one payment, delivered by email, with a ${REFUND_DAYS}-day money-back guarantee.`,
-  alternates: { canonical: "/checkout" },
+  title: "Order your audit",
+  description: `Order your AI Visibility Audit: we email you a secure payment link, and the audit comes to your inbox, with a ${REFUND_DAYS}-day money-back guarantee.`,
+  alternates: { canonical: "/order" },
   robots: { index: false, follow: false },
 };
 
 const audit = OFFERS.find((o) => o.id === "audit")!;
-// Read at build, like the client token. The webhook secret is what lets
-// /api/paddle deliver by itself, which is the difference between "within
-// minutes" and "within 24 hours".
-const AUTO_DELIVERY = Boolean((process.env.PADDLE_WEBHOOK_SECRET ?? "").trim());
 
 const CheckIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", marginTop: 2, opacity: 0.8 }} aria-hidden="true">
@@ -27,23 +22,23 @@ const CheckIcon = () => (
 );
 
 /**
- * The audit's checkout page, and Paddle's default payment link.
- *
- * Exists only while Paddle checkout is on (NEXT_PUBLIC_PADDLE_CLIENT_TOKEN
- * set). Without it, anyone who lands here is sent to the contact form, which
- * is where every buy button points in that state.
+ * Where every "Get the audit" button lands (see `auditBuyPath` in
+ * lib/order.ts). There is no card checkout: the form takes the website and
+ * email, the owner is emailed the order, sends a payment request and runs the
+ * audit once it's paid. `?domain=` prefills the website.
  */
-export default function CheckoutPage() {
-  if (!CHECKOUT_ON) redirect("/contact?plan=audit");
+export default function OrderPage() {
   return (
     <div className="co-page">
-      <Eyebrow>Checkout</Eyebrow>
+      <Eyebrow>Order</Eyebrow>
       <h1 className="co-h1">
         Get your <span className="gradient-text-2">AI Visibility Audit</span>
       </h1>
-      <p className="co-lede">Tell us which website to check. You pay on the next screen, and the audit comes to your inbox.</p>
+      <p className="co-lede">
+        Tell us which website to check. We’ll email you a secure payment link, and the audit comes to your inbox once it’s paid.
+      </p>
       <div className="co-grid">
-        <CheckoutForm autoDelivery={AUTO_DELIVERY} price={audit.price} />
+        <AuditOrderForm price={audit.price} from={PAYMENT_LINK_FROM} within={PAYMENT_LINK_WITHIN} />
         <aside className="offer-card co-summary" aria-label="Your order">
           <div className="offer-tag">Your order</div>
           <div className="offer-name">{audit.name}</div>
@@ -61,6 +56,13 @@ export default function CheckoutPage() {
               </li>
             ))}
           </ul>
+          <ol className="co-steps" aria-label="How paying works">
+            <li>Send this form. Nothing is charged.</li>
+            <li>
+              Within {PAYMENT_LINK_WITHIN} we email you a secure {PAYMENT_LINK_FROM} payment link. Pay by card or bank transfer, no account needed.
+            </li>
+            <li>Your audit arrives within 24 hours of payment.</li>
+          </ol>
           <p className="co-guarantee">
             <strong>{REFUND_DAYS}-day money-back guarantee.</strong> Ask within {REFUND_DAYS} days of paying and you get the full {audit.price} back, no
             questions asked. <Link href="/refunds">How refunds work</Link>

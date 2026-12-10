@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
 import { BRAND } from "@/lib/theme";
-import { LEGAL_UPDATED, PADDLE, REFUND_DAYS } from "@/lib/legal";
+import { LEGAL_UPDATED, REFUND_DAYS } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Refund Policy",
@@ -36,14 +36,13 @@ export default function RefundsPage() {
 
       <h2>How to ask</h2>
       <p>
-        Orders on our website are sold by our reseller Paddle.com, the Merchant of Record. To ask
-        for a refund, go to <a href={PADDLE.buyerPortal}>paddle.net</a> and look up your order with
-        the email you used at checkout, or send us a message through the{" "}
-        <Link href="/contact">contact page</Link> and we’ll arrange it.
+        Reply to any email we’ve sent you, or send us a message through the{" "}
+        <Link href="/contact">contact page</Link>, from the email you ordered with, and we’ll
+        arrange it.
       </p>
       <p>
-        The refund goes back to the card or account you paid with. How long it takes to show up
-        depends on your bank.
+        The refund goes back through the payment provider you paid with, to the card or account
+        you used. How long it takes to show up depends on your bank.
       </p>
 
       <h2>Your other rights</h2>
