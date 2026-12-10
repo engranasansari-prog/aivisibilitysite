@@ -13,6 +13,15 @@ export type AssistantId = "chatgpt" | "gemini" | "claude" | "grok";
  */
 export type AssistantStatus = "cited" | "mentioned" | "absent" | "unavailable";
 
+/** How one answer talks about the business, in the answers that name it. */
+export type Tone = "positive" | "neutral" | "negative";
+
+/**
+ * One assistant's tone across all its answers: `mixed` when it spoke well of
+ * the business in one answer and warned buyers off in another.
+ */
+export type ToneSummary = Tone | "mixed";
+
 export type AssistantResult = {
   id: AssistantId;
   name: string;
@@ -21,8 +30,18 @@ export type AssistantResult = {
   rank: number | null;
   /** Share of the asked questions where the brand appeared (0–1). */
   hitRate: number;
-  /** Short quote from the answer supporting the finding. */
+  /**
+   * Short quote from the answer supporting the finding. When the tone is
+   * negative or mixed it is the criticism, so the quote explains the tone.
+   */
   evidence: string | null;
+  /**
+   * How this assistant talks about the business when it names it. Null when
+   * it never named the business, or the answers couldn't be read for tone
+   * (no model available); never guessed. Optional because results shared or
+   * signed before tone existed don't carry it.
+   */
+  tone?: ToneSummary | null;
   /** Competing brands this assistant named instead. */
   competitors: string[];
   /** Why it is unavailable, when it is. Always safe to show a visitor. */

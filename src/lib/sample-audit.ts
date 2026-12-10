@@ -1,6 +1,6 @@
 import type { AuditCell, AuditReport } from "./scan/audit";
 import { finishKit, type KitDraft } from "./scan/kit";
-import type { AssistantResult } from "./scan/types";
+import type { AssistantResult, Tone } from "./scan/types";
 import type { Page } from "./scan/web";
 
 /**
@@ -32,16 +32,16 @@ const QUESTIONS = [
 ];
 
 const _ = { named: false, rank: null } as const;
-const n = (rank: number): AuditCell => ({ named: true, rank });
+const n = (rank: number, tone: Tone): AuditCell => ({ named: true, rank, tone });
 // Columns: ChatGPT, Gemini, Claude, Grok.
 const GRID: AuditCell[][] = [
-  [n(6), n(2), _, _],
+  [n(6, "neutral"), n(2, "positive"), _, _],
   [_, _, _, _],
-  [n(4), n(3), n(5), _],
+  [n(4, "negative"), n(3, "positive"), n(5, "neutral"), _],
   [_, _, _, _],
-  [_, n(4), _, _],
+  [_, n(4, "neutral"), _, _],
   [_, _, _, _],
-  [_, n(2), _, _],
+  [_, n(2, "positive"), _, _],
   [_, _, _, _],
   [_, _, _, _],
   [_, _, _, null],
@@ -56,7 +56,8 @@ const RESULTS: AssistantResult[] = [
     status: "cited",
     rank: 4,
     hitRate: 0.2,
-    evidence: "Northwind Coffee Roasters also offers a monthly subscription, though with fewer options than Lumen Roastworks.",
+    evidence: "Northwind Coffee Roasters also offers a monthly subscription, though some reviews mention slow shipping on online orders.",
+    tone: "mixed",
     competitors: RIVALS,
     note: null,
   },
@@ -67,6 +68,7 @@ const RESULTS: AssistantResult[] = [
     rank: 2,
     hitRate: 0.4,
     evidence: "Northwind Coffee Roasters in East Austin roasts in small batches several times a week and sells bags at the counter.",
+    tone: "positive",
     competitors: RIVALS,
     note: null,
   },
@@ -77,6 +79,7 @@ const RESULTS: AssistantResult[] = [
     rank: 5,
     hitRate: 0.1,
     evidence: "Northwind Coffee Roasters — a smaller roaster with a rotating single-origin subscription.",
+    tone: "neutral",
     competitors: RIVALS.slice(0, 3),
     note: null,
   },

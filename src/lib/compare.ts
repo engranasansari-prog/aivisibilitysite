@@ -73,7 +73,7 @@ export const RIVALS: Rival[] = [
       {
         label: "What it measures",
         them: "How AI perceives your brand: sentiment, recognition, presence, share of voice and market role",
-        us: "Whether you’re named when customers ask for a recommendation, how high, and who’s named instead",
+        us: "Whether you’re named when customers ask for a recommendation, how high, in what tone, and who’s named instead",
       },
       {
         label: "Signing up",
@@ -83,7 +83,7 @@ export const RIVALS: Rival[] = [
       {
         label: "Checks what AI says about you",
         them: "Sentiment is scored; checking facts isn’t one of its five parts",
-        us: "Yes: what Gemini says about you, checked against your own website (all four assistants in the audit)",
+        us: "Yes: whether each answer speaks well or badly of you, and what Gemini says about you checked against your own website (all four assistants in the audit)",
       },
       {
         label: "Fixes",

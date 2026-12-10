@@ -1,5 +1,5 @@
 import { signPacked, verifyPacked } from "./sign";
-import type { AssistantId, AssistantStatus, ScanReport } from "./types";
+import type { AssistantId, AssistantStatus, ScanReport, ToneSummary } from "./types";
 
 /**
  * A scan result someone can send to a partner or a colleague: /r/<token>.
@@ -17,9 +17,13 @@ const CODE: Record<AssistantStatus, string> = { cited: "c", mentioned: "m", abse
 const STATUS: Record<string, AssistantStatus> = { c: "cited", m: "mentioned", a: "absent", u: "unavailable" };
 const NAMES: Record<AssistantId, string> = { chatgpt: "ChatGPT", gemini: "Google Gemini", claude: "Claude", grok: "Grok" };
 
+/** One letter per assistant row in `o`; "-" is no tone. Links made before tone existed have no `o`. */
+const TONE_CODE: Record<ToneSummary, string> = { positive: "p", neutral: "n", negative: "x", mixed: "m" };
+const TONE: Record<string, ToneSummary> = { p: "positive", n: "neutral", x: "negative", m: "mixed" };
+
 /** id, status, rank, hit rate %, in the audit (1/0), quote. */
 type Row = [AssistantId, string, number, number, number, string?];
-type Packed = { d: string; b: string; c: string; s: number; g: ScanReport["grade"]; t: number; r: Row[]; k: string[]; q: string[]; m: number; n: number };
+type Packed = { d: string; b: string; c: string; s: number; g: ScanReport["grade"]; t: number; r: Row[]; o?: string; k: string[]; q: string[]; m: number; n: number };
 
 export type SharedScan = {
   domain: string;
@@ -28,7 +32,16 @@ export type SharedScan = {
   score: number;
   grade: ScanReport["grade"];
   scannedAt: string;
-  results: { id: AssistantId; name: string; status: AssistantStatus; rank: number | null; hitRate: number; inAudit: boolean; evidence: string | null }[];
+  results: {
+    id: AssistantId;
+    name: string;
+    status: AssistantStatus;
+    rank: number | null;
+    hitRate: number;
+    inAudit: boolean;
+    evidence: string | null;
+    tone: ToneSummary | null;
+  }[];
   topCompetitors: string[];
   questions: string[];
   mentionCount: number;
@@ -50,6 +63,7 @@ export function shareToken(r: ScanReport): string | null {
       if (x.evidence && (x.status === "cited" || x.status === "mentioned")) row.push(cut(x.evidence, 180));
       return row;
     }),
+    ...(r.results.some((x) => x.tone) ? { o: r.results.map((x) => (x.tone ? TONE_CODE[x.tone] : "-")).join("") } : {}),
     k: r.topCompetitors.slice(0, 3).map((c) => cut(c, 60)),
     q: r.questions.slice(0, 3).map((q) => cut(q, 140)),
     m: r.mentionCount,
@@ -69,8 +83,9 @@ export function readShare(token: string): SharedScan | null {
     grade: p.g,
     scannedAt: new Date(p.t).toISOString(),
     results: p.r
-      .filter((row) => row[0] in NAMES && row[1] in STATUS)
-      .map(([id, st, rank, hit, audit, quote]) => ({
+      .map((row, i) => ({ row, tone: typeof p.o === "string" ? (TONE[p.o[i]] ?? null) : null }))
+      .filter(({ row }) => row[0] in NAMES && row[1] in STATUS)
+      .map(({ row: [id, st, rank, hit, audit, quote], tone }) => ({
         id,
         name: NAMES[id],
         status: STATUS[st],
@@ -78,6 +93,7 @@ export function readShare(token: string): SharedScan | null {
         hitRate: hit / 100,
         inAudit: audit === 1,
         evidence: quote ?? null,
+        tone: st === "c" || st === "m" ? tone : null,
       })),
     topCompetitors: p.k ?? [],
     questions: p.q ?? [],

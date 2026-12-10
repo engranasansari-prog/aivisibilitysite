@@ -12,10 +12,15 @@
 export function verdictFor(r: {
   mentionCount: number;
   checkedCount: number;
-  results: { status: string; rank: number | null; hitRate: number }[];
+  results: { status: string; rank: number | null; hitRate: number; tone?: string | null }[];
 }): string {
   if (r.checkedCount === 0) return "Nothing could be measured this time.";
   if (r.mentionCount === 0) return "Right now you are not in the conversation at all.";
+  // Being named as the one to avoid is worse than not being named: say so
+  // before anything about reach or rank.
+  if (r.results.some((x) => (x.status === "cited" || x.status === "mentioned") && x.tone === "negative")) {
+    return "You are named, but not in a good light: change what the assistants say about you first.";
+  }
   if (r.mentionCount < r.checkedCount) {
     return "There is real upside in the assistants that are missing you.";
   }
@@ -58,4 +63,24 @@ export function resultLabel(p: {
   }
   if (p.status === "absent") return { text: "Not mentioned", named: false };
   return { text: p.rank != null ? `Cited #${p.rank}` : "Mentioned", named: true };
+}
+
+/**
+ * How an assistant talks about the business, worded the same everywhere it
+ * appears (card, shared page, emails, audit, PDF). Null when there is
+ * nothing to say: not named, or the tone couldn't be read.
+ */
+export function toneLabel(tone: string | null | undefined): { text: string; kind: "good" | "plain" | "bad" } | null {
+  switch (tone) {
+    case "positive":
+      return { text: "Positive tone", kind: "good" };
+    case "neutral":
+      return { text: "Neutral tone", kind: "plain" };
+    case "mixed":
+      return { text: "Mixed tone", kind: "bad" };
+    case "negative":
+      return { text: "Negative tone", kind: "bad" };
+    default:
+      return null;
+  }
 }

@@ -1,5 +1,7 @@
 import { signToken } from "./sign";
-import { runAudit } from "./audit";
+import { runAudit, type AuditReport } from "./audit";
+import { auditViewUrl } from "./audit-link";
+import { auditPdfName, renderAuditPdf } from "@/lib/pdf/audit-pdf";
 import { auditEmail } from "@/lib/emails";
 import { leadInbox, sendMail } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
@@ -21,6 +23,28 @@ export const dateOf = (ms: number) => new Date(ms).toUTCString().slice(5, 16);
 
 const esc = (v: unknown) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/**
+ * The audit as a PDF for the email, or null if it can't be drawn in time:
+ * the email carries everything without it, so a PDF problem never holds an
+ * audit back.
+ */
+async function pdfFor(report: AuditReport, viewUrl: string | null): Promise<{ filename: string; content: Buffer } | null> {
+  try {
+    const content = await Promise.race([
+      renderAuditPdf(report, { viewUrl }),
+      new Promise<null>((r) => setTimeout(() => r(null), 12_000)),
+    ]);
+    if (!content) {
+      console.error(`[audit] ${report.domain}: the PDF took too long, sent without it`);
+      return null;
+    }
+    return { filename: auditPdfName(report), content };
+  } catch (err) {
+    console.error(`[audit] ${report.domain}: the PDF failed, sent without it`, err);
+    return null;
+  }
+}
 
 /** "sent": the customer has it · "unsent": it ran but their copy didn't go (the owner's copy says so) · "failed": nothing was sent. */
 export type Delivery = "sent" | "unsent" | "failed";
@@ -67,7 +91,14 @@ export async function deliverAudit(t: RunToken, opts: { retryUrl?: string | null
           { d: t.d, e: t.e, c: t.c, p: { s: report.score, n: namedAnswers, a: report.answersRead, t: report.generatedAt }, nb: Date.now() + RECHECK_AFTER },
           RECHECK_VALID,
         );
-    const mail = auditEmail(report, t.e, recheck ? { recheckUrl: `${SITE_URL}/api/audit?t=${recheck}`, recheckFrom: dateOf(Date.now() + RECHECK_AFTER) } : {});
+    // Its own web page (the link carries the audit, signed) and a PDF.
+    const viewUrl = auditViewUrl(report);
+    const pdf = await pdfFor(report, viewUrl);
+    const mail = auditEmail(report, t.e, {
+      ...(recheck ? { recheckUrl: `${SITE_URL}/api/audit?t=${recheck}`, recheckFrom: dateOf(Date.now() + RECHECK_AFTER) } : {}),
+      viewUrl,
+      pdf,
+    });
     const sent = await sendMail({ ...mail, replyTo: owner ?? undefined });
     if (owner) {
       await sendMail({

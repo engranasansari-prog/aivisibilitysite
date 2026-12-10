@@ -13,7 +13,7 @@ import { EASE, prefersReducedMotion } from "./motion/util";
  * audit from its hero, the sample audit is where it points, and the order
  * and thank-you pages shouldn't pull a buyer anywhere else.
  */
-const NO_STRIP = /^\/($|sample-audit|order|thanks)/;
+const NO_STRIP = /^\/($|sample-audit|audit\/|order|thanks)/;
 
 export default function Nav() {
   const pathname = usePathname();

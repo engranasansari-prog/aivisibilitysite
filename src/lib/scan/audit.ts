@@ -1,7 +1,7 @@
 import { configuredProviders, PROVIDERS } from "./providers";
 import { foldResults, gradeFor, nameKey, normalizeDomain, pooled, scoreFrom } from "./engine";
 import { analyzeAnswers, mentionsBrand, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
-import type { ScanReport } from "./types";
+import type { ScanReport, Tone } from "./types";
 import { tallySources, type SourceTally } from "./sources";
 import { compareWithSite, describeWith, type TruthCheck } from "./truth";
 import { draftKit, finishKit, type FixKit } from "./kit";
@@ -29,8 +29,11 @@ import { fetchPage, fetchSite, pageText } from "./web";
 
 export const AUDIT_QUESTIONS = 10;
 
-/** One question × assistant result. `null` when that assistant didn't answer. */
-export type AuditCell = { named: boolean; rank: number | null } | null;
+/**
+ * One question × assistant result. `null` when that assistant didn't answer.
+ * `tone` is how that answer talked about the business, when it named it.
+ */
+export type AuditCell = { named: boolean; rank: number | null; tone?: Tone | null } | null;
 
 export type AuditReport = ScanReport & {
   kind: "audit";
@@ -144,7 +147,7 @@ export async function runAudit(
   const grid: AuditCell[][] = profile.questions.map((q) =>
     results.map((r) => {
       const a = analyses.find((x) => x.assistant === r.id && x.question === q);
-      return a ? { named: a.mentioned, rank: a.mentioned ? a.rank : null } : null;
+      return a ? { named: a.mentioned, rank: a.mentioned ? a.rank : null, ...(a.mentioned && a.tone ? { tone: a.tone } : {}) } : null;
     }),
   );
 
@@ -260,3 +263,17 @@ export async function runAudit(
 
 /** How many assistants named the business in one row of the grid. */
 const a2n = (row: AuditCell[]) => row.filter((c) => c?.named).length;
+
+/**
+ * How the answers that named the business talked about it, counted over the
+ * whole grid. `unread` are named answers with no tone (none could be read).
+ */
+export function toneCounts(grid: AuditCell[][]): { positive: number; neutral: number; negative: number; unread: number } {
+  const out = { positive: 0, neutral: 0, negative: 0, unread: 0 };
+  for (const c of grid.flat()) {
+    if (!c?.named) continue;
+    if (c.tone === "positive" || c.tone === "neutral" || c.tone === "negative") out[c.tone] += 1;
+    else out.unread += 1;
+  }
+  return out;
+}

@@ -246,7 +246,7 @@ export const WHO_FOR: { icon: TradeIconName; name: string; ask: string; href: st
 
 /** The homepage's "Here's what you get": what the $199 audit contains, in the owner's words. */
 export const AUDIT_GETS: { title: string; body: string }[] = [
-  { title: "Four assistants, 40 answers", body: "ChatGPT, Gemini, Claude and Grok, each asked ten questions your buyers really ask." },
+  { title: "Four assistants, 40 answers", body: "ChatGPT, Gemini, Claude and Grok, each asked ten questions your buyers really ask, and how each one talks about you." },
   { title: "Who gets named instead", body: "Your share of voice against the rivals that come up, and up to five you choose." },
   { title: "Why they win", body: "The pages the assistants read before answering, each opened and checked for your name." },
   { title: "What AI gets wrong about you", body: "Every claim each assistant makes about your business, checked against your own website." },
@@ -323,12 +323,13 @@ export const OFFERS: Offer[] = [
     featured: true,
     features: [
       "ChatGPT, Gemini, Claude and Grok — 40 answers read",
+      "How each one talks about you: positive, neutral or negative",
       "Why they pick your competitors: the pages they read, checked for your name",
       "Fact-check: what each assistant gets wrong about you",
       "Fixes written for you: llms.txt, JSON-LD, 5 answers to publish",
       "Share of voice vs. up to 5 competitors you choose",
       "30-day re-check: then vs now",
-      "Delivered by email within 24 hours of payment",
+      "Delivered within 24 hours of payment: by email, as a PDF and on its own page",
     ],
   },
   {

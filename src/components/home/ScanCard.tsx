@@ -9,7 +9,7 @@ import TruthPanel from "./TruthPanel";
 import ScanQueued, { type QueuedScan } from "./ScanQueued";
 import ScanShare from "./ScanShare";
 import ScanCompare from "./ScanCompare";
-import { resultLabel, verdictFor } from "@/lib/scan/verdict";
+import { resultLabel, toneLabel, verdictFor } from "@/lib/scan/verdict";
 import { fixesFor } from "@/lib/scan/fixes";
 import { auditBuyPath } from "@/lib/order";
 import { scoreBand, track } from "@/lib/analytics";
@@ -43,6 +43,7 @@ type ScanResult = {
     rank: number | null;
     hitRate: number;
     evidence: string | null;
+    tone?: "positive" | "neutral" | "negative" | "mixed" | null;
     competitors: string[];
     note: string | null;
     attempted?: boolean;
@@ -496,6 +497,7 @@ export default function ScanCard({
             {result.results.map((p) => {
               const label = resultLabel(p);
               const badge = { text: label.text, tone: label.named ? ("accent" as const) : ("muted" as const) };
+              const tone = p.note ? null : toneLabel(p.tone);
               return (
                 <div
                   key={p.id}
@@ -514,6 +516,7 @@ export default function ScanCard({
                     <span style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>
                       {p.name}
                     </span>
+                    {tone && <span className={`tone-tag tone-${tone.kind}`}>{tone.text}</span>}
                     {p.inAudit ? (
                       <Link href="/pricing#audit" className="in-audit-link">
                         Checked in the $199 audit →
