@@ -29,7 +29,7 @@ const C = {
   card: "#ffffff",
   ink: "#15171c",
   muted: "#545a66",
-  faint: "#7c818c",
+  faint: "#646974", // 5.5:1 on white, 4.8:1 on the grey panels (#7c818c was 3.9:1)
   line: "#e6e2d8",
   lime: "#c8ff4d",
   limeInk: "#3f6212",

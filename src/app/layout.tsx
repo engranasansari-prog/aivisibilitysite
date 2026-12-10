@@ -72,9 +72,11 @@ export const metadata: Metadata = {
   category: "technology",
 };
 
+// The site has one light theme: the browser's own bars and form controls
+// should match the paper ground, not a dark theme it never shows.
 export const viewport: Viewport = {
-  themeColor: "#08090B",
-  colorScheme: "dark",
+  themeColor: "#f7f5f0",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

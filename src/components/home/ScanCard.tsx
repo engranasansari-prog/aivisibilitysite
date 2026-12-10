@@ -283,7 +283,7 @@ export default function ScanCard({
             }}
           >
             {[
-              "No credit card",
+              "Free, no sign-up",
               // Says what the free scan genuinely asks, not what the category
               // or the paid audit covers. Promising four and checking one is
               // the overclaim this product exists to call out.
@@ -293,7 +293,7 @@ export default function ScanCard({
                   ? "All 4 assistants checked live"
                   : `${freeNames.join(" & ")} checked free`,
               ...(freeNames.length > 0 && freeNames.length < 4 ? ["All four in the audit"] : []),
-              "Real measured results",
+              "Measured, never made up",
             ].map((t) => (
               <span key={t} className="trust-item">
                 {t}

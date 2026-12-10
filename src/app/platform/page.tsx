@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/platform" },
   title: "Platform & How It Works",
   description:
-    "Your command center for AI visibility: tracking, competitor benchmarking, AEO, GEO and local — plus exactly how an engagement runs, step by step.",
+    "How SeenVia measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, plus exactly how an engagement runs, step by step.",
 };
 
 const dashCardStyle: CSSProperties = {

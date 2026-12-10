@@ -83,7 +83,9 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/app/api/paddle/` + `src/lib/paddle-webhook.ts` + `src/lib/scan/deliver.ts` | Paddle's `transaction.completed` webhook. Checks the `Paddle-Signature` HMAC (raw body, 5-min window), then, for the audit's price with a website and email in the custom data, runs the audit and emails it — the same `deliverAudit` the owner's run link uses. Anything else (another price, a payment made outside the checkout, email off) emails the owner instead. Answers 503 without `PADDLE_WEBHOOK_SECRET`. |
 | `src/app/thanks/` + `src/components/OrderForm.tsx` | After payment. `?paid=1` (from `/checkout`) only confirms: the details came with the payment. Anything else (a payment link, Payoneer, done-for-you) gets the order form: website + competitors, posted as a `kind: "order"` lead that emails the owner a one-click run link. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, plus the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
-| `src/components/home/Hero.tsx` | The first screen: "New" pill → headline → the free scan card (above the fold on every screen size) on the left, the answer stage on the right. While a scan is on screen (`data-scan="on"`) the headline and stage step aside and the card takes the hero; the hero then scrolls the card under the nav only if it isn't already there. |
+| `src/components/home/Hero.tsx` | The first screen: "New" pill → headline → the free scan card (above the fold on every screen size) on the left, the answer stage on the right. **No entrance animation**: it is server-rendered and visible at first paint (the old one left phones blank for ~3s until JavaScript loaded); the motion lives in the answer stage. The handwritten "free · 30 sec" note uses Caveat, self-hosted in `src/app/fonts/` (OFL) and loaded only by the home page. While a scan is on screen (`data-scan="on"`) the headline and stage step aside and the card takes the hero; the hero then scrolls the card under the nav only if it isn't already there. |
+| `src/app/page.tsx` | Home order: hero → ticker → `WhoItsFor` (six trades and what their customers ask) → product tour → `WhatYouGet` (the $199 audit in a phone, built from `SAMPLE_AUDIT`) → the shift → the platform → methodology → `PricingPreview` (three offers from `OFFERS`) → five FAQs (`HOME_FAQS`) → closing CTA. Copy for the new blocks is `WHO_FOR`, `AUDIT_GETS`, `HOME_FAQS` in `content.ts`. |
+| `src/components/Nav.tsx` | Nav plus the dark top strip pointing to `/sample-audit` (not on home, the sample, checkout or thanks); while the strip shows, the floating header sits 38px lower. |
 | `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the answer stage's visual language, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The solutions diagram and the company note carry Via too. |
 | `vercel.json` + `scripts/vercel-ignore.sh` | Ignored Build Step: only the live project (`aivisibilitysite-tsrf`) builds; the three spare projects connected to this repo are skipped. Fails safe — anything it can't positively identify as a spare builds. |
 | `src/components/home/AnswerStage.tsx` | The hero visual: one buyer question, four assistants' answers dealt like cards (3D tilt toward the pointer, radar sweep, floating chips). The front card plays out — question types, answers arrive, Via highlights "Your Brand" or flags it missing. An illustration and labelled as one: the brand is "Your Brand", every other business is made up. Cards stay opaque (a translucent card ghosts the answer behind it); back cards show only their assistant's name. Pauses off screen; frozen under reduced motion. |
@@ -164,12 +166,14 @@ site would be far worse than one duplicate being crawled.
 ## Re-recording the product tour
 
 `public/media/tour.{mp4,webm}` is Chromium driving the real interface. The
-scan result in it is an example for "yourbrand.com" served to the browser, and
-the tour badge says "Real interface · example result" — so it can be refreshed
-after any visual change without a live four-assistant scan, and without
-presenting an invented number as a measurement of a real business. Steps and
-the exact ffmpeg commands are at the top of `scripts/record-tour.mjs`. Keep it
-under ~1.5MB and keep the poster as the video's own first frame.
+scan result and the fact-check in it are an example for "yourbrand.com" served
+to the browser, and the tour badge says "Real interface · example result" — so
+it can be refreshed after any visual change without a live scan, and without
+presenting an invented number as a measurement of a real business. The video
+**opens on the finished result** (the recording is rotated, cross-faded where
+it wraps), so the poster already shows what a visitor gets. Steps and the exact
+ffmpeg commands are at the top of `scripts/record-tour.mjs`. Keep it under
+~1.5MB and keep the poster as the video's own first frame.
 
 ## Before shipping
 
