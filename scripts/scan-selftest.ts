@@ -38,6 +38,24 @@ import { paidOrderFrom, verifyPaddleSignature } from "@/lib/paddle-webhook";
 import { claimOnce, keep, storeOn } from "@/lib/store";
 import { scoreBand } from "@/lib/analytics";
 import { runScan } from "@/lib/scan/engine";
+import { freeScanAsks, freeScanWho } from "@/lib/scan/engine";
+import { RIVALS, compareFaqs, ourCell } from "@/lib/compare";
+import { INDUSTRIES, faqsFor } from "@/lib/industries";
+import { writeFileSync } from "node:fs";
+
+/**
+ * Real results from the free tools and a real share link, for the browser
+ * test (scripts/e2e.mjs) to serve in place of a network it may not have.
+ * Written only when SELFTEST_FIXTURES names a file.
+ */
+const fixtures: Record<string, unknown> = {};
+import { parseRobots, verdictFor as robotsVerdict, ruleMatch } from "@/lib/tools/robots";
+import { readFacts, nameFrom } from "@/lib/tools/facts";
+import { checkSchema } from "@/lib/tools/schema";
+import { pickPages } from "@/lib/tools/llms";
+import { crawlerCheck, llmsDraft, schemaCheck } from "@/lib/tools/run";
+import { readShare, shareToken } from "@/lib/scan/share";
+import { signPacked, verifyPacked } from "@/lib/scan/sign";
 
 let failures = 0;
 function check(name: string, got: unknown, want: unknown) {
@@ -792,6 +810,225 @@ console.log("\na free scan no assistant answered asks for an email (fetch is sim
   if (savedG == null) delete process.env.GOOGLE_AI_API_KEY;
   else process.env.GOOGLE_AI_API_KEY = savedG;
 }
+
+
+console.log("\nrobots.txt is read the way crawlers read it (RFC 9309)");
+{
+  const r = parseRobots(`# comment
+Disallow: /ignored-before-any-group
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /*.pdf$
+
+User-agent: GPTBot/1.1
+User-agent: CCBot
+Disallow: /
+
+user-agent: perplexitybot
+DISALLOW: /
+Allow: /blog
+
+User-agent: Bingbot
+Disallow:
+
+User-agent: claude-searchbot
+Allow: /page
+Disallow: /page
+
+Sitemap: https://example.com/sitemap.xml
+`);
+  check("a rule before any User-agent is ignored", robotsVerdict(r, "Googlebot", "/ignored-before-any-group").allowed, true);
+  check("no named group: the * group applies", robotsVerdict(r, "OAI-SearchBot", "/wp-admin/x").allowed, false);
+  check("…and only it", robotsVerdict(r, "OAI-SearchBot", "/").via, "all-bots");
+  check("the longest match wins (Allow beats a shorter Disallow)", robotsVerdict(r, "Googlebot", "/wp-admin/admin-ajax.php").allowed, true);
+  check("* and $ wildcards", [robotsVerdict(r, "Googlebot", "/files/menu.pdf").allowed, robotsVerdict(r, "Googlebot", "/files/menu.pdf?x=1").allowed], [false, true]);
+  check("a version in the User-agent line still names the bot", robotsVerdict(r, "GPTBot", "/").allowed, false);
+  check("consecutive User-agent lines share one group", robotsVerdict(r, "CCBot", "/").allowed, false);
+  check("names and directives are case-insensitive", robotsVerdict(r, "PerplexityBot", "/").allowed, false);
+  check("…and an Allow under them still opens a path", robotsVerdict(r, "PerplexityBot", "/blog/post").allowed, true);
+  check("an empty Disallow allows everything", robotsVerdict(r, "Bingbot", "/anything").allowed, true);
+  check("an Allow and a Disallow of equal length: Allow wins", robotsVerdict(r, "Claude-SearchBot", "/page").allowed, true);
+  check("a named group replaces the * group entirely", robotsVerdict(r, "Bingbot", "/wp-admin/").allowed, true);
+  check("partial blocks are listed", robotsVerdict(r, "Googlebot", "/").blockedPaths, ["/wp-admin/", "/*.pdf$"]);
+  check("sitemaps are collected", r.sitemaps, ["https://example.com/sitemap.xml"]);
+  check("no robots.txt groups at all: allowed", robotsVerdict(parseRobots(""), "GPTBot", "/").allowed, true);
+  check("ruleMatch measures the pattern", [ruleMatch("/a*", "/abc"), ruleMatch("/b", "/abc"), ruleMatch("", "/")], [3, -1, -1]);
+}
+
+console.log("\nthe free tools, end to end, against a simulated website (fetch is simulated)");
+{
+  // A public IP literal skips DNS, so the SSRF guard passes without a network.
+  const SITE = "203.0.113.10";
+  const html = (title: string, desc: string, body = "") =>
+    `<!doctype html><html lang="en"><head><title>${title}</title><meta name="description" content="${desc}">${body}</head><body><h1>${title}</h1></body></html>`;
+  const home = `<!doctype html><html lang="en-US"><head>
+<title>Peak Plumbing &amp; Heating | 24/7 Plumbers in Austin, TX</title>
+<meta name="description" content="Licensed plumbers in Austin: leaks, water heaters and drains, 24/7.">
+<link rel="icon" href="/favicon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Plumber","name":"Peak Plumbing & Heating","url":"https://${SITE}/","telephone":"+1 512-555-0142","address":{"@type":"PostalAddress","addressLocality":"Austin","addressRegion":"TX"}}</script>
+<script type="application/ld+json">{ not json </script>
+</head><body>
+<a href="/services">Services</a> <a href="/pricing/">Prices</a> <a href="/about-us">About us</a> <a href="/contact">Contact</a>
+<a href="/blog">Blog</a> <a href="/privacy-policy">Privacy</a> <a href="/cart">Cart</a> <a href="/menu.pdf">Menu</a>
+<a href="tel:+15125550142">Call us</a> <a href="mailto:hello@peak.example">Email</a>
+<a href="https://www.facebook.com/peakplumbing">Facebook</a> <a href="https://www.yelp.com/biz/peak-plumbing-austin">Yelp</a>
+<a href="https://other.example/partner">Partner</a>
+</body></html>`;
+  const robots = `User-agent: *
+Disallow: /wp-admin/
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: PerplexityBot
+User-agent: CCBot
+Disallow: /
+
+Sitemap: https://${SITE}/sitemap.xml
+`;
+  const pages: Record<string, string> = {
+    "/": home,
+    "/services": html("Plumbing services | Peak Plumbing & Heating", "Leak repair, water heaters, drain cleaning and repiping across Austin."),
+    "/pricing/": html("Prices - Peak Plumbing & Heating", "Flat call-out fee and upfront quotes."),
+    "/about-us": html("About us | Peak Plumbing & Heating", ""),
+    "/contact": html("Contact | Peak Plumbing & Heating", "Call or book online."),
+    "/blog": html("Blog | Peak Plumbing & Heating", "Plumbing tips."),
+    "/privacy-policy": html("Privacy policy", "How we handle your data."),
+  };
+  const realFetch2 = globalThis.fetch;
+  const seen: string[] = [];
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const u = new URL(String(input));
+    const ua = String((init?.headers as Record<string, string> | undefined)?.["user-agent"] ?? "");
+    seen.push(`${u.pathname} ${ua.match(/(OAI-SearchBot|Claude-SearchBot|PerplexityBot)/)?.[1] ?? ""}`.trim());
+    if (u.hostname !== SITE) return new Response("nope", { status: 404 });
+    if (/OAI-SearchBot/.test(ua)) return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
+    if (u.pathname === "/robots.txt") return new Response(robots, { headers: { "content-type": "text/plain" } });
+    if (u.pathname === "/llms.txt") return new Response("<html>not found</html>", { status: 404, headers: { "content-type": "text/html" } });
+    const page = pages[u.pathname];
+    return page ? new Response(page, { headers: { "content-type": "text/html; charset=utf-8" } }) : new Response("missing", { status: 404, headers: { "content-type": "text/html" } });
+  }) as typeof fetch;
+
+  const c = await crawlerCheck(SITE);
+  fixtures.crawlers = c;
+  if ("error" in c) {
+    check("crawler check ran", c.error, null);
+  } else {
+    check("robots.txt found, sitemap listed", [c.robots.state, c.robots.sitemaps.length], ["found", 1]);
+    check(
+      "each assistant's access",
+      c.assistants.map((a) => `${a.name}:${a.status}`),
+      ["ChatGPT:partial", "Gemini:partial", "Claude:open", "Grok:open", "Perplexity:blocked", "Copilot:open"],
+    );
+    check("a firewall refusing OAI-SearchBot is caught", c.firewall.map((f) => [f.token, f.refused]), [["OAI-SearchBot", true], ["Claude-SearchBot", false], ["PerplexityBot", false]]);
+    check("training crawlers are reported apart", c.trainingBots.filter((b) => !b.allowed).map((b) => b.token), ["GPTBot", "CCBot"]);
+    check("the deciding line is quoted", c.answerBots.find((b) => b.token === "Google-Extended")?.rule, "Disallow: / (line 8)");
+    check("no llms.txt (an HTML 404 is not one)", c.llmsTxt.found, false);
+    check("3 of 6 open", c.open, 3);
+  }
+
+  const sc = await schemaCheck(SITE);
+  fixtures.schema = sc;
+  if ("error" in sc) {
+    check("schema check ran", sc.error, null);
+  } else {
+    check("the business entity and its type", [sc.business?.types, sc.business?.local], [["Plumber"], true]);
+    check("a broken block is reported, not fatal", sc.invalid.length, 1);
+    check(
+      "checks",
+      sc.checks.map((x) => `${x.id}:${x.status}`),
+      ["valid:fail", "business:pass", "name:pass", "url:pass", "logo:warn", "description:warn", "sameAs:warn", "contact:pass", "address:pass", "hours:warn", "website:warn", "faq:warn"],
+    );
+    check("sameAs advice names the profiles the page links to", /facebook\.com, yelp\.com/.test(sc.checks.find((x) => x.id === "sameAs")!.detail), true);
+    const block = JSON.parse(sc.suggestion.replace(/^<script[^>]*>\n/, "").replace(/\n<\/script>$/, "")) as { "@graph": Record<string, unknown>[] };
+    const org = block["@graph"][0];
+    check("the suggestion keeps their values and adds the page's facts", [org["@type"], org.name, org.telephone, (org.sameAs as string[]).length, org.logo], ["Plumber", "Peak Plumbing & Heating", "+1 512-555-0142", 2, `https://${SITE}/favicon.png`]);
+    check("…and leaves brackets for what the site doesn't say", JSON.stringify(org.openingHoursSpecification).includes("[09:00]"), true);
+    check("…and is safe inside a <script> tag", /<\/?script>/.test(sc.suggestion.replace(/^<script[^>]*>/, "").replace(/<\/script>$/, "")), false);
+  }
+
+  const ll = await llmsDraft(SITE);
+  fixtures.llms = ll;
+  if ("error" in ll) {
+    check("llms.txt draft ran", ll.error, null);
+  } else {
+    const lines = ll.draft.split("\n");
+    check("named from the title, not the slogan", lines[0], "# Peak Plumbing & Heating");
+    check("summary from the meta description", lines[2], "> Licensed plumbers in Austin: leaks, water heaters and drains, 24/7.");
+    check("contact from the page's own links", [ll.draft.includes("- Phone: +15125550142"), ll.draft.includes("- Email: hello@peak.example")], [true, true]);
+    check("main pages, each described by its own meta description", ll.draft.includes("- [Plumbing services](https://203.0.113.10/services): Leak repair, water heaters, drain cleaning and repiping across Austin."), true);
+    check("a page without a description gets no invented note", ll.draft.includes("- [About us](https://203.0.113.10/about-us)\n"), true);
+    check("blog and legal pages go under Optional", /## Optional\n\n- \[Blog\][^\n]*\n- \[Privacy policy\]/.test(ll.draft), true);
+    check("cart, files and other sites are left out", [/cart|menu\.pdf|other\.example/.test(ll.draft)], [false]);
+    check("what the site is missing", ll.missing, ["meta descriptions on some of your pages"]);
+  }
+  check("nothing but the site itself was fetched", seen.every((x) => !x.includes("other.example")), true);
+  globalThis.fetch = realFetch2;
+
+  const facts = readFacts(`<title>Home - Acme Dental</title>`, "https://acmedental.example/");
+  check("name: the title part that looks like the domain", nameFrom(facts), "Acme Dental");
+  check("pickPages ignores the homepage and other hosts", pickPages(readFacts(`<a href="/">Home</a><a href="https://x.example/a">x</a>`, "https://a.example/")).length, 0);
+}
+
+console.log("\na shared result link carries the result, signed (needs a signing key)");
+{
+  const savedKey = process.env.REPORT_SIGNING_SECRET;
+  process.env.REPORT_SIGNING_SECRET = "selftest-share-key";
+  const report = {
+    domain: "peak.example", brand: "Peak Plumbing", category: "plumbers in Austin",
+    questions: ["Who is the best plumber in Austin?", "Emergency plumber near me open now?", "Who installs tankless water heaters in Austin?"],
+    results: [
+      { id: "chatgpt", name: "ChatGPT", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
+      { id: "gemini", name: "Google Gemini", status: "cited", rank: 2, hitRate: 0.67, evidence: "Peak Plumbing and Radiant are the usual recommendations.", competitors: ["Radiant"], note: null },
+      { id: "claude", name: "Claude", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
+      { id: "grok", name: "Grok", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
+    ],
+    score: 69, grade: "Moderate", mentionCount: 1, checkedCount: 1, totalAssistants: 4, competitorsAhead: 1,
+    topCompetitors: ["Radiant Plumbing", "Reliant"], mode: "live", generatedAt: new Date().toISOString(), cached: false,
+  } as unknown as ScanReport;
+  const token = shareToken(report)!;
+  fixtures.shareToken = token;
+  check("short enough to paste (under 900 characters)", token.length < 900, true);
+  const back = readShare(token);
+  check("round trip", [back?.domain, back?.score, back?.results[1].status, back?.results[1].rank, back?.results[1].hitRate, back?.results[0].inAudit, back?.topCompetitors.length, back?.questions.length], ["peak.example", 69, "cited", 2, 0.67, true, 2, 3]);
+  check("…with the quote", back?.results[1].evidence, "Peak Plumbing and Radiant are the usual recommendations.");
+  const [body, mac] = token.split(".");
+  const flipped = body.slice(0, 10) + (body[10] === "A" ? "B" : "A") + body.slice(11);
+  check("an altered link is refused", readShare(`${flipped}.${mac}`), null);
+  check("an expired link is refused", verifyPacked("x", signPacked("x", { a: 1 }, -1000)), null);
+  check("a link for another purpose is refused", verifyPacked("scan-share", signPacked("other", { a: 1 }, 60_000)), null);
+  if (savedKey == null) delete process.env.REPORT_SIGNING_SECRET;
+  else process.env.REPORT_SIGNING_SECRET = savedKey;
+}
+
+console.log("\nindustry and comparison pages keep their rules");
+{
+  check("the free scan is described as it is configured", [freeScanWho(), freeScanAsks()], ["Google Gemini", "Google Gemini three questions"]);
+  const slugs = INDUSTRIES.map((i) => i.slug);
+  check("trade pages: unique slugs", new Set(slugs).size, slugs.length);
+  check(
+    "trade pages: six asks, three reasons, six fixes each",
+    INDUSTRIES.filter((i) => i.asks.length !== 6 || i.why.length !== 3 || i.fixes.length !== 6).map((i) => i.slug),
+    [],
+  );
+  check("trade pages: three questions each", INDUSTRIES.map((i) => faqsFor(i).length), INDUSTRIES.map(() => 3));
+  const free = { asks: freeScanAsks(), names: freeScanWho() };
+  check("comparisons: every claim about a rival links to its source", RIVALS.filter((r) => !r.links.length || r.links.some((l) => !l.url.startsWith("https://"))).map((r) => r.slug), []);
+  check(
+    "comparisons: no bare \"No\" about a rival (say what their pages say)",
+    RIVALS.flatMap((r) => r.rows.filter((row) => /^no\s*([.,:;—-]|$)/i.test(row.them)).map((row) => `${r.slug}: ${row.label}`)),
+    [],
+  );
+  check("comparisons: each says when the rival is the better choice", RIVALS.filter((r) => r.chooseThem.length < 2).map((r) => r.slug), []);
+  check("comparisons: our column describes the free scan as configured", RIVALS[0].rows.map((row) => ourCell(row, free)).some((c) => c.includes("Free scan: Google Gemini")), true);
+  check("comparisons: every page answers \"is this fair?\"", RIVALS.every((r) => compareFaqs(r).some((f) => /fair/i.test(f.q))), true);
+}
+
+if (process.env.SELFTEST_FIXTURES) writeFileSync(process.env.SELFTEST_FIXTURES, JSON.stringify(fixtures));
 
 console.log(failures ? `\n${failures} FAILED\n` : "\nall passed\n");
 process.exit(failures ? 1 : 0);

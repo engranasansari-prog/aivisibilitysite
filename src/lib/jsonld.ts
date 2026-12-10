@@ -119,7 +119,7 @@ export const serviceCatalogueLd = {
     ["Competitor Benchmarking", "Rank against rivals prompt-by-prompt and see who wins each answer and why."],
     ["Answer Engine Optimization (AEO)", "Structure content and schema so assistants quote you as the direct answer."],
     ["Generative Engine Optimization (GEO)", "Shape how generative models understand your entities, expertise and reputation."],
-    ["Local AI Visibility", "Win near-me and local-intent answers across assistants and AI maps."],
+    ["Local AI Visibility", "Win near-me and local-intent answers across the assistants your customers ask."],
     ["Done-for-you AI Visibility", "We implement the fixes and re-audit monthly to show what moved."],
   ].map(([name, description]) => ({
     "@type": "Offer",
@@ -164,5 +164,30 @@ export function articleLd(a: {
     author: { "@id": `${SITE_URL}/#organization` },
     publisher: { "@id": `${SITE_URL}/#organization` },
     mainEntityOfPage: abs(a.path),
+  };
+}
+
+/** FAQPage for any list of questions shown on the page. */
+export function faqLd(items: { q: string; a: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+}
+
+/** A free tool, as a web application that costs nothing. */
+export function toolLd(t: { name: string; path: string; description: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: t.name,
+    url: abs(t.path),
+    description: t.description,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    publisher: { "@id": `${SITE_URL}/#organization` },
   };
 }

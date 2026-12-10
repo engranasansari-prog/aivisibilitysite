@@ -13,15 +13,24 @@
  * machine-readable routes, the 404 page and the mobile menu. Exits non-zero
  * if anything fails.
  *
+ * The free tools, the shared-result page and the compare flow are driven with
+ * real results from the tools' own code, which the scan self-test produces
+ * against its simulated website (this sandbox has no outbound network, and a
+ * live website would make the run depend on someone else's server). Locally,
+ * start the server with REPORT_SIGNING_SECRET=selftest-share-key so the
+ * self-test's share link opens.
+ *
  * Against a deployed site the steps that submit a form are skipped unless
  * E2E_SEND_LEADS=1: each one is a real lead, and once mail is on it lands in
  * the owner's inbox (the order step would also email an @example.com address).
  * Scans still run there, and each fresh one is a few cents of API spend.
  */
-import { existsSync, mkdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const BASE_URL = process.env.E2E_BASE ?? "http://localhost:3000";
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(BASE_URL);
@@ -233,7 +242,7 @@ async function leadStep(name, fn) {
   });
 
   // ── 4. navigation ─────────────────────────────────────────────────────
-  for (const label of ["Platform", "Solutions", "Pricing", "Company"]) {
+  for (const label of ["Platform", "Solutions", "Pricing", "Free tools", "Company"]) {
     await step(`nav: ${label}`, async () => {
       await p.goto(BASE + "/", { waitUntil: "domcontentloaded" });
       await p.locator(`.nav-center a:has-text("${label}")`).click();
@@ -544,8 +553,200 @@ async function leadStep(name, fn) {
     if (top < -5 || top > 500) throw new Error(`card at ${Math.round(top)}px`);
   });
 
+  // ── 7b. free tools, shared results, trade and comparison pages ────────
+  // Real results from the tools' own code (see the note at the top).
+  const fx = (() => {
+    const file = join(OUT, "fixtures.json");
+    spawnSync(process.execPath, ["--experimental-strip-types", "--import", "./scripts/ts-resolve-register.mjs", "scripts/scan-selftest.ts"], {
+      cwd: fileURLToPath(new URL("..", import.meta.url)),
+      env: { ...process.env, SELFTEST_FIXTURES: file },
+      encoding: "utf8",
+    });
+    try {
+      return JSON.parse(readFileSync(file, "utf8"));
+    } catch {
+      return null;
+    }
+  })();
+  if (!fx) bad("tool fixtures", "npm run test:scan did not write them: run it to see why");
+  const json = (body) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE }).catch(() => {});
+
+  await step("tools: the index lists all three", async () => {
+    await p.goto(BASE + "/tools", { waitUntil: "networkidle" });
+    const n = await p.locator(".tl-tool-card").count();
+    if (n < 3) throw new Error(`${n} tools listed`);
+  });
+  for (const slug of ["ai-crawler-checker", "llms-txt-generator", "schema-checker"]) {
+    await step(`tools: /tools/${slug} has its form`, async () => {
+      await p.goto(BASE + "/tools/" + slug, { waitUntil: "networkidle" });
+      if (!(await p.locator("h1").count()) || !(await p.locator(".tl-form input").isVisible())) throw new Error("no form");
+    });
+  }
+  await step("tools: a bad address gets a plain error", async () => {
+    await p.goto(BASE + "/tools/ai-crawler-checker", { waitUntil: "networkidle" });
+    await p.locator(".tl-form input").fill("not a domain");
+    await p.locator(".tl-form button").click();
+    await p.waitForSelector(".tl-error", { timeout: 10000 });
+    return await p.locator(".tl-error").innerText();
+  });
+  if (fx) {
+    await p.route("**/api/tools/crawlers", (r) => r.fulfill(json(fx.crawlers)));
+    await p.route("**/api/tools/llms", (r) => r.fulfill(json(fx.llms)));
+    await p.route("**/api/tools/schema", (r) => r.fulfill(json(fx.schema)));
+    await step("tools: the crawler check shows each assistant", async () => {
+      await p.locator(".tl-form input").fill("peak.example");
+      await p.locator(".tl-form button").click();
+      await p.waitForSelector(".tl-result", { timeout: 10000 });
+      const t = await p.locator(".tl-result").innerText();
+      for (const n of ["ChatGPT", "Gemini", "Claude", "Grok", "Perplexity", "Copilot"]) if (!t.includes(n)) throw new Error("missing " + n);
+      const next = await p.locator('.tl-result a[href^="/?scan="]').count();
+      if (!next) throw new Error("no link on to the free scan");
+      return `${fx.crawlers.open} of 6 open`;
+    });
+    await step("tools: the llms.txt draft downloads", async () => {
+      await p.goto(BASE + "/tools/llms-txt-generator", { waitUntil: "networkidle" });
+      await p.locator(".tl-form input").fill("peak.example");
+      await p.locator(".tl-form button").click();
+      await p.waitForSelector(".tl-result pre", { timeout: 10000 });
+      const pre = await p.locator(".tl-result pre").innerText();
+      if (!pre.startsWith("# Peak Plumbing")) throw new Error("draft starts: " + pre.slice(0, 40));
+      const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 5000 }), p.locator('.tl-result button:has-text("Download")').click()]);
+      return dl.suggestedFilename();
+    });
+    await step("tools: a link with ?domain= runs the check by itself", async () => {
+      await p.goto(BASE + "/tools/schema-checker?domain=peak.example", { waitUntil: "networkidle" });
+      await p.waitForSelector(".tl-result", { timeout: 10000 });
+      const code = await p.locator(".tl-result pre").first().innerText();
+      if (!code.includes("application/ld+json")) throw new Error("no ready-to-paste block");
+    });
+    await p.unroute("**/api/tools/crawlers");
+    await p.unroute("**/api/tools/llms");
+    await p.unroute("**/api/tools/schema");
+  }
+
+  await step("share: a forged result gets no link", async () => {
+    const r = await p.request.post(BASE + "/api/share", { data: { report: { domain: "forged.example", score: 99, sig: "forged" } } });
+    if (r.status() < 400) throw new Error(`answered ${r.status()}`);
+    return String(r.status());
+  });
+  await step("share: a broken link explains itself", async () => {
+    const res = await p.goto(BASE + "/r/not-a-real-link", { waitUntil: "networkidle" });
+    const t = await p.evaluate(() => document.body.innerText);
+    if (res.status() >= 500) throw new Error(`status ${res.status()}`);
+    if (!/expired|no longer|can.t be (read|opened)/i.test(t)) throw new Error("no explanation shown");
+    const robots = await p.locator('meta[name="robots"]').getAttribute("content");
+    if (!/noindex/.test(robots ?? "")) throw new Error("shared results must not be indexed");
+  });
+  if (fx && LOCAL) {
+    await step("share: a shared link shows the result, with a preview image", async () => {
+      await p.goto(BASE + "/r/" + fx.shareToken, { waitUntil: "networkidle" });
+      const t = await p.evaluate(() => document.body.innerText);
+      if (/expired|no longer/i.test(t)) throw new Error("link refused: start the server with REPORT_SIGNING_SECRET=selftest-share-key");
+      if (!t.includes("peak.example") || !t.includes("69")) throw new Error("result not shown");
+      const og = await p.locator('meta[property="og:image"]').first().getAttribute("content");
+      const img = await p.request.get(og.replace(/^https?:\/\/[^/]+/, BASE));
+      if (img.status() !== 200 || !/image\//.test(img.headers()["content-type"] ?? "")) throw new Error(`preview image ${img.status()}`);
+    });
+  }
+
+  // The scan itself is simulated here (its real run is section 2): an
+  // example result for whichever website is typed, a stronger one for the
+  // competitor.
+  const exampleReport = (domain, score) => ({
+    domain,
+    brand: domain.split(".")[0],
+    category: "plumbers in Austin",
+    questions: ["Who is the best plumber in Austin?", "Emergency plumber near me open now?", "Who installs tankless water heaters?"],
+    results: [
+      { id: "chatgpt", name: "ChatGPT", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
+      { id: "gemini", name: "Google Gemini", status: score > 50 ? "cited" : "absent", rank: score > 50 ? 2 : null, hitRate: score > 50 ? 0.67 : 0, evidence: score > 50 ? `${domain} is a common pick.` : null, competitors: ["Radiant Plumbing"], note: null },
+      { id: "claude", name: "Claude", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
+      { id: "grok", name: "Grok", status: "unavailable", rank: null, hitRate: 0, evidence: null, competitors: [], note: "Checked in the full audit", inAudit: true },
+    ],
+    score, grade: score > 50 ? "Moderate" : "Low", mentionCount: score > 50 ? 1 : 0, checkedCount: 1, totalAssistants: 4,
+    competitorsAhead: 1, topCompetitors: ["Radiant Plumbing"], mode: "live", generatedAt: new Date().toISOString(), cached: false, sig: "example",
+  });
+  const shared = [];
+  await p.route("**/api/scan", async (r) => {
+    const { domain } = JSON.parse(r.request().postData() || "{}");
+    await r.fulfill(json(exampleReport(domain, /rival/.test(domain) ? 82 : 41)));
+  });
+  await p.route("**/api/truth", (r) => r.fulfill(json({ siteRead: false, results: [] })));
+  await p.route("**/api/share", async (r) => {
+    shared.push(JSON.parse(r.request().postData() || "{}").report?.domain);
+    await r.fulfill(json({ url: BASE + "/r/" + (fx?.shareToken ?? "example") }));
+  });
+  await step("scan: a result can be shared as a link", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await p.fill('input[aria-label="Your website"]', "yourbrand.example");
+    await p.locator("#scan form button").first().click();
+    await p.locator("#scan").getByText(/\/100/).first().waitFor({ timeout: 20000 });
+    await p.locator('#scan button:has-text("Share this result")').click();
+    await p.waitForSelector("#scan .share-url", { timeout: 5000 });
+    const url = await p.locator("#scan .share-url").inputValue();
+    if (!url.includes("/r/") || shared[0] !== "yourbrand.example") throw new Error(`url ${url}, sent ${shared[0]}`);
+    return (await p.locator('#scan button:has-text("✓")').innerText()).trim();
+  });
+  await step("scan: compare with a competitor puts both side by side", async () => {
+    await p.locator('#scan button:has-text("Compare with a competitor")').click();
+    const box = p.locator('input[aria-label="Competitor’s website"]');
+    await box.waitFor({ timeout: 5000 });
+    await box.fill("rival.example");
+    await p.locator("#scan form button").first().click();
+    await p.waitForSelector("#scan .cmp", { timeout: 20000 });
+    const t = await p.locator("#scan .cmp").innerText();
+    if (!t.includes("yourbrand.example") || !t.includes("rival.example")) throw new Error("not both sites: " + t.slice(0, 80));
+  });
+
+  await step("trades: the index lists every trade", async () => {
+    await p.goto(BASE + "/for", { waitUntil: "networkidle" });
+    const n = await p.locator(".who-card").count();
+    if (n < 8) throw new Error(`${n} cards`);
+  });
+  for (const slug of ["dentists", "home-services", "law-firms", "restaurants", "clinics", "real-estate", "roofers"]) {
+    await step(`trades: /for/${slug} has the free scan, questions and fixes`, async () => {
+      await p.goto(BASE + "/for/" + slug, { waitUntil: "networkidle" });
+      if (!(await p.locator("#scan input[aria-label='Your website']").isVisible())) throw new Error("no scan box");
+      if ((await p.locator(".tr-ask").count()) !== 6 || (await p.locator(".tr-fixes li").count()) !== 6) throw new Error("questions or fixes missing");
+      const ld = (await p.locator('script[type="application/ld+json"]').allInnerTexts()).join(" ");
+      for (const t of ["FAQPage", "Service", "BreadcrumbList"]) if (!ld.includes(t)) throw new Error("no " + t);
+    });
+  }
+  await step("trades: a scan on a trade page takes the full width", async () => {
+    await p.goto(BASE + "/for/dentists", { waitUntil: "networkidle" });
+    await p.fill('input[aria-label="Your website"]', "smile.example");
+    await p.locator("#scan form button").first().click();
+    await p.locator("#scan").getByText(/\/100/).first().waitFor({ timeout: 20000 });
+    if (!(await p.locator(".tr-hero[data-scan='on']").count()) || (await p.locator(".tr-copy").isVisible())) throw new Error("layout did not switch");
+  });
+  await step("home: a trade card opens its page", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    await p.locator('.who-card:has-text("Dentists")').click();
+    await p.waitForURL("**/for/dentists", { timeout: 8000 });
+  });
+  await p.unroute("**/api/scan");
+  await p.unroute("**/api/truth");
+  await p.unroute("**/api/share");
+
+  await step("compare: the index lists every comparison", async () => {
+    await p.goto(BASE + "/compare", { waitUntil: "networkidle" });
+    const n = await p.locator(".tl-tool-card").count();
+    if (n < 3) throw new Error(`${n} listed`);
+  });
+  for (const slug of ["hubspot-ai-search-grader", "brightlocal", "otterly"]) {
+    await step(`compare: /compare/${slug} is dated and sourced`, async () => {
+      await p.goto(BASE + "/compare/" + slug, { waitUntil: "networkidle" });
+      const t = await p.evaluate(() => document.body.innerText);
+      if (!/checked on \d{1,2} \w+ 20\d\d/i.test(t)) throw new Error("no date");
+      const links = await p.locator(".cp-links a").evaluateAll((as) => as.map((a) => [a.href, a.rel]));
+      if (!links.length || links.some(([h, rel]) => !h.startsWith("https://") || !rel.includes("nofollow"))) throw new Error("sources missing or followed");
+      if ((await p.locator(".cp-table tbody tr").count()) < 5) throw new Error("table too short");
+    });
+  }
+
   // ── 8. machine-readable + edge routes ─────────────────────────────────
-  for (const [path, want] of [["/sitemap.xml", 200], ["/robots.txt", 200], ["/llms.txt", 200], ["/opengraph-image", 200], ["/api/health", 200], ["/icon.svg", 200], ["/sample-audit/email", 200], ["/this-does-not-exist", 404]]) {
+  for (const [path, want] of [["/sitemap.xml", 200], ["/robots.txt", 200], ["/llms.txt", 200], ["/opengraph-image", 200], ["/api/health", 200], ["/icon.svg", 200], ["/sample-audit/email", 200], ["/r/not-a-real-link/opengraph-image", 200], ["/for/nope", 404], ["/compare/nope", 404], ["/tools/nope", 404], ["/this-does-not-exist", 404]]) {
     await step(`GET ${path} -> ${want}`, async () => {
       const r = await p.request.get(BASE + path);
       if (r.status() !== want) throw new Error(`got ${r.status()}`);
@@ -616,7 +817,7 @@ async function leadStep(name, fn) {
   });
   await step("mobile: no horizontal overflow", async () => {
     const over = [];
-    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo"]) {
+    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link"]) {
       await mp.goto(BASE + r, { waitUntil: "networkidle" });
       const w = await mp.evaluate(() => document.documentElement.scrollWidth);
       if (w > 391) over.push(`${r}=${w}px`);
@@ -629,9 +830,10 @@ async function leadStep(name, fn) {
   for (const r of results) console.log(`${r.pass ? "  ✓" : "  ✗"} ${r.name}${r.detail ? "  — " + r.detail : ""}`);
   console.log(`\n${pass}/${results.length} passed`);
   // A 404 page is *supposed* to log its own 404 — that one is the test.
-  const uniqErr = [...new Set(consoleErrors)].filter((x) => !x.startsWith("/nope-nope:"));
+  // So is the 422 the scan and the crawler check answer to "not a domain".
+  const uniqErr = [...new Set(consoleErrors)].filter((x) => !x.startsWith("/nope-nope:") && !/^\/(tools\/ai-crawler-checker)?: Failed to load resource: .*status of 422/.test(x));
   console.log(`console errors: ${uniqErr.length ? "\n    " + uniqErr.slice(0, 12).join("\n    ") : "none"}`);
-  const uniqReq = [...new Set(failedReqs)].filter((x) => !x.includes("nope-nope") && !x.includes("this-does-not-exist") && !x.includes("not a domain"));
+  const uniqReq = [...new Set(failedReqs)].filter((x) => !/nope|this-does-not-exist|^422 \/api\/(scan|tools\/crawlers)$/.test(x));
   console.log(`failed requests: ${uniqReq.length ? "\n    " + uniqReq.slice(0, 12).join("\n    ") : "none"}`);
   await b.close();
   process.exit(pass === results.length ? 0 : 1);

@@ -1,0 +1,223 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import JsonLd from "@/components/JsonLd";
+import TradeIcon from "@/components/TradeIcon";
+import TradeHero from "@/components/industry/TradeHero";
+import Eyebrow from "@/components/motion/Eyebrow";
+import FaqList from "@/components/pricing/FaqList";
+import { AUDIT_GETS } from "@/lib/content";
+import { INDUSTRIES, faqsFor, industryBySlug, type Industry } from "@/lib/industries";
+import { breadcrumbLd, faqLd } from "@/lib/jsonld";
+import { mailMode } from "@/lib/mail-config";
+import { auditBuyPath } from "@/lib/paddle";
+import { freeScanAsks } from "@/lib/scan/engine";
+import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
+import { SITE_URL, abs } from "@/lib/site";
+import { TOOLS } from "@/lib/tools/catalog";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return INDUSTRIES.map((i) => ({ slug: i.slug }));
+}
+
+const titleFor = (i: Industry) => `AI visibility for ${i.name}`;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const i = industryBySlug((await params).slug);
+  if (!i) return {};
+  return {
+    title: titleFor(i),
+    description: i.description,
+    alternates: { canonical: `/for/${i.slug}` },
+    openGraph: { title: titleFor(i), description: i.description, url: `/for/${i.slug}` },
+  };
+}
+
+function serviceLd(i: Industry) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: titleFor(i),
+    serviceType: "AI search optimization (AEO, GEO and local SEO)",
+    description: i.description,
+    url: abs(`/for/${i.slug}`),
+    provider: { "@id": `${SITE_URL}/#organization` },
+    audience: { "@type": "BusinessAudience", audienceType: i.name },
+    areaServed: { "@type": "Country", name: "United States" },
+  };
+}
+
+export default async function IndustryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const i = industryBySlug((await params).slug);
+  if (!i) notFound();
+  const faqs = faqsFor(i);
+  const others = INDUSTRIES.filter((o) => o.slug !== i.slug);
+  const path = `/for/${i.slug}`;
+
+  return (
+    <>
+      <JsonLd
+        data={[
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Industries", path: "/for" },
+            { name: titleFor(i), path },
+          ]),
+          serviceLd(i),
+          faqLd(faqs),
+        ]}
+      />
+
+      <TradeHero
+        connected={configuredProviders().length}
+        emailOn={mailMode() !== "off"}
+        freeNames={freeScanProviders().map((p) => p.name)}
+        copy={
+          <>
+            <Eyebrow>AI visibility for {i.name}</Eyebrow>
+            <h1 id="trade-title" className="tr-h1">
+              {i.h1}
+            </h1>
+            <p className="tr-lede">{i.lede}</p>
+          </>
+        }
+      />
+
+      <section className="tr-section" aria-labelledby="asks-title">
+        <div className="tr-head">
+          <h2 id="asks-title" className="home-h2">
+            What your customers ask
+          </h2>
+          <p className="tr-sub">
+            The kind of question people now type into ChatGPT or Gemini instead of a search box. The free scan works
+            out questions like these for your business and asks them.
+          </p>
+        </div>
+        <ul className="tr-asks">
+          {i.asks.map((a) => (
+            <li key={a} className="tr-ask">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5 14 14" />
+              </svg>
+              <span>“{a}”</span>
+            </li>
+          ))}
+        </ul>
+        <p className="tr-sources">
+          <strong>Where the answers come from.</strong> {i.sources} Every assistant, city and question differs, which
+          is why we measure rather than guess.
+        </p>
+      </section>
+
+      <section className="tr-section" aria-labelledby="why-title">
+        <div className="tr-head">
+          <h2 id="why-title" className="home-h2">
+            What decides who gets named
+          </h2>
+          <p className="tr-sub">
+            An assistant can only recommend what it can read and repeat. These are the differences that tend to
+            separate {i.one} that gets named from one that doesn’t.
+          </p>
+        </div>
+        <div className="tl-grid tl-grid-3">
+          {i.why.map((w) => (
+            <div key={w.title} className="tl-check-card">
+              <h3>{w.title}</h3>
+              <p>{w.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="tr-section" aria-labelledby="fix-title">
+        <div className="tr-head">
+          <h2 id="fix-title" className="home-h2">
+            What to fix first
+          </h2>
+          <p className="tr-sub">Six changes you can make yourself, in roughly the order we’d make them.</p>
+        </div>
+        <ol className="tr-fixes">
+          {i.fixes.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ol>
+        <div className="tr-tools">
+          <span className="tr-tools-label">Free tools for some of these:</span>
+          {TOOLS.map((t) => (
+            <Link key={t.id} href={`/tools/${t.slug}`} className="tr-tool">
+              {t.name} →
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="tr-band" aria-labelledby="audit-title">
+        <div className="tr-band-in">
+          <div className="tr-head">
+            <h2 id="audit-title" className="home-h2">
+              Or see everything at once: the $199 audit
+            </h2>
+            <p className="tr-sub">
+              The free scan asks {freeScanAsks()}. The audit asks all four assistants ten questions your customers
+              really ask, then shows you why the {i.name} they name are winning and writes your fixes.
+            </p>
+          </div>
+          <div className="tl-grid tl-grid-3">
+            {AUDIT_GETS.map((g) => (
+              <div key={g.title} className="tl-check-card">
+                <h3>{g.title}</h3>
+                <p>{g.body}</p>
+              </div>
+            ))}
+          </div>
+          <div className="tr-actions">
+            <Link href={auditBuyPath(null)} className="btn btn-primary" data-umami-event="trade-buy-audit" data-umami-event-trade={i.slug}>
+              Get the audit, $199
+            </Link>
+            <Link href="/sample-audit" className="btn btn-secondary" data-umami-event="trade-sample-audit" data-umami-event-trade={i.slug}>
+              See a sample audit
+            </Link>
+            <Link href="/pricing#done-for-you" className="link-quiet">
+              Rather we did the fixes? Done-for-you →
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="tr-section" aria-labelledby="faq-title">
+        <div className="tr-head">
+          <h2 id="faq-title" className="home-h2">
+            Questions {i.name} ask us
+          </h2>
+        </div>
+        <FaqList items={faqs} />
+      </section>
+
+      <section className="tr-section tr-last" aria-labelledby="others-title">
+        <div className="tr-head">
+          <h2 id="others-title" className="home-h2">
+            Other trades
+          </h2>
+        </div>
+        <div className="who-grid">
+          {others.map((o) => (
+            <Link key={o.slug} href={`/for/${o.slug}`} className="who-card">
+              <span className="who-icon">
+                <TradeIcon name={o.icon} />
+              </span>
+              <span className="who-name">{o.name.charAt(0).toUpperCase() + o.name.slice(1)}</span>
+              <span className="who-ask">
+                <span>
+                  <span className="sr-only">Their customers ask: </span>“{o.asks[0]}”
+                </span>
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}

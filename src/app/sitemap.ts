@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { abs } from "@/lib/site";
 import { ARTICLES } from "@/content";
+import { RIVALS } from "@/lib/compare";
+import { INDUSTRIES } from "@/lib/industries";
+import { TOOLS } from "@/lib/tools/catalog";
 
 const LAST_MODIFIED = new Date("2026-08-14");
 
@@ -22,6 +25,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/solutions", 0.8),
     page("/pricing", 0.9),
     page("/sample-audit", 0.8),
+    page("/tools", 0.8),
+    ...TOOLS.map((t) => page(`/tools/${t.slug}`, 0.8)),
+    page("/for", 0.7),
+    ...INDUSTRIES.map((i) => page(`/for/${i.slug}`, 0.75)),
+    page("/compare", 0.6, "monthly"),
+    ...RIVALS.map((r) => page(`/compare/${r.slug}`, 0.6, "monthly")),
     page("/company", 0.6),
     page("/contact", 0.6),
     page("/resources", 0.7),

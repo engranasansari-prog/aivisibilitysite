@@ -1,46 +1,54 @@
 import { REFUND_DAYS } from "@/lib/legal";
 import { auditBuyPath } from "@/lib/paddle";
+import type { TradeIconName } from "@/components/TradeIcon";
 
-export type NavKey = "home" | "platform" | "solutions" | "pricing" | "company";
+export type NavKey = "home" | "platform" | "solutions" | "pricing" | "tools" | "company";
 
 /**
- * Four items, not five. "How it works" pointed at the same page as
- * "Platform" once the two were merged, and a nav that offers the same
- * destination twice makes a visitor work out which one they want.
+ * Every item a different destination. "How it works" was dropped because it
+ * pointed at the same page as "Platform", and a nav that offers the same
+ * destination twice makes a visitor work out which one they want. "Free
+ * tools" earns its place: it is the other free thing a visitor can use.
  */
 export const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "platform", label: "Platform", href: "/platform" },
   { key: "solutions", label: "Solutions", href: "/solutions" },
   { key: "pricing", label: "Pricing", href: "/pricing" },
+  { key: "tools", label: "Free tools", href: "/tools" },
   { key: "company", label: "Company", href: "/company" },
 ];
 
 /**
- * Three columns, eleven links, every one a different destination.
+ * Three columns, every link a different destination.
  *
- * It had twenty-two links pointing at about eleven places — five
+ * It once had twenty-two links pointing at about eleven places — five
  * "Solutions" entries that all landed on the same page, "About" and
- * "Press" on the same page, "Platform" and "How it works" on the same
- * page. Padding a footer out to look substantial costs the one thing a
- * footer is for: letting someone find a specific thing quickly.
+ * "Press" on the same page. Padding a footer out to look substantial costs
+ * the one thing a footer is for: letting someone find a specific thing
+ * quickly. The trades now have pages of their own (/for), so they get a
+ * column; the rest of them are one click away on "All industries".
  */
 export const FOOTER_COLUMNS: { title: string; links: { text: string; href: string }[] }[] = [
   {
     title: "Product",
     links: [
       { text: "Platform", href: "/platform" },
-      { text: "How it works", href: "/platform#the-engagement" },
       { text: "Pricing", href: "/pricing" },
       { text: "Free scan", href: "/#scan" },
+      { text: "Free tools", href: "/tools" },
+      { text: "Compare", href: "/compare" },
+      { text: "For agencies", href: "/solutions#agencies" },
     ],
   },
   {
-    title: "Solutions",
+    title: "Industries",
     links: [
-      { text: "Local & small business", href: "/solutions#local" },
-      { text: "Clinics & practices", href: "/solutions#practices" },
-      { text: "Home services", href: "/solutions#home-services" },
-      { text: "Agencies", href: "/solutions#agencies" },
+      { text: "Dentists", href: "/for/dentists" },
+      { text: "Home services", href: "/for/home-services" },
+      { text: "Law firms", href: "/for/law-firms" },
+      { text: "Clinics & med spas", href: "/for/clinics" },
+      { text: "Restaurants & cafés", href: "/for/restaurants" },
+      { text: "All industries", href: "/for" },
     ],
   },
   {
@@ -164,13 +172,17 @@ export const PROCESS_STEPS = [
  * the site delivers, and "from the corner shop to the enterprise" told the
  * owners we actually serve that this was probably not for them.
  */
-export const SOLUTIONS = [
+export const SOLUTIONS: { tag: string; slug: string; title: string; body: string; win: string; trades?: { text: string; href: string }[] }[] = [
   {
     tag: "LOCAL / SMB",
     slug: "local",
     title: "Local & Small Business",
     body: "Shops, cafés, restaurants, salons and gyms: be the one assistants recommend for “near me” and local questions in your area.",
     win: "Win local + “near me” answers",
+    trades: [
+      { text: "Restaurants & cafés", href: "/for/restaurants" },
+      { text: "Real estate agents", href: "/for/real-estate" },
+    ],
   },
   {
     tag: "PRACTICES",
@@ -178,6 +190,11 @@ export const SOLUTIONS = [
     title: "Clinics & Practices",
     body: "Dentists, clinics, physios, law firms and accountants: be the practice the assistant names when someone asks who to trust.",
     win: "Be the practice AI recommends",
+    trades: [
+      { text: "Dentists", href: "/for/dentists" },
+      { text: "Clinics & med spas", href: "/for/clinics" },
+      { text: "Law firms", href: "/for/law-firms" },
+    ],
   },
   {
     tag: "HOME SERVICES",
@@ -185,6 +202,10 @@ export const SOLUTIONS = [
     title: "Home Services",
     body: "Plumbers, HVAC, roofers, electricians and cleaners: be the name that comes up when someone needs help today.",
     win: "Get called first",
+    trades: [
+      { text: "Plumbers, HVAC & electricians", href: "/for/home-services" },
+      { text: "Roofers", href: "/for/roofers" },
+    ],
   },
   {
     tag: "E-COMMERCE / DTC",
@@ -214,12 +235,12 @@ export const SOLUTIONS = [
  * question their customers really put to an assistant. They need to see
  * themselves in one glance; nobody else in this market speaks to them.
  */
-export const WHO_FOR: { icon: "tooth" | "wrench" | "scales" | "cup" | "clinic" | "bag"; name: string; ask: string; href: string }[] = [
-  { icon: "tooth", name: "Dentists", ask: "best dentist near me for a crown", href: "/solutions#practices" },
-  { icon: "wrench", name: "Home services", ask: "emergency plumber open now", href: "/solutions#home-services" },
-  { icon: "scales", name: "Law firms", ask: "car accident lawyer in Houston", href: "/solutions#practices" },
-  { icon: "cup", name: "Restaurants & cafés", ask: "best brunch spot downtown", href: "/solutions#local" },
-  { icon: "clinic", name: "Clinics", ask: "physio clinic that takes walk-ins", href: "/solutions#practices" },
+export const WHO_FOR: { icon: TradeIconName; name: string; ask: string; href: string }[] = [
+  { icon: "tooth", name: "Dentists", ask: "best dentist near me for a crown", href: "/for/dentists" },
+  { icon: "wrench", name: "Home services", ask: "emergency plumber open now", href: "/for/home-services" },
+  { icon: "scales", name: "Law firms", ask: "car accident lawyer in Houston", href: "/for/law-firms" },
+  { icon: "cup", name: "Restaurants & cafés", ask: "best brunch spot downtown", href: "/for/restaurants" },
+  { icon: "clinic", name: "Clinics", ask: "physio clinic that takes walk-ins", href: "/for/clinics" },
   { icon: "bag", name: "Shops", ask: "where to buy trail running shoes", href: "/solutions#local" },
 ];
 

@@ -131,6 +131,69 @@ export async function fetchPage(start: string, opts: { timeoutMs?: number; maxBy
   return null;
 }
 
+export type Resource = {
+  /** The final URL, after redirects. */
+  url: string;
+  status: number;
+  contentType: string;
+  /** The body, read only for a 2xx answer of an accepted type; "" otherwise. */
+  body: string;
+  /** X-Robots-Tag, which can keep a page out of search (and so out of AI answers built on search). */
+  robotsTag: string;
+};
+
+/**
+ * Any small text resource — robots.txt, llms.txt, a page's raw HTML — with
+ * the same safety as fetchPage: every hop is resolved and refused if private,
+ * size and time are capped. Unlike fetchPage it reports the status of a
+ * non-2xx answer (a missing robots.txt means something different from a
+ * broken one), and only reads bodies whose content type `accept` allows.
+ * Returns null only when the site could not be reached at all.
+ */
+export async function fetchResource(
+  start: string,
+  opts: { timeoutMs?: number; maxBytes?: number; accept?: RegExp; userAgent?: string } = {},
+): Promise<Resource | null> {
+  const timeoutMs = opts.timeoutMs ?? 6_000;
+  const maxBytes = opts.maxBytes ?? 500_000;
+  const accept = opts.accept ?? /text\/|html|xml|json/i;
+  let url: URL;
+  try {
+    url = new URL(start);
+  } catch {
+    return null;
+  }
+  const deadline = Date.now() + timeoutMs;
+  for (let hop = 0; hop < 5; hop++) {
+    if (!(await safeHost(url))) return null;
+    const left = deadline - Date.now();
+    if (left < 300) return null;
+    try {
+      const res = await fetch(url, {
+        redirect: "manual",
+        headers: { "user-agent": opts.userAgent ?? UA, accept: "text/html,text/plain;q=0.9,*/*;q=0.8" },
+        signal: AbortSignal.timeout(left),
+      });
+      const loc = res.headers.get("location");
+      if (res.status >= 300 && res.status < 400 && loc) {
+        res.body?.cancel().catch(() => {});
+        url = new URL(loc, url);
+        continue;
+      }
+      const contentType = res.headers.get("content-type") ?? "";
+      const robotsTag = res.headers.get("x-robots-tag") ?? "";
+      if (!res.ok || !accept.test(contentType)) {
+        res.body?.cancel().catch(() => {});
+        return { url: url.toString(), status: res.status, contentType, body: "", robotsTag };
+      }
+      return { url: url.toString(), status: res.status, contentType, body: await readCapped(res, maxBytes), robotsTag };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 async function readCapped(res: Response, maxBytes: number): Promise<string> {
   const reader = res.body?.getReader();
   if (!reader) return "";
@@ -152,7 +215,7 @@ async function readCapped(res: Response, maxBytes: number): Promise<string> {
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", mdash: "—", ndash: "–", hellip: "…" };
 
-function decode(s: string): string {
+export function decode(s: string): string {
   return s
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
