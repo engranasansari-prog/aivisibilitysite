@@ -7,7 +7,7 @@ service. It tracks how often four AI assistants (ChatGPT, Google Gemini,
 Claude, Grok) mention and cite a business, shows why competitors win instead,
 and fixes it with AEO, GEO, AI SEO and local SEO.
 
-Live: https://aivisibilitysite-tsrf.vercel.app
+Live: https://aivisibilitysite-tsrf.vercel.app (moving to Hostinger at towntalkai.com from Dec 2026: see "Hosting on Hostinger")
 Repo: https://github.com/engranasansari-prog/aivisibilitysite (deploys from `main`)
 
 ## Commands
@@ -112,7 +112,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |
 | `src/content/` | The nine long-form articles, as typed `Block[]` — not MDX, not HTML. Inline `[label](/href)` links work in their text. Each article's `next` lists where it leads on the site (a free tool, a trade page, an offer), shown as "Put it to work" after its FAQs: the guides are how search engines reach the pages that sell. |
 | `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. With no keys, the day's allowance spent, or no assistant answering (`reason`: `not-configured` / `budget` / `busy`) it returns a `queued` state that asks for an email — never a number, never a dead-end error. |
-| `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. |
+| `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. `deployment` names the host and platform that answered; `diagnostics.visitorIp` says whether visitor addresses arrive, which the per-visitor limits need. |
 | `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. Shown on "How it works" (`/platform`), with `Methodology` under it; the homepage no longer carries either. |
 | `src/components/ArticleMotif.tsx` | Per-tag SVG diagrams for resource cards and article heads. `variant` (from `motifVariant(href)` in `src/content`) draws each same-tag article differently, the same on its card and its page. `/resources` ends on a closing card that fills whatever its last row leaves empty. |
 | `src/components/learn/LearnGrid.tsx` + `LEARN_ITEMS` in `src/content` | Learn (`/resources`): every card (the glossary, the articles, then the comparison pages, which the menu counts under Learn) is rendered on the server; a topic button only hides the others, and `?topic=` keeps the choice in the address. `LEARN_TOPICS` names the buttons; a topic with nothing in it gets none. `motifVariant` counts over `LEARN_ITEMS`, so add new entries at the end or existing drawings change. |
@@ -151,7 +151,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/Nav.tsx` | A white sticker pill (2px ink border, hard ink shadow) with the brand mark as the logo (`BrandMark.tsx`: the favicon's speech bubble holding one dot on a lime sticker tile, drawn from `src/lib/brand-mark.ts`, also in the footer, the share pictures, the email header and the audit PDF; hovering the home link tilts it and the dot hops) and one button, "Free scan" (`/#scan`); "Book a call" stays in the phone menu and on the done-for-you offer. Plus the dark top strip pointing to `/sample-audit` (not on home, the sample, order or thanks); while the strip shows, the floating header sits 38px lower. Five places from `NAV_ITEMS` in `content.ts` (How it works, Who it’s for, Free tools, Pricing, Learn), each lit on the pages under it (`navActive`, its `match` paths); Company, Solutions and Compare live in the footer. On phones the menu is a full-screen sheet with a line under each item (`hint`); it sits outside the header in the markup because the header is transformed, locks the page's scroll, and closes on Escape. |
 | `src/components/PhoneScanBar.tsx` | Phones only (under 700px): a bar at the bottom of the screen offering the free scan once the page's own scan box (`#scan` holding a field: the home and trade-page heroes) has scrolled off the top, or after most of a screen on pages without one. Measured on scroll, not with an IntersectionObserver, which misses a jump past the box. Not on order, thanks, audit or shared-result pages. While it shows, `html[data-scanbar]` lifts the scroll buttons and `--footer-end` gives the footer room. |
 | `src/components/art/` | One illustration per page hero (`PlatformArt`, `PricingArt`, `ResourcesArt`), in the site's line-drawing style, sitting in the two-column `.ph` page hero. Pure SVG/CSS, Via included; numbers in them are labelled examples. The platform page's monthly report reads `PLATFORM_SCORES` from `PlatformArt`, so its example score always matches the hero chart. The solutions diagram (`SolutionsDiagram`: five kinds of business drawn like the trade drawings, ink lines, white fills, one lime detail each, all wired into one answer) and the company note carry Via too. The platform page ends on a sticker card (`.pl-end`) with Via celebrating and the two next steps. |
-| `vercel.json` + `scripts/vercel-ignore.sh` | Ignored Build Step: only the live project (`aivisibilitysite-tsrf`) builds; the three spare projects connected to this repo are skipped. Fails safe — anything it can't positively identify as a spare builds. |
+| `vercel.json` + `scripts/vercel-ignore.sh` | Ignored Build Step: only the live Vercel project (`aivisibilitysite-tsrf`) builds. It skipped the three spare projects, deleted on 12 Dec 2026; both files go once the site has moved to Hostinger and `-tsrf` is retired. Fails safe — anything it can't positively identify as a spare builds. |
 | `src/lib/via.ts` + `src/components/via/Via.tsx` | Via, the brand character: an AI answer bubble with a highlighter. One SVG source, six poses (`wave`, `scan`, `celebrate`, `think`, `lost`, `avatar`); motion in globals.css under `.via-anim`, off under reduced motion. Placed in the footer's giant name (`wave`), the hero phone, scan wait, result (pose follows the score), queued state, the homepage's problem section, trade cards and closing scan box, contact, thanks and 404. |
 | `scripts/render-via.ts` | Renders Via to `public/media/via-avatar.png` and `via-wave.png`, and the logo to `brand-mark.png` (the email header). Re-run after changing `via.ts` or `brand-mark.ts`. |
 | `scripts/record-tour.mjs` | Re-records `public/media/tour.*` — see "Re-recording the product tour". |
@@ -179,7 +179,7 @@ should report zero running animations.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the pinned canonical in `src/lib/canonical.ts` (currently the `-tsrf` Vercel host). **Set it when a custom domain is added**, and only once the domain itself opens the site: the old `-tsrf` host then sends every request, path and query kept, to the same page on the domain (`src/proxy.ts`, a permanent 308), so the links it earned count for the domain. Baked in at build, so redeploy after setting. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the pinned canonical in `src/lib/canonical.ts` (currently the `-tsrf` Vercel host). **Set it when a custom domain is added**, and only once the domain itself opens the site: the old `-tsrf` host then sends every request, path and query kept, to the same page on the domain (`src/proxy.ts`, a permanent 308), so the links it earned count for the domain. Baked in at build, so redeploy after setting. On the move to Hostinger, set it there and on the `-tsrf` Vercel project, so the old host redirects to the domain. |
 | `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Optional. The ownership codes Google Search Console and Bing Webmaster Tools give for the HTML-tag method (the `content` value only). Written into every page's head by the root layout; public, not secrets. Redeploy after setting. With a custom domain, Search Console's DNS method (a TXT record at the registrar) needs no code at all. |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | **Set these.** Switches on email: visitors get their report in their inbox, and every lead (report unlocks, scan requests, contact, newsletter) is emailed to the owner with Reply-To set to the visitor. The password is a Google **app password** (myaccount.google.com/apppasswords, needs 2-Step Verification) — not the account password; spaces are fine. `/api/health` → `email.working` confirms the login. |
 | `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
@@ -193,7 +193,7 @@ should report zero running animations.
 | `REPORT_SIGNING_SECRET` | Optional. Key for report signatures; defaults to a hash of an assistant API key already set, so it needs no configuration. |
 | `MAIL_DAILY_LIMIT`, `SCAN_DEFERRED_DAILY_LIMIT` | Abuse/cost caps. Defaults 300 mails/day/instance (Gmail allows ~500) and 25 background scans/day for visitors who asked to be emailed once the daily scan budget was spent. |
 | `LEADS_WEBHOOK_URL` | Optional extra copy of every lead. Where `/api/leads` forwards submissions. Paste a Slack or Discord incoming-webhook URL as-is — the body is shaped per service (`src/lib/leads.ts`); anything else (Zapier, Make, n8n, a CRM) gets `text`, `content` and the structured lead. With neither mail, the store nor a webhook, leads exist only as `TOWNTALK_LEAD` lines in runtime logs, which Vercel Hobby keeps for one hour. |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | **Set these** (Vercel → Storage → Create → Upstash for Redis, free; connecting it adds them). The permanent copy of every lead and order, and cross-instance dedupe of owner alerts. `UPSTASH_REDIS_REST_URL` / `_TOKEN` work too. `/api/health` → `store`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | **Set these** (Vercel → Storage → Create → Upstash for Redis, free; connecting it adds them). The permanent copy of every lead and order, and cross-instance dedupe of owner alerts. `UPSTASH_REDIS_REST_URL` / `_TOKEN` work too: a database made in the Upstash console itself (Create Database, region US East, free) hands out those, and they are the way on Hostinger. `/api/health` → `store`. |
 | `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Visitor stats (Umami Cloud, free Hobby plan: Settings → Websites → Add website → Website ID). Baked in at build, so redeploy after setting. Unset = no script loads. The privacy page mentions Umami only when it is set. |
 | `ANTHROPIC_API_KEY` | Powers the real scan (profiling, answer analysis, Claude as an assistant). Unset = profiling falls back to generic questions. |
 | `OPENAI_API_KEY`, `GOOGLE_AI_API_KEY`, `XAI_API_KEY` | One per assistant. Each missing key makes that assistant report `unavailable` — never a fabricated result. |
@@ -204,7 +204,7 @@ should report zero running animations.
 ### The scan has a time budget, not just a cost budget
 
 `/api/scan` must return inside one serverless invocation — 60s on Vercel
-Hobby, and an overrun is killed with no error the visitor can read. Measured
+Hobby (Hostinger cuts every request at 120s), and an overrun is killed with no error the visitor can read. Measured
 end-to-end: ~19-25s. The budget is kept by three things, and breaking any one
 of them brings the timeouts back:
 
@@ -216,22 +216,58 @@ of them brings the timeouts back:
   the full old 45s ceiling twice in one run, turning a 25s scan into 53s on
   its own. The slowest *successful* call measured is 7s.
 
-## Several Vercel projects, one repo
+## Vercel projects
 
-This repo is connected to more than one Vercel project (`aivisibilitysite`,
-`-tsrf`, `-su46`, `-uiw4`), so every push publishes the same site to several
-hostnames. **Environment variables are per project** — a key added to one does
-nothing for the others, which is exactly how an API key can look "set" while
-the site reports it missing. Check `/api/health` on the specific hostname you
-care about, and prefer deleting the spares to maintaining four copies.
+Until 12 Dec 2026 this repo was connected to four Vercel projects
+(`aivisibilitysite`, `-tsrf`, `-su46`, `-uiw4`), so every push published the
+same site to four hostnames, each with its own environment variables: exactly
+how an API key could look "set" while the site reported it missing. The
+three spares were deleted that day; only `-tsrf`, the live site, remains.
+Environment variables are still per deployment: check `/api/health` on the
+exact hostname you care about (`deployment.host` says which one answered).
 
-`src/proxy.ts` limits the damage by serving `X-Robots-Tag: noindex` on every
-preview build and on any `*.vercel.app` host that is not the canonical one
-(it never touches a custom domain, so a mistake here cannot drop the real
-site). Once `NEXT_PUBLIC_SITE_URL` names a custom domain, the old `-tsrf`
-host is redirected instead. Checked 11 Dec 2026: the plain and `-su46` hosts
-answer 404; `-uiw4` still serves an old copy, with noindex and a canonical to
-`-tsrf`, but with all four assistant keys set, so delete that project.
+`src/proxy.ts` serves `X-Robots-Tag: noindex` on every Vercel preview build
+and on any host in `COPY_HOST_SUFFIXES` (`*.vercel.app`, and Hostinger's
+temporary `*.hostingersite.com`) that is not the canonical one. It never
+touches a custom domain, so a mistake here cannot drop the real site. Once
+`NEXT_PUBLIC_SITE_URL` names a custom domain, the old `-tsrf` host is
+redirected instead.
+
+## Hosting on Hostinger (from Dec 2026)
+
+The owner chose on 12 Dec 2026 to move the site off Vercel: Vercel's Hobby
+plan is for personal, non-commercial use only (its terms, section 4), Pro is
+$20 a month, and Hostinger's web hosting runs Next.js with its server parts
+(SSR, API routes, `after()`) for a few dollars a month, with the domain and a
+mailbox. Vercel stays live until the Hostinger copy has passed every check.
+
+- **Set-up** (Hostinger dashboard → Websites → Create site → Web App): import
+  this repo from GitHub, branch `main`, framework preset Next.js, build Node
+  22.x, `npm run build`, auto-deployment on, so every push to `main`
+  redeploys, as on Vercel. Server location: USA, where the customers are.
+- **Environment variables** in the web app's settings: the four assistant
+  keys, `GMAIL_USER` + `GMAIL_APP_PASSWORD` (or `SMTP_*` with the plan's own
+  mailbox), `UPSTASH_REDIS_REST_URL` + `_TOKEN`, and, once the domain opens the
+  site, `NEXT_PUBLIC_SITE_URL=https://towntalkai.com`. Server values apply
+  after a restart; `NEXT_PUBLIC_*` values are baked in, so redeploy.
+- **Limits** (Hostinger's Node.js limits page): every request is cut at 120s.
+  Single has 1 CPU, 1 GB of memory and 40 processes or threads (one Next.js
+  app uses about 10-11); Premium has 2 GB, Business 3 GB. Measured locally on
+  12 Dec 2026 during the full e2e (a PDF and a share picture drawn on
+  request): the server peaked at ~290 MB, ~360 MB with npm's wrapper. npm
+  can't be run over SSH there; builds run under their own, larger limits.
+- **Check the first deploy** on its temporary address (noindexed by the
+  proxy): `/api/health` shows `deployment.platform` "node", every key under
+  `present`, and `diagnostics.visitorIp.seen` true. The per-visitor limits
+  count by the first `x-forwarded-for` address; send a request carrying a
+  made-up one, and if `hops` goes up, Hostinger's proxy appends rather than
+  replaces, so count by the last address instead. Then the e2e against it
+  (`E2E_BASE=…`), a real scan, an order and both emails.
+- **Switching**: connect towntalkai.com to the web app, set
+  `NEXT_PUBLIC_SITE_URL` there and on the `-tsrf` Vercel project (the old host
+  then 308s every path to the domain), redeploy both, then Search Console and
+  Bing by DNS record. Retire `-tsrf`, `vercel.json` and
+  `scripts/vercel-ignore.sh` once nothing links to the old host.
 
 ## Re-recording the product tour
 
@@ -265,7 +301,7 @@ ffmpeg commands are at the top of `scripts/record-tour.mjs`. Keep it under
    panel is frozen on a finished answer rather than typing
 7. Decorative SVGs carry `aria-hidden="true"`; the ones that carry meaning
    (SolutionsDiagram, the tour video) carry `role="img"` and a real label
-8. Push to `main`; Vercel deploys automatically
+8. Push to `main`; it deploys automatically (Vercel today, Hostinger once the move is done)
 
 **Driving the site with Playwright in this sandbox:** use `localhost`, not
 `127.0.0.1` — Next dev 403s the latter as a cross-origin dev resource, which
@@ -321,8 +357,9 @@ the free Gemini tier or cost nothing; Claude Haiku is only their fallback.
 State: `main` deploys to `aivisibilitysite-tsrf` (the live site). It carries
 the audit upgrade (citation gap, fact-check, fix kit, 30-day re-check,
 `/sample-audit`), the "bright and friendly" redesign, the SEO foundations and,
-since 12 Dec 2026, the TownTalk AI name. The owner is buying towntalkai.com;
-until it opens the site, the canonical stays on the `-tsrf` host (see
+since 12 Dec 2026, the TownTalk AI name. The owner is buying a Hostinger plan
+with towntalkai.com (the move is under "Hosting on Hostinger"); until the
+domain opens the site, the canonical stays on the `-tsrf` host (see
 `NEXT_PUBLIC_SITE_URL`), and no directory listing or Search Console property
 should be made for the old host.
 All four assistant keys are set, but ChatGPT's OpenAI account has no credit
@@ -338,29 +375,28 @@ instead of failing, and the owner gets an alert and a re-run link. There is
 no card checkout: Stripe is not an option from Pakistan and Paddle refused
 the account, so the audit is ordered on `/order` and paid by Payoneer link.
 
-Four Vercel projects are connected to this repo (`aivisibilitysite`, `-su46`,
-`-tsrf`, `-uiw4`); only `-tsrf` is the live site. `scripts/vercel-ignore.sh`
-skips builds on the other three; deleting them in the Vercel dashboard removes
-them entirely.
+The three spare Vercel projects were deleted on 12 Dec 2026; only `-tsrf`,
+the live site, remains until the move.
 
 Waiting on the owner:
-1. Gmail app password → the two variables above → redeploy → `/api/health`
-   shows `email.working: true`.
+1. Gmail app password → the two variables above, where the site is hosted →
+   redeploy → `/api/health` shows `email.working: true`.
 2. A Payoneer account that can send payment requests (card and bank
    transfer), ready before the first order; `/api/health` → `orders` shows
    whether orders reach the inbox.
 3. OpenAI credit and a new xAI key, for the audit's ChatGPT and Grok results
    (can wait until the first sale).
-4. Connect Upstash for Redis in Vercel → Storage (adds `KV_REST_API_URL` and
-   `KV_REST_API_TOKEN`), and an Umami Cloud website ID as
+4. An Upstash Redis database (he made the Upstash account on 12 Dec): its
+   `UPSTASH_REDIS_REST_URL` / `_TOKEN` where the site is hosted, and an Umami
+   Cloud website ID as
    `NEXT_PUBLIC_UMAMI_WEBSITE_ID`; redeploy; `/api/health` → `store` and
    `analytics`.
-5. towntalkai.com added to the `-tsrf` project (Settings → Domains), then
-   `NEXT_PUBLIC_SITE_URL`, a redeploy, and Search Console and Bing Webmaster
-   Tools by DNS record, each with the sitemap submitted.
-6. A postal address for `LEGAL_ADDRESS` in `src/lib/legal.ts`, a calendar
-   link and a photo for a founder card, and deleting the three spare Vercel
-   projects (`-uiw4` still serves an old copy with all four keys).
+5. A Hostinger web hosting plan with towntalkai.com as its free domain, then
+   the set-up under "Hosting on Hostinger" (he pastes the keys),
+   `NEXT_PUBLIC_SITE_URL`, and Search Console and Bing Webmaster Tools by DNS
+   record, each with the sitemap submitted.
+6. A postal address for `LEGAL_ADDRESS` in `src/lib/legal.ts`, and a
+   calendar link and a photo for a founder card.
 
 For the next session (needs a cloud environment with **Full** network access —
 the previous one could not reach `vercel.app`, OpenAI, xAI or any competitor

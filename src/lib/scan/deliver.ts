@@ -111,6 +111,6 @@ export async function deliverAudit(t: RunToken, opts: { retryUrl?: string | null
     return sent ? "sent" : "unsent";
   } catch (err) {
     console.error("[audit] unhandled failure", err);
-    return await failed("The audit stopped with an unexpected error (details are in the Vercel logs).");
+    return await failed("The audit stopped with an unexpected error (details are in the server logs).");
   }
 }
