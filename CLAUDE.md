@@ -201,8 +201,9 @@ site would be far worse than one duplicate being crawled.
 ## Re-recording the product tour
 
 `public/media/tour.{mp4,webm}` is Chromium driving the real interface. The
-scan result and the fact-check in it are an example for "yourbrand.com" served
-to the browser, and the tour badge says "Real interface, example result" — so
+scan result and the fact-check in it are an example served to the browser (a
+made-up local plumber, Harlow Creek Plumbing, on a reserved `.example` domain,
+with made-up rivals), and the tour badge says "Real interface, example result" — so
 it can be refreshed after any visual change without a live scan, and without
 presenting an invented number as a measurement of a real business. The video
 **opens on the finished result** (the recording is rotated, cross-faded where
