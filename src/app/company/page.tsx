@@ -65,22 +65,22 @@ export default function CompanyPage() {
           className="today-note"
           style={{
             position: "relative",
-            border: "1px solid color-mix(in srgb, var(--accent-ink) 22%, transparent)",
+            border: "2px solid var(--fg)",
             borderRadius: 22,
             padding: 38,
-            background:
-              "linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 22%, transparent), var(--surface-1))",
+            background: "var(--surface-1)",
+            boxShadow: "5px 5px 0 var(--fg)",
           }}
         >
           <Via pose="think" size={112} className="today-via" />
           <div
             style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 11,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "var(--accent-ink)",
-              marginBottom: 14,
+              fontFamily: "var(--font-display)",
+              fontWeight: 800,
+              fontSize: 22,
+              letterSpacing: "-0.02em",
+              color: "var(--fg)",
+              marginBottom: 12,
             }}
           >
             Where we are today
@@ -127,16 +127,13 @@ export default function CompanyPage() {
         }}
       >
         {VALUES.map((v) => (
-          <div key={v.num} className="card card-hover">
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--accent-ink)" }}>
-              [ {v.num} ]
-            </div>
+          <div key={v.title} className="card">
             <h2
               style={{
                 fontFamily: "var(--font-display)",
-                fontWeight: 700,
+                fontWeight: 800,
                 fontSize: 21,
-                margin: "16px 0 8px",
+                margin: "0 0 8px",
                 color: "var(--fg)",
               }}
             >

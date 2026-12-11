@@ -34,7 +34,7 @@ export default function SampleAuditPage() {
     <>
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }, { name: "Sample audit", path: "/sample-audit" }])]} />
       <div className="aud-hero">
-        <Eyebrow>Sample audit · a made-up business</Eyebrow>
+        <Eyebrow>A sample audit of a made-up business</Eyebrow>
         <h1 className="aud-h1">This is what $199 gets you.</h1>
         <p className="aud-hero-lede">
           A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets within 24 hours of payment, by email, as a PDF and on its own page.

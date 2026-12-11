@@ -43,17 +43,17 @@ export default function Methodology() {
   const [open, setOpen] = useState<string | null>("01");
 
   return (
-    <div style={{ padding: "0 28px 100px" }}>
+    <div style={{ padding: "96px 28px 100px" }}>
       <div style={{ maxWidth: 1060, margin: "0 auto" }}>
         <Eyebrow>The method</Eyebrow>
         <Reveal
           as="h2"
           style={{
             fontFamily: "var(--font-display)",
-            fontWeight: 700,
+            fontWeight: 800,
             fontSize: "clamp(30px,3.8vw,46px)",
-            lineHeight: 1.04,
-            letterSpacing: "-0.03em",
+            lineHeight: 1.02,
+            letterSpacing: "-0.04em",
             margin: "22px 0 16px",
             maxWidth: "20ch",
             color: "var(--fg)",
@@ -89,7 +89,7 @@ export default function Methodology() {
                     aria-controls={`method-${s.n}`}
                     onClick={() => setOpen(isOpen ? null : s.n)}
                   >
-                    <span className="method-n">{s.n}</span>
+                    <span className="method-n">{Number(s.n)}</span>
                     <span className="method-title">{s.title}</span>
                     <span className="method-chev" aria-hidden="true">
                       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

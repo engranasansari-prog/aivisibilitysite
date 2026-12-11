@@ -11,6 +11,7 @@ import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
 import ProductTour from "@/components/home/ProductTour";
 import Methodology from "@/components/home/Methodology";
+import Via from "@/components/via/Via";
 import { CAPABILITIES, DISCIPLINES, PROCESS_STEPS, DASHBOARD_MENTION_RATE, DASHBOARD_SHARE_OF_VOICE } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -22,17 +23,16 @@ export const metadata: Metadata = {
 
 const dashCardStyle: CSSProperties = {
   background: "var(--surface-1)",
-  border: "1px solid var(--border)",
+  border: "1.5px solid var(--fg)",
   borderRadius: 18,
   padding: 26,
 };
 
 const dashLabelStyle: CSSProperties = {
   color: "var(--muted-2)",
-  fontSize: 12,
-  fontFamily: "var(--font-mono)",
-  letterSpacing: "0.1em",
-  textTransform: "uppercase",
+  fontSize: 13.5,
+  fontWeight: 700,
+  fontFamily: "var(--font-body)",
 };
 
 const SCORE_FIRST = PLATFORM_SCORES[0];
@@ -130,12 +130,12 @@ export default function PlatformPage() {
             maxWidth: 1200,
             margin: "0 auto",
             background: "var(--surface-2)",
-            border: "1px solid var(--border)",
+            border: "2px solid var(--fg)",
             borderRadius: 28,
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
             gap: 16,
-            boxShadow: "var(--shadow-xl)",
+            boxShadow: "7px 7px 0 var(--fg)",
           }}
         >
           <div
@@ -158,10 +158,8 @@ export default function PlatformPage() {
             >
               Monthly report
             </div>
-            <span
-              style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--muted-3)" }}
-            >
-              Example · what done-for-you clients get each month
+            <span style={{ fontSize: 14, color: "var(--muted)" }}>
+              An example of what done-for-you clients get each month
             </span>
           </div>
           <div style={dashCardStyle}>
@@ -202,7 +200,7 @@ export default function PlatformPage() {
                     <CountUp
                       value={row.value}
                       suffix="%"
-                      style={{ fontFamily: "var(--font-mono)" }}
+                      style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}
                     />
                   </div>
                   <Bar value={row.value} />
@@ -226,9 +224,9 @@ export default function PlatformPage() {
                           background: "var(--accent)",
                           color: "var(--on-accent)",
                           borderRadius: 10,
+                          border: "1.5px solid var(--fg)",
                           fontWeight: 700,
                           fontSize: 14,
-                          boxShadow: "var(--shadow-sm)",
                         }
                       : row.muted
                         ? {
@@ -255,7 +253,7 @@ export default function PlatformPage() {
                   <CountUp
                     value={row.value}
                     suffix="%"
-                    style={{ fontFamily: "var(--font-mono)" }}
+                    style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700 }}
                   />
                 </div>
               ))}
@@ -283,26 +281,16 @@ export default function PlatformPage() {
                 c.tag
               ]
             }
-            className="card card-hover"
+            className="card"
             style={{ scrollMarginTop: 110 }}
           >
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 11,
-                letterSpacing: "0.14em",
-                color: "var(--accent-ink)",
-              }}
-            >
-              {c.tag}
-            </div>
             <h2
               style={{
                 fontFamily: "var(--font-display)",
-                fontWeight: 700,
+                fontWeight: 800,
                 fontSize: 22,
-                letterSpacing: "-0.01em",
-                margin: "12px 0 10px",
+                letterSpacing: "-0.015em",
+                margin: "0 0 10px",
                 color: "var(--fg)",
               }}
             >
@@ -357,19 +345,17 @@ export default function PlatformPage() {
             }}
           >
             {DISCIPLINES.map((d) => (
-              <div key={d.abbr} className="card card-hover" style={{ padding: 32 }}>
+              <div key={d.abbr} className="card" style={{ padding: 32 }}>
                 <div
                   style={{
                     display: "inline-block",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    letterSpacing: "0.08em",
+                    fontSize: 13,
+                    fontWeight: 800,
                     background: "var(--accent)",
                     color: "var(--on-accent)",
-                    padding: "6px 12px",
-                    borderRadius: 8,
-                    boxShadow: "var(--shadow-sm)",
+                    padding: "5px 11px",
+                    borderRadius: 999,
+                    border: "1.5px solid var(--fg)",
                   }}
                 >
                   {d.abbr}
@@ -424,22 +410,30 @@ export default function PlatformPage() {
           }}
         >
           {PROCESS_STEPS.map((pr) => (
-            <div key={pr.num} style={{ borderTop: "2px solid var(--data-1)", paddingTop: 18 }}>
+            <div key={pr.num} style={{ borderTop: "2px solid var(--fg)", paddingTop: 18 }}>
               <div
+                aria-hidden="true"
                 style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 12,
-                  color: "var(--accent-ink)",
-                  letterSpacing: "0.1em",
+                  display: "inline-grid",
+                  placeItems: "center",
+                  width: 34,
+                  height: 34,
+                  borderRadius: "50%",
+                  background: "var(--accent)",
+                  border: "2px solid var(--fg)",
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 800,
+                  fontSize: 15,
+                  color: "var(--on-accent)",
                 }}
               >
-                {pr.num}
+                {Number(pr.num)}
               </div>
               <h3
                 style={{
                   fontFamily: "var(--font-display)",
-                  fontWeight: 700,
-                  fontSize: 19,
+                  fontWeight: 800,
+                  fontSize: 20,
                   color: "var(--fg)",
                   margin: "8px 0 8px",
                 }}
@@ -474,10 +468,10 @@ export default function PlatformPage() {
                 as="h2"
                 style={{
                   fontFamily: "var(--font-display)",
-                  fontWeight: 700,
+                  fontWeight: 800,
                   fontSize: "clamp(28px,3.6vw,44px)",
                   lineHeight: 1.01,
-                  letterSpacing: "-0.035em",
+                  letterSpacing: "-0.04em",
                   margin: "20px 0 0",
                   color: "var(--fg)",
                 }}
@@ -497,59 +491,25 @@ export default function PlatformPage() {
 
       <Methodology />
 
-      {/* CTA band */}
+      {/* The closing card: the two next steps, with Via celebrating. */}
       <div style={{ padding: "0 28px 100px" }}>
-        <Reveal
-          className="cta-band-sm"
-          style={{
-            position: "relative",
-            maxWidth: 1200,
-            margin: "0 auto",
-            background: "var(--surface-1)",
-            border: "1px solid var(--border-soft)",
-            borderRadius: 32,
-            textAlign: "center",
-            overflow: "hidden",
-          }}
-        >
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              top: -140,
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: 700,
-              height: 380,
-              background:
-                "radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-soft) 42%, transparent), transparent 65%)",
-            }}
-          />
-          <div style={{ position: "relative" }}>
-            <Reveal
-              as="h2"
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 800,
-                fontSize: "clamp(32px,4.6vw,54px)",
-                letterSpacing: "-0.035em",
-                margin: 0,
-                color: "var(--fg)",
-              }}
-            >
-              Start free. See your score today.
-            </Reveal>
-            <Link
-              href="/pricing"
-              className="btn btn-primary"
-              style={{
-                marginTop: 28,
-                padding: "17px 32px",
-                fontSize: 16,
-                boxShadow: "var(--shadow-lg)",
-              }}
-            >
-              See pricing&nbsp;→
+        <Reveal className="pl-end">
+          <Via pose="celebrate" size={132} className="pl-end-via" />
+          <div className="pl-end-copy">
+            <h2 className="pl-end-title">
+              <span className="h-line">Start free.</span>{" "}
+              <span className="h-line">See your score today.</span>
+            </h2>
+            <p className="pl-end-sub">
+              The free scan takes about 30 seconds. The $199 audit asks all four assistants and writes your fixes.
+            </p>
+          </div>
+          <div className="pl-end-actions">
+            <Link href="/#scan" className="btn btn-primary">
+              Run the free scan
+            </Link>
+            <Link href="/pricing" className="btn btn-secondary">
+              See pricing
             </Link>
           </div>
         </Reveal>

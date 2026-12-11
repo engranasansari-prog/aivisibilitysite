@@ -7,15 +7,15 @@
  * answer draws on varies by assistant, city and question.
  */
 
-import type { TradeIconName } from "@/components/TradeIcon";
+import type { TradeArtName } from "@/components/art/TradeArt";
 
 export type Industry = {
-  slug: string;
+  /** Also names the trade's drawing (`TradeArt`). */
+  slug: TradeArtName;
   /** Plural, as in "AI visibility for dentists". */
   name: string;
   /** One business of this kind, as in "a dental practice". */
   one: string;
-  icon: TradeIconName;
   schemaType: string;
   h1: string;
   lede: string;
@@ -32,7 +32,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "dentists",
     name: "dentists",
     one: "a dental practice",
-    icon: "tooth",
     schemaType: "Dentist",
     h1: "When patients ask AI for a dentist, be the one it names.",
     lede: "People ask ChatGPT and Gemini which dentist takes their insurance, who’s open on Saturday and who’s gentle with nervous patients. The answer names two or three practices. Here’s how to be one of them.",
@@ -66,7 +65,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "home-services",
     name: "home services",
     one: "a plumbing, HVAC or electrical company",
-    icon: "wrench",
     schemaType: "Plumber, HVACBusiness or Electrician",
     h1: "When a pipe bursts and they ask AI who to call, be the name it gives.",
     lede: "Plumbers, HVAC companies and electricians are exactly what people now ask assistants about: who’s open now, who covers my town, who’s fair on price. Here’s what decides which companies get named.",
@@ -100,7 +98,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "law-firms",
     name: "law firms",
     one: "a law firm",
-    icon: "scales",
     schemaType: "LegalService or Attorney",
     h1: "When someone asks AI for a lawyer, be the firm it recommends.",
     lede: "After an accident, a divorce or a job loss, people ask assistants which lawyer to call, what it costs and whether the consultation is free. Here’s what makes an assistant name your firm.",
@@ -134,7 +131,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "restaurants",
     name: "restaurants and cafés",
     one: "a restaurant or café",
-    icon: "cup",
     schemaType: "Restaurant or CafeOrCoffeeShop",
     h1: "When they ask AI where to eat, be the place it suggests.",
     lede: "“Best brunch downtown”, “quiet café with Wi-Fi”, “vegan-friendly and open late”: people ask assistants where to go, and get two or three names. Here’s how to be one of them.",
@@ -168,7 +164,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "clinics",
     name: "clinics and med spas",
     one: "a clinic or med spa",
-    icon: "clinic",
     schemaType: "MedicalClinic, DaySpa or HealthAndBeautyBusiness",
     h1: "When they ask AI where to book, be the clinic it names.",
     lede: "Physio, chiropractic, aesthetics, laser: people ask assistants who’s good, who takes walk-ins and what it costs. Here’s what decides which clinics get named.",
@@ -202,7 +197,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "real-estate",
     name: "real estate agents",
     one: "a real estate agent or brokerage",
-    icon: "house",
     schemaType: "RealEstateAgent",
     h1: "When buyers and sellers ask AI for an agent, be the one it names.",
     lede: "“Best agent for first-time buyers in Tampa”, “who sells the most homes in my neighbourhood”: people ask assistants before they ask friends. Here’s what makes an assistant name you.",
@@ -236,7 +230,6 @@ export const INDUSTRIES: Industry[] = [
     slug: "roofers",
     name: "roofers",
     one: "a roofing company",
-    icon: "roof",
     schemaType: "RoofingContractor",
     h1: "After the storm, when they ask AI for a roofer, be the name it gives.",
     lede: "Storm damage, leaks, a full replacement: homeowners ask assistants who to trust, what it costs and who handles the insurance. Here’s what decides which roofers get named.",

@@ -24,11 +24,9 @@ const fieldStyle: React.CSSProperties = {
 
 const labelStyle: React.CSSProperties = {
   display: "block",
-  fontFamily: "var(--font-mono)",
-  fontSize: 11,
-  letterSpacing: "0.14em",
-  textTransform: "uppercase",
-  color: "var(--muted)",
+  fontSize: 14,
+  fontWeight: 700,
+  color: "var(--fg)",
   marginBottom: 8,
 };
 
@@ -133,7 +131,7 @@ export default function ContactForm() {
         </div>
         <div>
           <label htmlFor="cf-company" style={labelStyle}>
-            Company / website
+            Company or website
           </label>
           <input id="cf-company" name="company" autoComplete="organization" ref={companyRef} style={fieldStyle} />
         </div>

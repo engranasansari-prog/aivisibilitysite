@@ -105,27 +105,27 @@ export const PLATFORM_CHIPS = ["ChatGPT", "Google Gemini", "Claude", "Grok"];
 export const CAPABILITIES = [
   {
     tag: "TRACK",
-    title: "Visibility Tracking",
+    title: "Visibility tracking",
     body: "Measure how often each of the four assistants names you, where it ranks you and your share of voice, for the questions your buyers actually ask.",
   },
   {
     tag: "BENCHMARK",
-    title: "Competitor Benchmarking",
+    title: "Competitor benchmarking",
     body: "Rank against rivals prompt-by-prompt and see precisely who wins each answer and why.",
   },
   {
     tag: "AEO",
-    title: "Answer Optimization",
+    title: "Answer optimization",
     body: "Structure content and schema so models quote you as the direct answer, not just a background link.",
   },
   {
     tag: "GEO",
-    title: "Generative Engine Opt.",
+    title: "Generative engine optimization",
     body: "Shape how generative models understand your entities, expertise and brand narrative.",
   },
   {
     tag: "LOCAL",
-    title: "Local AI Visibility",
+    title: "Local AI visibility",
     body: "Win “near me” and local answers: we ask the questions locals ask, and fix the listings and pages the assistants lean on.",
   },
   {
@@ -152,7 +152,7 @@ export const DISCIPLINES = [
     body: "Influencing how generative models represent your brand, entities and reputation across their training and retrieval.",
   },
   {
-    abbr: "LOCAL",
+    abbr: "Local",
     title: "Local SEO for AI",
     body: "Owning local and “near me” intent — profiles, citations, reviews and structured data assistants rely on for local answers.",
   },
@@ -180,22 +180,20 @@ export const PROCESS_STEPS = [
  * the site delivers, and "from the corner shop to the enterprise" told the
  * owners we actually serve that this was probably not for them.
  */
-export const SOLUTIONS: { tag: string; slug: string; title: string; body: string; win: string; trades?: { text: string; href: string }[] }[] = [
+export const SOLUTIONS: { slug: string; title: string; body: string; win: string; trades?: { text: string; href: string }[] }[] = [
   {
-    tag: "LOCAL / SMB",
     slug: "local",
-    title: "Local & Small Business",
+    title: "Local businesses",
     body: "Shops, cafés, restaurants, salons and gyms: be the one assistants recommend for “near me” and local questions in your area.",
-    win: "Win local + “near me” answers",
+    win: "Win local and “near me” answers",
     trades: [
       { text: "Restaurants & cafés", href: "/for/restaurants" },
       { text: "Real estate agents", href: "/for/real-estate" },
     ],
   },
   {
-    tag: "PRACTICES",
     slug: "practices",
-    title: "Clinics & Practices",
+    title: "Clinics and practices",
     body: "Dentists, clinics, physios, law firms and accountants: be the practice the assistant names when someone asks who to trust.",
     win: "Be the practice AI recommends",
     trades: [
@@ -205,9 +203,8 @@ export const SOLUTIONS: { tag: string; slug: string; title: string; body: string
     ],
   },
   {
-    tag: "HOME SERVICES",
     slug: "home-services",
-    title: "Home Services",
+    title: "Home services",
     body: "Plumbers, HVAC, roofers, electricians and cleaners: be the name that comes up when someone needs help today.",
     win: "Get called first",
     trades: [
@@ -216,21 +213,18 @@ export const SOLUTIONS: { tag: string; slug: string; title: string; body: string
     ],
   },
   {
-    tag: "E-COMMERCE / DTC",
     slug: "ecommerce",
-    title: "E-commerce & DTC",
+    title: "Online shops",
     body: "Get your products named and compared when shoppers ask AI what to buy.",
     win: "Own product-recommendation prompts",
   },
   {
-    tag: "SAAS / TECH",
     slug: "saas",
-    title: "SaaS & Tech",
+    title: "Software and apps",
     body: "Become the tool assistants suggest in your category, with the right features cited.",
     win: "Lead “best software for…” answers",
   },
   {
-    tag: "AGENCIES",
     slug: "agencies",
     title: "Agencies",
     body: "Add AI visibility to your services: white-label audits and done-for-you fixes for every client.",
@@ -265,9 +259,9 @@ export const AUDIT_GETS: { title: string; body: string }[] = [
 ];
 
 export const VALUES = [
-  { num: "01", title: "Answers over rankings", body: "We optimize for being the recommendation, not just a blue link nobody clicks." },
-  { num: "02", title: "Transparent in USD & in method", body: "Clear pricing, clear reporting, and no black-box promises. You see exactly what we do." },
-  { num: "03", title: "Move at model speed", body: "Assistants change often, so done-for-you clients get a fresh audit every month and a plan that follows what moved." },
+  { title: "Answers over rankings", body: "We optimize for being the recommendation, not just a blue link nobody clicks." },
+  { title: "Open about price and method", body: "Prices on the page, reports you can check line by line, and no black-box promises. You see exactly what we do." },
+  { title: "Move at model speed", body: "Assistants change often, so done-for-you clients get a fresh audit every month and a plan that follows what moved." },
 ];
 
 /**

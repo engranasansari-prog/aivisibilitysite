@@ -8,7 +8,7 @@ import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
 import Stagger from "@/components/motion/Stagger";
 import TableOfContents from "@/components/TableOfContents";
-import { ARTICLES, getArticle, motifVariant, relatedArticles } from "@/content";
+import { ARTICLES, getArticle, motifVariant, relatedArticles, tagLabel } from "@/content";
 import { articleLd, breadcrumbLd } from "@/lib/jsonld";
 
 export function generateStaticParams() {
@@ -80,7 +80,7 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
         eyebrow={article.eyebrow}
         title={<KeepHyphens text={article.title} />}
         lede={article.lede}
-        meta={`${article.tag} · ${article.readMinutes} min read`}
+        meta={`${tagLabel(article.tag)}, ${article.readMinutes} min read`}
         motif={<ArticleMotif tag={article.tag} variant={motifVariant(`/resources/${article.slug}`)} className="article-motif" />}
         aside={
           <>
@@ -140,18 +140,17 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
               >
                 <span
                   style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 10.5,
-                    letterSpacing: "0.14em",
+                    fontSize: 13.5,
+                    fontWeight: 700,
                     color: "var(--accent-ink)",
                   }}
                 >
-                  {r.tag}
+                  {tagLabel(r.tag)}
                 </span>
                 <span
                   style={{
                     fontFamily: "var(--font-display)",
-                    fontWeight: 700,
+                    fontWeight: 800,
                     fontSize: 18,
                     color: "var(--fg)",
                     lineHeight: 1.25,

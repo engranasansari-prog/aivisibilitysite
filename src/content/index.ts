@@ -43,6 +43,11 @@ export function relatedArticles(article: Article, count = 3): Article[] {
   return [...picked, ...filler].slice(0, count);
 }
 
+/** How a tag reads on a card or an article's head: "How-to", not "HOW-TO". */
+export function tagLabel(tag: Article["tag"]): string {
+  return tag.charAt(0) + tag.slice(1).toLowerCase();
+}
+
 /**
  * The one hand-built resource that is not an article.
  *

@@ -2,7 +2,7 @@ import type { ToolId } from "@/lib/tools/catalog";
 
 /**
  * One line icon per free tool, for the tool cards on /tools and under each
- * tool. Same grid and stroke as TradeIcon (24px, 1.8, round), drawn in
+ * tool. A 24px grid with a 1.8 round stroke, drawn in
  * currentColor so the card's icon tile decides the colour.
  */
 

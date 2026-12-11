@@ -9,7 +9,7 @@ import KeepHyphens from "@/components/KeepHyphens";
 import Via from "@/components/via/Via";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
-import { ARTICLES, LEGACY_RESOURCES, motifVariant } from "@/content";
+import { ARTICLES, LEGACY_RESOURCES, motifVariant, tagLabel } from "@/content";
 import type { Article } from "@/content/types";
 import type { CSSProperties } from "react";
 
@@ -98,20 +98,18 @@ export default function ResourcesPage() {
             </div>
             <div
               style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 11,
+                fontSize: 13.5,
                 fontWeight: 700,
-                letterSpacing: "0.12em",
                 color: "var(--accent-ink)",
-                marginBottom: 12,
+                marginBottom: 10,
               }}
             >
-              {r.tag}
+              {tagLabel(r.tag)}
             </div>
             <h2
               style={{
                 fontFamily: "var(--font-display)",
-                fontWeight: 700,
+                fontWeight: 800,
                 fontSize: 24,
                 letterSpacing: "-0.015em",
                 margin: "0 0 10px",
@@ -144,7 +142,7 @@ export default function ResourcesPage() {
             <Via pose="scan" size={116} />
           </div>
           <div className="res-promo-copy">
-            <div className="res-promo-kicker">PUT IT TO WORK</div>
+            <div className="res-promo-kicker">Put it to work</div>
             <h2 className="res-promo-title">See what the assistants say about you.</h2>
             <p>
               The free scan asks the questions your customers ask and shows who gets named. The free tools check the
