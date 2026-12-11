@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { Bricolage_Grotesque, Hanken_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
+import { FONT_VARIABLES } from "./site-fonts";
 import { BRAND } from "@/lib/theme";
 import { OG_BASE, SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { organizationLd, webSiteLd } from "@/lib/jsonld";
@@ -13,24 +13,6 @@ import ScrollProgress from "@/components/ScrollProgress";
 import ScrollNav from "@/components/ScrollNav";
 import PhoneScanBar from "@/components/PhoneScanBar";
 import SpotlightEffect from "@/components/SpotlightEffect";
-
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const hanken = Hanken_Grotesk({
-  variable: "--font-hanken",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const spaceMono = Space_Mono({
-  variable: "--font-space-mono",
-  subsets: ["latin"],
-  weight: ["400", "700"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -94,7 +76,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${hanken.variable} ${spaceMono.variable}`}>
+    <html lang="en" className={FONT_VARIABLES}>
       <body>
         <JsonLd data={[organizationLd, webSiteLd]} />
         <a href="#main" className="skip-link">

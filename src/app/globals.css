@@ -82,8 +82,10 @@
   --shadow-lg: 0 18px 40px -12px rgba(21, 23, 28, 0.13), 0 6px 16px -8px rgba(21, 23, 28, 0.08);
   --shadow-xl: 0 32px 70px -20px rgba(21, 23, 28, 0.18), 0 10px 24px -12px rgba(21, 23, 28, 0.1);
 
-  --font-display: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
-  --font-body: var(--font-hanken), "Hanken Grotesk", sans-serif;
+  /* Latin Extended and Vietnamese before Latin: the Latin family ends in a
+     fallback that has every letter (see src/app/site-fonts.ts). */
+  --font-display: var(--font-bricolage-ext), var(--font-bricolage-vi), var(--font-bricolage), "Bricolage Grotesque", sans-serif;
+  --font-body: var(--font-hanken-ext), var(--font-hanken-vi), var(--font-hanken), "Hanken Grotesk", sans-serif;
   --font-mono: var(--font-space-mono), "Space Mono", monospace;
 
   color-scheme: light;

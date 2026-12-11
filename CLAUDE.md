@@ -68,6 +68,17 @@ npm run test:e2e               # every feature through a real browser (needs `np
   trailing arrow is bound to its last word, `&nbsp;→` in JSX or `\u00a0→` in a
   string, so it never wraps onto a line alone. `KeepHyphens` keeps words like
   "e-commerce" whole in headings.
+- **Fonts are self-hosted, never `next/font/google`.** `src/app/site-fonts.ts`
+  loads Bricolage Grotesque (headings), Hanken Grotesk (body) and Space Mono
+  (code) from `src/app/fonts/` (Google Fonts' own woff2 subsets, OFL texts
+  beside them). `next/font/google` fetches Google's stylesheet during every
+  build, and twice (10 and 11 Dec 2026, once on Vercel, once in CI) that
+  fetch failed the build with "next/font/google queries have exactly one
+  entry". Latin is preloaded and carries the fallback metrics; Latin Extended
+  and Vietnamese are their own families listed before it in `--font-display`
+  / `--font-body`, loaded only for such letters; five discrete weights per
+  file, so `font-weight: 650` renders as 700, as it always did. Space Mono is
+  not preloaded: no page shows it at first paint.
 - **Search basics on every page.** Each page sets its own
   `alternates.canonical`; the root layout has none on purpose (pages inherit
   the layout's, so a root canonical of "/" marked the 404 and every page
