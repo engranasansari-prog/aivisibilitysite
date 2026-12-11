@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
-import TradeIcon from "@/components/TradeIcon";
+import TradeArt from "@/components/art/TradeArt";
 import TradeHero from "@/components/industry/TradeHero";
 import Eyebrow from "@/components/motion/Eyebrow";
 import FaqList from "@/components/pricing/FaqList";
@@ -74,6 +74,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
         connected={configuredProviders().length}
         emailOn={mailMode() !== "off"}
         freeNames={freeScanProviders().map((p) => p.name)}
+        art={<TradeArt name={i.slug} size={104} />}
         copy={
           <>
             <Eyebrow>AI visibility for {i.name}</Eyebrow>
@@ -205,9 +206,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
         <div className="who-grid">
           {others.map((o) => (
             <Link key={o.slug} href={`/for/${o.slug}`} className="who-card">
-              <span className="who-icon">
-                <TradeIcon name={o.icon} />
-              </span>
+              <TradeArt name={o.slug} size={64} className="who-art" />
               <span className="who-name">{o.name.charAt(0).toUpperCase() + o.name.slice(1)}</span>
               <span className="who-ask">
                 <span>

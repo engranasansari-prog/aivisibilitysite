@@ -67,9 +67,9 @@ export default function SolutionsPage() {
       >
         {SOLUTIONS.map((s) => (
           <div
-            key={s.tag}
+            key={s.slug}
             id={s.slug}
-            className="card card-hover"
+            className="card"
             style={{
               padding: 34,
               display: "flex",
@@ -77,23 +77,10 @@ export default function SolutionsPage() {
               scrollMarginTop: 110,
             }}
           >
-            <div
-              style={{
-                display: "inline-block",
-                fontFamily: "var(--font-mono)",
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.12em",
-                color: "var(--accent-ink)",
-                marginBottom: 14,
-              }}
-            >
-              {s.tag}
-            </div>
             <h2
               style={{
                 fontFamily: "var(--font-display)",
-                fontWeight: 700,
+                fontWeight: 800,
                 fontSize: 24,
                 letterSpacing: "-0.015em",
                 margin: "0 0 10px",

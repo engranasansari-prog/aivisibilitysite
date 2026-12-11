@@ -35,7 +35,10 @@ export default function ThanksPage() {
         <Via pose="celebrate" size={132} className="page-via" />
         <Eyebrow>Payment received</Eyebrow>
         <h1 style={h1Style}>
-          Thank you. Now tell us <span className="gradient-text-2">where to look</span>.
+          <span className="h-line">Thank you.</span>{" "}
+          <span className="h-line">
+            Now tell us <span className="gradient-text-2">where to look</span>.
+          </span>
         </h1>
         <p style={ledeStyle}>
           Your website, and any competitors you’d like compared. We’ll put ten real buyer questions to ChatGPT, Google Gemini, Claude and Grok and

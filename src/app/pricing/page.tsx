@@ -20,7 +20,7 @@ export default function PricingPage() {
       <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }]), faqPageLd]} />
       <div className="ph">
         <div className="ph-copy">
-        <Eyebrow>Pricing · USD</Eyebrow>
+        <Eyebrow>Pricing in US dollars</Eyebrow>
         <Reveal
           as="h1"
           style={{
@@ -60,9 +60,9 @@ export default function PricingPage() {
           as="h2"
           style={{
             fontFamily: "var(--font-display)",
-            fontWeight: 700,
+            fontWeight: 800,
             fontSize: "clamp(26px,3.4vw,40px)",
-            letterSpacing: "-0.03em",
+            letterSpacing: "-0.04em",
             margin: "0 0 28px",
             textAlign: "center",
             color: "var(--fg)",

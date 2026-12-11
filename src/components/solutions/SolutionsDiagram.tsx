@@ -21,8 +21,8 @@ import { viaSvg } from "@/lib/via";
 
 const BUSINESSES = [
   { x: 150, label: "shop", name: "Local" },
-  { x: 348, label: "store", name: "E-commerce" },
-  { x: 545, label: "app", name: "SaaS" },
+  { x: 348, label: "store", name: "Online shops" },
+  { x: 545, label: "app", name: "Software" },
   { x: 742, label: "practice", name: "Practices" },
   { x: 940, label: "agency", name: "Agencies" },
 ];
@@ -97,10 +97,10 @@ export default function SolutionsDiagram() {
         height="144"
         rx="34"
         fill="var(--surface-1)"
-        stroke="var(--data-1)"
-        strokeWidth="2.5"
+        stroke="var(--fg)"
+        strokeWidth="3"
       />
-      <rect data-pop x="360" y="116" width="112" height="48" rx="24" fill="var(--data-3)" />
+      <rect data-pop x="360" y="116" width="112" height="48" rx="24" fill="var(--data-track)" stroke="var(--data-3)" strokeWidth="2" />
       <rect
         data-pop
         x="489"
@@ -109,10 +109,10 @@ export default function SolutionsDiagram() {
         height="52"
         rx="26"
         fill="var(--accent)"
-        stroke="var(--data-1)"
-        strokeWidth="2.5"
+        stroke="var(--fg)"
+        strokeWidth="3"
       />
-      <rect data-pop x="618" y="116" width="112" height="48" rx="24" fill="var(--data-3)" />
+      <rect data-pop x="618" y="116" width="112" height="48" rx="24" fill="var(--data-track)" stroke="var(--data-3)" strokeWidth="2" />
 
       {/* wires from each business up into the answer */}
       {BUSINESSES.map((b) => (
@@ -127,45 +127,33 @@ export default function SolutionsDiagram() {
         />
       ))}
 
-      {/* the businesses */}
-      {/* local shop — awning */}
-      <g>
-        <rect x="76" y="476" width="148" height="80" rx="8" fill="var(--data-3)" />
-        <rect x="128" y="508" width="44" height="48" rx="6" fill="var(--surface-1)" />
-        <path
-          d="M64 486 L84 440 H216 L236 486 Z"
-          fill="var(--data-1)"
-        />
-      </g>
-      {/* online store — bag */}
-      <g>
-        <path d="M296 466 H400 L418 556 H278 Z" fill="var(--data-2)" />
-        <path
-          d="M318 466 V450 a30 30 0 0 1 60 0 V466"
-          fill="none"
-          stroke="var(--data-1)"
-          strokeWidth="7"
-        />
-      </g>
-      {/* software — application window */}
-      <g>
-        <rect x="461" y="444" width="168" height="112" rx="16" fill="var(--data-3)" />
-        <rect x="461" y="444" width="168" height="26" rx="13" fill="var(--data-2)" />
-      </g>
-      {/* practice — a clinic with a cross */}
-      <g>
-        <rect x="686" y="420" width="118" height="136" rx="12" fill="var(--data-2)" />
-        <path d="M733 446 h24 v18 h18 v24 h-18 v18 h-24 v-18 h-18 v-24 h18 z" fill="var(--surface-1)" />
-        <rect x="726" y="522" width="38" height="34" rx="6" fill="var(--surface-1)" />
-      </g>
-      {/* agency — a cluster */}
-      <g>
-        <circle cx="948" cy="458" r="42" fill="var(--data-3)" />
-        <circle cx="906" cy="522" r="42" fill="var(--data-2)" />
-        <circle cx="990" cy="522" r="42" fill="var(--data-2)" />
+      {/* the businesses, drawn like the trade drawings: ink lines, white
+          fills, one lime detail each */}
+      <g fill="var(--surface-1)" stroke="var(--fg)" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
+        {/* local shop — awning */}
+        <rect x="76" y="476" width="148" height="80" rx="8" />
+        <rect x="128" y="508" width="44" height="48" rx="6" />
+        <path d="M64 486 L84 440 H216 L236 486 Z" fill="var(--accent)" />
+        {/* online store — bag */}
+        <path d="M296 466 H400 L418 556 H278 Z" />
+        <path d="M318 466 V450 a30 30 0 0 1 60 0 V466" fill="none" />
+        <circle cx="348" cy="512" r="12" fill="var(--accent)" />
+        {/* software — application window */}
+        <rect x="461" y="444" width="168" height="112" rx="16" />
+        <path d="M461 474 H629" fill="none" />
+        <rect x="484" y="494" width="68" height="14" rx="7" fill="var(--accent)" />
+        <path d="M484 528 H596" fill="none" />
+        {/* practice — a clinic with a cross */}
+        <rect x="686" y="420" width="118" height="136" rx="12" />
+        <path d="M733 446 h24 v18 h18 v24 h-18 v18 h-24 v-18 h-18 v-24 h18 z" fill="var(--accent)" />
+        <rect x="726" y="522" width="38" height="34" rx="6" />
+        {/* agency — a cluster */}
+        <circle cx="948" cy="458" r="42" fill="var(--accent)" />
+        <circle cx="906" cy="522" r="42" />
+        <circle cx="990" cy="522" r="42" />
       </g>
 
-      <line x1="36" y1="560" x2="1052" y2="560" stroke="var(--border-strong)" strokeWidth="2" />
+      <line x1="36" y1="560" x2="1052" y2="560" stroke="var(--fg)" strokeWidth="3" strokeLinecap="round" />
 
       {BUSINESSES.map((b) => (
         <text key={b.name} x={b.x} y="596" textAnchor="middle" className="sol-label">

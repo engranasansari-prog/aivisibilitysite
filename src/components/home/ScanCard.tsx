@@ -54,6 +54,9 @@ type ScanResult = {
   }[];
 };
 
+/** The label over each part of the result: plain, bold, sentence case. */
+const SECTION_LABEL = { fontSize: 14, fontWeight: 700, color: "var(--fg)" } as const;
+
 const noSubscribe = () => () => {};
 const scanFromUrl = () => {
   const d = new URLSearchParams(window.location.search).get("scan");
@@ -359,9 +362,7 @@ export default function ScanCard({
                   />
                   <span style={{ color: "var(--fg)", fontSize: 15, fontWeight: 600 }}>{p.name}</span>
                 </div>
-                <span
-                  style={{ fontFamily: "var(--font-mono)", fontSize: 12, color: "var(--muted)" }}
-                >
+                <span style={{ fontSize: 13, fontWeight: 600, color: "var(--muted)" }}>
                   {st === "audit" ? "In full audit" : st === "done" ? "Analyzed" : st === "active" ? "Querying…" : "Queued"}
                 </span>
               </div>
@@ -403,17 +404,8 @@ export default function ScanCard({
                 {result.score}
                 <span style={{ fontSize: 22 }}>/100</span>
               </span>
-              <span
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                  color: "var(--muted)",
-                  marginTop: 6,
-                }}
-              >
-                Visibility score · {result.grade}
+              <span style={{ fontSize: 14, fontWeight: 700, color: "var(--muted)", marginTop: 6 }}>
+                Visibility score: {result.grade}
               </span>
             </div>
             <div
@@ -581,18 +573,7 @@ export default function ScanCard({
           <TruthPanel domain={result.domain} brand={result.brand} />
           <ReportGate domain={result.domain} score={result.score} report={result} emailOn={emailOn}>
             <div style={{ marginTop: 16 }}>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--muted-3)",
-                  marginBottom: 10,
-                }}
-              >
-                What to fix first
-              </div>
+              <div style={{ ...SECTION_LABEL, marginBottom: 10 }}>What to fix first</div>
               <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 12 }}>
                 {fixesFor(result).map((f, i) => (
                   <li key={f.title} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -626,18 +607,7 @@ export default function ScanCard({
             </div>
             {result.questions.length > 0 && (
             <div style={{ marginTop: 18 }}>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--muted-3)",
-                  marginBottom: 8,
-                }}
-              >
-                Questions we asked
-              </div>
+              <div style={{ ...SECTION_LABEL, marginBottom: 8 }}>Questions we asked</div>
               <ul
                 style={{
                   margin: 0,
@@ -655,18 +625,7 @@ export default function ScanCard({
             )}
             {result.topCompetitors.length > 0 && (
               <div style={{ marginTop: 18 }}>
-                <div
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 11,
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    color: "var(--muted-3)",
-                    marginBottom: 8,
-                  }}
-                >
-                  Recommended ahead of you
-                </div>
+                <div style={{ ...SECTION_LABEL, marginBottom: 8 }}>Recommended ahead of you</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   {result.topCompetitors.map((c) => (
                     <span

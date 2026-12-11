@@ -313,14 +313,6 @@ img {
   background: var(--card-bg);
 }
 
-.eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-ink);
-  flex: none;
-}
-
 /* The signature mark: a highlighter stroke behind the word, drawn on.
    This is the product's own idea — getting your name marked in an answer —
    and it reads far better on paper than gradient text ever could. */
@@ -5028,16 +5020,6 @@ body > * {
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
 }
-.who-icon {
-  grid-area: icon;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
 .who-name {
   grid-area: name;
   font-family: var(--font-display);
@@ -6131,10 +6113,6 @@ body > * {
 }
 .tr-index {
   padding-top: 8px;
-}
-.tr-any .who-icon {
-  background: var(--surface-2);
-  color: var(--fg);
 }
 @media (min-width: 1100px) {
   .tr-index-grid {
@@ -7871,6 +7849,493 @@ body > * {
   .hm-btn-line:hover,
   .hx-announce:hover,
   .scan-go:hover {
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   BRIGHT PAGES — the homepage's look carried to every other page: sticker
+   cards (white, 2px ink outline, hard ink shadow), ink-ruled bands, labels
+   in plain sentence case instead of spaced-out monospace capitals, and the
+   homepage's buttons. Overrides at the end of the sheet, so each page keeps
+   its own layout rules and only its surface changes.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ---------- labels: sentence case, in the body face ---------- */
+.top-strip-new,
+.prose th,
+.callout-title,
+.article-meta,
+.toc-title,
+.queued-eyebrow,
+.queued-label,
+.tour-badge,
+.tour-toggle,
+.method-caveat-label,
+.offer-flag,
+.offer-tag,
+.src-label,
+.truth-sub,
+.aud-eyebrow,
+.aud-note-tag,
+.art-label,
+.rb-kicker,
+.tl-a-state,
+.tl-table caption,
+.sr-kicker,
+.sr-grade,
+.sr-label,
+.cmp-title,
+.cp-table td::before {
+  font-family: var(--font-body);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.offer-tag,
+.rb-kicker,
+.aud-eyebrow,
+.sr-kicker,
+.sr-label,
+.queued-eyebrow,
+.queued-label,
+.method-caveat-label,
+.toc-title,
+.callout-title,
+.cmp-title,
+.src-label,
+.aud-note-tag,
+.art-label {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* The label over a heading: a soft lime chip, ink text. */
+.eyebrow {
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+  background: var(--accent-soft);
+  border: 0;
+  padding: 7px 14px;
+}
+
+/* ---------- headings ---------- */
+.home-h2 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.99;
+}
+
+/* ---------- buttons, as on the homepage ---------- */
+.btn {
+  border-radius: 16px;
+}
+.btn-primary {
+  box-shadow: none;
+}
+.btn-primary:hover {
+  color: var(--on-primary);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.btn-secondary {
+  background: var(--surface-1);
+  border: 2px solid var(--fg);
+  font-weight: 700;
+}
+.btn-secondary:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--fg);
+}
+
+/* Buttons that pages size for themselves keep the homepage's corner. */
+.res-promo .btn,
+.aud-final .btn,
+.tl-next .btn,
+.sr-ctas .btn,
+.tr-actions .btn,
+.cp-next-actions .btn {
+  border-radius: 16px;
+}
+
+/* ---------- sticker cards ---------- */
+.card,
+.mosaic,
+.offer-card,
+.tl-tool-card,
+.who-card,
+.aside-cta {
+  background: var(--surface-1);
+  border: 2px solid var(--fg);
+  box-shadow: 5px 5px 0 var(--fg);
+}
+.card {
+  border-radius: 22px;
+}
+/* A card inside a card stays flat, so the outline isn't doubled. */
+.card .card,
+.card .tl-check-card {
+  border-width: 1.5px;
+  box-shadow: none;
+}
+.card-hover:hover,
+.tl-tool-card:hover,
+.who-card:hover {
+  border-color: var(--fg);
+  transform: translate(-2px, -2px);
+  box-shadow: 7px 7px 0 var(--fg);
+}
+/* Smaller things: a lighter outline, a smaller shadow. */
+.method-caveat,
+.truth,
+.cmp,
+.tl-check-card,
+.tr-ask,
+.tr-fixes li {
+  border: 1.5px solid var(--fg);
+  box-shadow: 3px 3px 0 var(--fg);
+}
+
+/* The featured offer stays ink, now with a lime sticker shadow. */
+.offer-card-featured {
+  background: var(--fg);
+  border-color: var(--fg);
+  box-shadow: 7px 7px 0 var(--accent);
+}
+
+/* ---------- page-hero pictures (platform, pricing, resources) ---------- */
+.art-card,
+.pr-doc {
+  border: 2px solid var(--fg);
+  box-shadow: 6px 6px 0 var(--fg);
+}
+.art-chip {
+  background: var(--surface-1);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 2px solid var(--fg);
+  box-shadow: 3px 3px 0 var(--fg);
+}
+
+/* The pricing picture's price tag stays ink, like the featured offer. */
+.art-chip.pr-tag {
+  background: var(--fg);
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+/* ---------- the trades index (/for) ---------- */
+.who-art {
+  grid-area: icon;
+  flex: none;
+}
+.who-name {
+  font-weight: 800;
+}
+.who-ask {
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+/* ---------- trade pages: the trade's drawing, stuck on the scan card ---------- */
+.tr-sticker {
+  position: absolute;
+  top: -70px;
+  right: -14px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: var(--surface-1);
+  border: 2px solid var(--fg);
+  box-shadow: 4px 4px 0 var(--fg);
+  transform: rotate(8deg);
+  pointer-events: none;
+}
+@media (max-width: 980px) {
+  .tr-scan {
+    margin-top: 28px;
+  }
+  .tr-sticker {
+    top: -48px;
+    right: 10px;
+    width: 84px;
+    height: 84px;
+  }
+  .tr-sticker svg {
+    width: 74px;
+    height: 74px;
+  }
+}
+
+/* ---------- bands: ink rules, as on the homepage ---------- */
+.band-sunk {
+  border-top: 2px solid var(--fg);
+  border-bottom: 2px solid var(--fg);
+}
+/* A band that ends the page meets the footer's own rule: one rule, not two. */
+.page-enter > .band-sunk:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- floating scroll buttons ---------- */
+.scroll-nav button {
+  border: 2px solid var(--fg);
+  background: var(--surface-1);
+  box-shadow: 2px 2px 0 var(--fg);
+}
+
+/* ---------- the dark top strip keeps its light text on hover (the site's
+   teal link hover is about 3:1 on ink) ---------- */
+.top-strip:hover {
+  color: var(--on-primary);
+}
+
+/* ---------- secondary buttons on the pricing cards and the 404 ---------- */
+.tier-cta-plain {
+  border: 2px solid var(--fg);
+}
+.tier-cta-plain:hover {
+  border-color: var(--fg);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--fg);
+}
+
+/* ---------- on the ink band the label chip turns lime, ink on top ---------- */
+.band-ink .eyebrow {
+  background: var(--accent);
+  color: #15171c;
+}
+
+/* ---------- numbers in circles: the display face, not monospace ---------- */
+.co-steps li::before,
+.aud-num,
+.pr-n,
+.tr-fixes li::before {
+  font-family: var(--font-display);
+}
+.tr-fixes li::before {
+  border: 1.5px solid var(--fg);
+}
+
+/* ---------- small data labels: the body face ---------- */
+.pa-month,
+.dash-trend figcaption,
+.tour-url,
+.queued-why {
+  font-family: var(--font-body);
+  letter-spacing: 0;
+}
+.pa-month {
+  font-size: 11px;
+  font-weight: 700;
+}
+.tour-url {
+  font-size: 13px;
+  font-weight: 600;
+}
+.queued-why {
+  font-size: 12.5px;
+}
+
+/* ---------- the method (/platform): FAQ-style rows, numbered steps ---------- */
+.method {
+  border-top: 2px solid rgba(21, 23, 28, 0.12);
+}
+.method-row {
+  border-bottom: 2px solid rgba(21, 23, 28, 0.12);
+}
+.method-n {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--fg);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+.method-title {
+  font-weight: 800;
+}
+.method-chev {
+  color: var(--fg);
+}
+
+/* ---------- the platform page's closing card ---------- */
+.pl-end {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px 40px;
+  padding: clamp(28px, 5vw, 52px);
+  background: var(--surface-1);
+  border: 2px solid var(--fg);
+  border-radius: 30px;
+  box-shadow: 7px 7px 0 var(--fg);
+}
+.pl-end-title {
+  margin: 0;
+  font: 800 clamp(30px, 4vw, 48px) / 1 var(--font-display);
+  letter-spacing: -0.04em;
+  color: var(--fg);
+}
+.pl-end-sub {
+  margin: 14px 0 0;
+  max-width: 52ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--body-muted);
+}
+.pl-end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pl-end-actions .btn {
+  padding: 15px 24px;
+  font-size: 15.5px;
+}
+@media (max-width: 900px) {
+  .pl-end {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .pl-end-via {
+    width: 96px;
+    height: 96px;
+  }
+  .pl-end-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- company page ---------- */
+.mosaic::before {
+  display: none;
+}
+.mosaic-note,
+.mosaic-assistant {
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mosaic-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.mosaic-assistant {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+/* ---------- solutions: the diagram's labels, the trade links ---------- */
+.sol-label {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  fill: var(--fg);
+}
+.tr-tool {
+  background: var(--surface-1);
+  border: 1.5px solid var(--fg);
+}
+.tr-tool:hover {
+  color: var(--fg);
+  border-color: var(--fg);
+  background: var(--accent-soft);
+}
+
+/* ---------- trade pages: the band between sections, ink-ruled ---------- */
+.tr-band {
+  border-block: 2px solid var(--fg);
+}
+
+/* ---------- resources: the closing card ---------- */
+.res-promo {
+  background: var(--accent-soft);
+  border: 2px solid var(--fg);
+  box-shadow: 5px 5px 0 var(--fg);
+}
+.res-promo-kicker {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  letter-spacing: 0;
+  color: var(--fg);
+}
+
+/* ---------- the resources picture: the book in ink, a hard shadow ---------- */
+.rb-book {
+  filter: drop-shadow(6px 6px 0 var(--fg));
+}
+.rb-page {
+  border: 2px solid var(--fg);
+}
+.rb-left,
+.rb-right {
+  background: var(--surface-1);
+}
+.rb-spine {
+  background: var(--fg);
+}
+
+/* ---------- comparison pages ---------- */
+.cp-table-wrap {
+  border: 2px solid var(--fg);
+  border-radius: 20px;
+  box-shadow: 5px 5px 0 var(--fg);
+}
+.cp-table thead th {
+  font-weight: 800;
+}
+.cp-choose-us {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface-1));
+}
+
+/* ---------- the audit (sample and customer's own) ---------- */
+.aud-doc {
+  border: 2px solid var(--fg);
+  border-radius: 26px;
+  box-shadow: 7px 7px 0 var(--fg);
+}
+.aud-fiction {
+  border: 1.5px dashed var(--fg);
+}
+@media (min-width: 1040px) {
+  .aud-toc {
+    background: var(--surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 2px solid var(--fg);
+    box-shadow: 4px 4px 0 var(--fg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .card-hover:hover,
+  .tl-tool-card:hover,
+  .who-card:hover,
+  .tier-cta-plain:hover {
     transform: none;
   }
 }

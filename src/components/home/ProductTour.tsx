@@ -68,7 +68,7 @@ export default function ProductTour() {
         <span className="tour-dot" />
         <span className="tour-dot" />
         <span className="tour-url">SeenVia AI · free scan</span>
-        <span className="tour-badge">Real interface · example result</span>
+        <span className="tour-badge">Real interface, example result</span>
       </div>
 
       <div className="tour-frame">

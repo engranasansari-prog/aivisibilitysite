@@ -79,7 +79,7 @@ export default function AnswerMosaic() {
     <div ref={ref} className="mosaic">
       <div className="mosaic-head">
         <span className="mosaic-q">“Who should I use for this?”</span>
-        <span className="mosaic-note">asked five ways, across the assistants your buyers use · illustration of the goal</span>
+        <span className="mosaic-note">Asked five ways. An illustration of the goal, not a measured result.</span>
       </div>
       <div className="mosaic-rows">
         {ANSWERS.map((a) => (

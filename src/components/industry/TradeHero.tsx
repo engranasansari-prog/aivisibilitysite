@@ -12,15 +12,18 @@ import ScanCard, { type ScanPhase } from "@/components/home/ScanCard";
  * Same behaviour as the homepage hero: once a scan starts, the headline steps
  * aside and the card takes the full width, because a result needs the room.
  * The copy is passed in from the server page, so the headline and lede are in
- * the HTML for search engines and assistants either way.
+ * the HTML for search engines and assistants either way. `art` is the trade's
+ * drawing, stuck on the scan card's corner like a sticker until a scan starts.
  */
 export default function TradeHero({
   copy,
+  art,
   connected,
   emailOn,
   freeNames,
 }: {
   copy: ReactNode;
+  art?: ReactNode;
   connected: number;
   emailOn: boolean;
   freeNames: string[];
@@ -41,6 +44,11 @@ export default function TradeHero({
       <div className="tr-layout">
         <div className="tr-copy">{copy}</div>
         <div ref={cardRef} id="scan" className="hx-scan tr-scan">
+          {art && !scanning && (
+            <span className="tr-sticker" aria-hidden="true">
+              {art}
+            </span>
+          )}
           <ScanCard connected={connected} emailOn={emailOn} freeNames={freeNames} onPhase={setPhase} />
         </div>
       </div>

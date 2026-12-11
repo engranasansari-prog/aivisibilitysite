@@ -44,11 +44,9 @@ export default function NewsletterForm() {
     <form onSubmit={submit} style={{ marginTop: 20 }} aria-label="Newsletter signup">
       <div
         style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: 11,
-          letterSpacing: "0.14em",
-          textTransform: "uppercase",
-          color: "var(--muted-3)",
+          fontSize: 14,
+          fontWeight: 700,
+          color: "var(--fg)",
           marginBottom: 10,
         }}
       >

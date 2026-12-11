@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
-import TradeIcon from "@/components/TradeIcon";
+import TradeArt from "@/components/art/TradeArt";
+import Via from "@/components/via/Via";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import { INDUSTRIES } from "@/lib/industries";
@@ -41,9 +42,7 @@ export default function IndustriesPage() {
         <div className="who-grid tr-index-grid">
           {INDUSTRIES.map((i) => (
             <Link key={i.slug} href={`/for/${i.slug}`} className="who-card">
-              <span className="who-icon">
-                <TradeIcon name={i.icon} />
-              </span>
+              <TradeArt name={i.slug} size={64} className="who-art" />
               <span className="who-name">{cap(i.name)}</span>
               <span className="who-ask">
                 <span>
@@ -53,12 +52,7 @@ export default function IndustriesPage() {
             </Link>
           ))}
           <Link href="/#scan" className="who-card tr-any">
-            <span className="who-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="M16 16l4.5 4.5" />
-              </svg>
-            </span>
+            <Via pose="wave" size={64} className="who-art" />
             <span className="who-name">Any other business</span>
             <span className="who-ask">
               <span>The free scan works for any business with a website&nbsp;→</span>
