@@ -84,8 +84,12 @@ npm run test:e2e               # every feature through a real browser (needs `np
   the layout's, so a root canonical of "/" marked the 404 and every page
   without one as a copy of the home page). Titles lead with what an owner
   types ("AI SEO for Dentists: Get Recommended by ChatGPT", "Pricing: Free
-  Scan and $199 AI Visibility Audit") and the template adds the brand;
-  descriptions stay under ~155 characters. The free scan asks only
+  Scan and $199 AI Visibility Audit") and the template adds the brand where
+  it fits: a long or generated title goes through `searchTitle()`
+  (`src/lib/search-title.ts`), which keeps " · TownTalk AI" only while the
+  whole stays inside the ~600px Google shows (Arial 20px widths) and
+  otherwise drops the brand, never the owner's words. Descriptions stay
+  under ~155 characters, where Google cuts them. The free scan asks only
   `freeScanWho()`, so no title or description says the free scan checks four
   assistants. Sitemap `LAST_MODIFIED` is bumped by hand when pages change,
   never set to the build time. `template.tsx` fades a page in only after a
@@ -312,11 +316,15 @@ audit across all four), which the owner tops up from audit revenue. The
 audit's extras (fact-check comparison, fix kit, reading source pages) run on
 the free Gemini tier or cost nothing; Claude Haiku is only their fallback.
 
-## Open items (as of 2026-12-10)
+## Open items (as of 2026-12-12)
 
 State: `main` deploys to `aivisibilitysite-tsrf` (the live site). It carries
 the audit upgrade (citation gap, fact-check, fix kit, 30-day re-check,
-`/sample-audit`) and the hero redesign (answer stage, scan above the fold).
+`/sample-audit`), the "bright and friendly" redesign, the SEO foundations and,
+since 12 Dec 2026, the TownTalk AI name. The owner is buying towntalkai.com;
+until it opens the site, the canonical stays on the `-tsrf` host (see
+`NEXT_PUBLIC_SITE_URL`), and no directory listing or Search Console property
+should be made for the old host.
 All four assistant keys are set, but ChatGPT's OpenAI account has no credit
 and Grok's xAI key is rejected (`/api/health?check=assistants` says so), so a
 paid audit currently measures Gemini and Claude only. Gemini's free search
@@ -347,6 +355,12 @@ Waiting on the owner:
    `KV_REST_API_TOKEN`), and an Umami Cloud website ID as
    `NEXT_PUBLIC_UMAMI_WEBSITE_ID`; redeploy; `/api/health` → `store` and
    `analytics`.
+5. towntalkai.com added to the `-tsrf` project (Settings → Domains), then
+   `NEXT_PUBLIC_SITE_URL`, a redeploy, and Search Console and Bing Webmaster
+   Tools by DNS record, each with the sitemap submitted.
+6. A postal address for `LEGAL_ADDRESS` in `src/lib/legal.ts`, a calendar
+   link and a photo for a founder card, and deleting the three spare Vercel
+   projects (`-uiw4` still serves an old copy with all four keys).
 
 For the next session (needs a cloud environment with **Full** network access —
 the previous one could not reach `vercel.app`, OpenAI, xAI or any competitor

@@ -9,7 +9,7 @@ import { HUB_FAQS } from "@/lib/content";
 import { breadcrumbLd, faqLd } from "@/lib/jsonld";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 
-const DESCRIPTION = `${BRAND} compared with HubSpot’s AI Search Grader, BrightLocal and Otterly.AI: what each checks, what it costs, and which fits a small or local business.`;
+const DESCRIPTION = `${BRAND} compared with HubSpot’s AI Search Grader, BrightLocal and Otterly.AI: what each checks, what it costs, and which fits a local business.`;
 
 export const metadata: Metadata = {
   title: "Compare AI Visibility Tools and Services",

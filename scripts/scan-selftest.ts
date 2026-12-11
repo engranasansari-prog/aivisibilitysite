@@ -46,6 +46,8 @@ import { RIVALS, compareFaqs, ourCell } from "@/lib/compare";
 import { INDUSTRIES, faqsFor } from "@/lib/industries";
 import { readFileSync, writeFileSync } from "node:fs";
 import { MARK_BUBBLE, MARK_DOT, MARK_STROKE } from "@/lib/brand-mark";
+import { TITLE_SUFFIX, searchTitle, titleWidth } from "@/lib/search-title";
+import { TOOLS } from "@/lib/tools/catalog";
 
 /**
  * Real results from the free tools and a real share link, for the browser
@@ -1129,6 +1131,17 @@ console.log("\nthe logo is one drawing everywhere");
   const icon = readFileSync("src/app/icon.svg", "utf8");
   const dot = `cx="${MARK_DOT.cx}" cy="${MARK_DOT.cy}" r="${MARK_DOT.r}"`;
   check("the favicon draws the same bubble, stroke and dot", [icon.includes(`d="${MARK_BUBBLE}"`), icon.includes(`stroke-width="${MARK_STROKE}"`), icon.includes(dot)], [true, true, true]);
+}
+
+console.log("\nsearch titles fit in a Google result");
+{
+  // measured in Arial at 20px: Google shows ~600px of a title
+  check("a short title keeps the brand", searchTitle("Pricing: Free Scan and $199 AI Visibility Audit"), "Pricing: Free Scan and $199 AI Visibility Audit");
+  check("a long one drops it rather than lose its own words", searchTitle("AI SEO for Home Services: Get Recommended by ChatGPT"), { absolute: "AI SEO for Home Services: Get Recommended by ChatGPT" });
+  check("width of a measured title (Liberation Sans 20px said 586)", Math.round(titleWidth("AI SEO for Restaurants & Cafés: Get Recommended by ChatGPT")), 586);
+  const shown = (t: string) => { const r = searchTitle(t); return typeof r === "string" ? r + TITLE_SUFFIX : r.absolute; };
+  const wide = [...TOOLS.map((t) => t.title), "AI SEO for Restaurants & Cafés: Get Recommended by ChatGPT"].filter((t) => titleWidth(shown(t)) > 600);
+  check("no tool or trade title runs past 600px", wide, []);
 }
 
 if (process.env.SELFTEST_FIXTURES) writeFileSync(process.env.SELFTEST_FIXTURES, JSON.stringify(fixtures));

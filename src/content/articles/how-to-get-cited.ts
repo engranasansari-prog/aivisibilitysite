@@ -5,7 +5,7 @@ export const article: Article = {
   title: "How to get cited by AI assistants",
   metaTitle: "How to Get Cited by AI Assistants",
   description:
-    "A practical method for earning mentions and citations from ChatGPT, Gemini, Perplexity, Claude and Grok — structure, entities, corroboration and measurement.",
+    "A practical way to earn mentions and citations from ChatGPT, Gemini, Perplexity, Claude and Grok — structure, entities, corroboration and measurement.",
   lede: "Being cited is not luck and it is not a trick. It is four things done deliberately: be retrievable, be answer-shaped, be unambiguous, and be corroborated.",
   eyebrow: "Method",
   tag: "HOW-TO",

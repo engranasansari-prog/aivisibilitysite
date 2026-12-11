@@ -7,7 +7,7 @@ import { BRAND } from "@/lib/theme";
 export const metadata: Metadata = {
   title: "AI Visibility Glossary",
   description:
-    "Plain-English definitions of the terms that matter in AI visibility: AEO, GEO, AI SEO, mention rate, share of voice, citations, entities, AI crawlers and more.",
+    "Plain-English definitions of AI visibility terms: AEO, GEO, AI SEO, mention rate, share of voice, citations, entities, AI crawlers and more.",
   alternates: { canonical: "/resources/glossary" },
 };
 
