@@ -16,15 +16,17 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   /**
-   * The audit PDF (src/lib/pdf/audit-pdf.ts) reads its fonts from disk when it
-   * draws. The tracer can't follow a path built from process.cwd(), so the
-   * routes that draw PDFs name the font files here, or they would be missing
-   * from the deployed function.
+   * The audit PDF (src/lib/pdf/audit-pdf.ts) and the share pictures
+   * (src/lib/share-card.tsx) read their fonts from disk when they draw. The
+   * tracer can't follow a path built from process.cwd(), so the routes that
+   * draw on request name the font files here, or they would be missing from
+   * the deployed function. Every other share picture is drawn at build.
    */
   outputFileTracingIncludes: {
     "/api/audit": ["./src/lib/pdf/fonts/*.ttf"],
     "/audit/*/pdf": ["./src/lib/pdf/fonts/*.ttf"],
     "/sample-audit/pdf": ["./src/lib/pdf/fonts/*.ttf"],
+    "/r/*/opengraph-image": ["./src/lib/pdf/fonts/*.ttf"],
   },
   /**
    * Permanent redirects for pages folded into others.

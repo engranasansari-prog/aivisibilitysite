@@ -3,7 +3,7 @@ import Script from "next/script";
 import { Bricolage_Grotesque, Hanken_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/theme";
-import { SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
+import { OG_BASE, SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { organizationLd, webSiteLd } from "@/lib/jsonld";
 import { UMAMI_DOMAIN, UMAMI_ID, UMAMI_SCRIPT } from "@/lib/analytics";
 import JsonLd from "@/components/JsonLd";
@@ -52,19 +52,10 @@ export const metadata: Metadata = {
     "local SEO for AI",
   ],
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: BRAND,
-    url: SITE_URL,
-    title: `${BRAND} — ${SITE_TAGLINE}`,
-    description: SITE_DESCRIPTION,
-    locale: "en_US",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${BRAND} — ${SITE_TAGLINE}`,
-    description: SITE_DESCRIPTION,
-  },
+  // Only what every page shares (see OG_BASE): titles, descriptions and
+  // pictures are each page's own. X reads the same tags.
+  openGraph: OG_BASE,
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

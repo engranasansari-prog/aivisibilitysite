@@ -7,6 +7,7 @@ import FaqList from "@/components/pricing/FaqList";
 import { CHECKED, RIVALS, compareFaqs, ourCell, rivalBySlug, type FreeScan } from "@/lib/compare";
 import { breadcrumbLd, faqLd } from "@/lib/jsonld";
 import { freeScanAsks, freeScanWho } from "@/lib/scan/engine";
+import { OG_BASE } from "@/lib/site";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 
 export const dynamicParams = false;
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: r.title,
     description: r.description,
     alternates: { canonical: `/compare/${r.slug}` },
-    openGraph: { title: r.title, description: r.description, url: `/compare/${r.slug}` },
+    openGraph: { ...OG_BASE, title: r.title, description: r.description, url: `/compare/${r.slug}` },
   };
 }
 

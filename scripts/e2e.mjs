@@ -803,6 +803,34 @@ async function leadStep(name, fn) {
       if (r.status() !== want) throw new Error(`got ${r.status()}`);
     });
   }
+  // Each page's link preview has its own title and picture. The layout once
+  // gave every page the home page's title and address, so a shared link to
+  // /pricing previewed the home page.
+  await step("share pictures: each page has its own title and a 1200x630 picture", async () => {
+    const pages = ["/", "/platform", "/pricing", "/solutions", "/for", "/for/roofers", "/compare", "/compare/otterly", "/tools", "/tools/llms-txt-generator", "/resources", "/resources/glossary", "/resources/how-to-get-cited-by-ai-assistants", "/sample-audit", "/company", "/contact", "/order", "/security", "/privacy", "/terms", "/refunds"];
+    const titles = new Map();
+    for (const path of pages) {
+      const html = await (await p.request.get(BASE + path)).text();
+      const meta = (prop) => html.match(new RegExp(`<meta property="${prop}" content="([^"]*)"`))?.[1]?.replaceAll("&amp;", "&");
+      const title = meta("og:title");
+      const image = meta("og:image");
+      if (!title || !image) throw new Error(`${path}: og:title ${title}, og:image ${image}`);
+      if (titles.has(title)) throw new Error(`${path} and ${titles.get(title)} share the title "${title}"`);
+      titles.set(title, path);
+      // The picture is named for the live host; fetch the same path here.
+      const u = new URL(image);
+      const own = path === "/" ? "/opengraph-image" : `${path}/opengraph-image`;
+      if (u.pathname !== own) throw new Error(`${path}: picture is ${u.pathname}`);
+      const r = await p.request.get(BASE + u.pathname + u.search);
+      const png = await r.body();
+      const w = png.readUInt32BE(16);
+      const h = png.readUInt32BE(20);
+      if (r.status() !== 200 || r.headers()["content-type"] !== "image/png" || w !== 1200 || h !== 630) {
+        throw new Error(`${own}: ${r.status()} ${r.headers()["content-type"]} ${w}x${h}`);
+      }
+    }
+    return `${pages.length} pages`;
+  });
   for (const [from, to] of [["/how-it-works", "/platform"], ["/press", "/company"], ["/resources/geo-vs-seo", "/resources/aeo-vs-seo"], ["/resources/ai-visibility-guide", "/resources/how-to-get-cited-by-ai-assistants"]]) {
     await step(`redirect ${from}`, async () => {
       const r = await p.request.get(BASE + from, { maxRedirects: 0 });

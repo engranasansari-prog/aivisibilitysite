@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import Hero from "@/components/home/Hero";
@@ -13,6 +14,8 @@ import FaqList from "@/components/pricing/FaqList";
 import Via from "@/components/via/Via";
 import { HOME_FAQS } from "@/lib/content";
 import { mailMode } from "@/lib/mail-config";
+import { OG_BASE, SITE_TAGLINE } from "@/lib/site";
+import { BRAND } from "@/lib/theme";
 
 // Handwriting for the notes in the margin (beside the scan box, Via's
 // bubble), and nothing else. Self-hosted (Caveat, OFL, Latin only, 17 KB)
@@ -23,6 +26,12 @@ const hand = localFont({
   variable: "--font-hand",
   display: "swap",
 });
+
+// The shared link's title, shorter than the page's own (which carries the
+// search terms); the picture is ./opengraph-image.tsx.
+export const metadata: Metadata = {
+  openGraph: { ...OG_BASE, url: "/", title: `${BRAND} — ${SITE_TAGLINE}` },
+};
 
 /**
  * The homepage tells one story, in order: what we do and the free scan

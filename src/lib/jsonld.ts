@@ -1,5 +1,5 @@
 import { FAQS, OFFERS } from "./content";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, abs } from "./site";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, abs } from "./site";
 
 /**
  * The canonical machine-readable description of the business.
@@ -20,7 +20,7 @@ export const organizationLd = {
   name: SITE_NAME,
   alternateName: "SeenVia",
   url: SITE_URL,
-  slogan: "Be the answer AI gives.",
+  slogan: SITE_TAGLINE,
   description: SITE_DESCRIPTION,
   logo: {
     "@type": "ImageObject",
