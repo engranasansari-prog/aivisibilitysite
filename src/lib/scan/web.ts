@@ -13,7 +13,8 @@ import { isIP } from "node:net";
 
 const UA = "Mozilla/5.0 (compatible; TownTalkBot/1.0; AI visibility check)";
 
-function privateAddress(ip: string): boolean {
+/** Loopback, private, link-local, shared or multicast: never a visitor's own address on the open internet. */
+export function privateAddress(ip: string): boolean {
   if (isIP(ip) === 4) {
     const [a, b] = ip.split(".").map(Number);
     return (

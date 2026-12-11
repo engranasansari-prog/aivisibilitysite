@@ -5,6 +5,7 @@ import { mailMode, verifyMail } from "@/lib/mail";
 import { PAYMENT_LINK_FROM } from "@/lib/order";
 import { storeWorks } from "@/lib/store";
 import { UMAMI_ID } from "@/lib/analytics";
+import { privateAddress } from "@/lib/scan/web";
 
 /**
  * GET /api/health
@@ -38,16 +39,33 @@ export async function GET(req: Request) {
   const live = assistants.filter((a) => a.configured);
   const measurable = assistants;
 
-  // Which deployment is answering. This repo is wired to several Vercel
-  // projects, so "the key is set" and "the key is set *here*" are different
-  // facts — and without this, a health check cannot tell them apart. The
-  // fields are ordered so that even a truncated copy-paste identifies the
-  // deployment it came from.
+  // Which deployment is answering. The same code has run on several Vercel
+  // projects and moves to Hostinger in Dec 2026, so "the key is set" and "the
+  // key is set *here*" are different facts — and without this, a health
+  // check cannot tell them apart. The fields are ordered so that even a
+  // truncated copy-paste identifies the deployment it came from.
   const deployment = {
-    project: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "local",
-    env: process.env.VERCEL_ENV ?? "development",
+    host: req.headers.get("host"),
+    platform: process.env.VERCEL ? "vercel" : "node",
+    project: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? null,
+    env: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? "development",
     commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ?? null,
   };
+
+  // The per-visitor limits (scans, leads, free tools, shares) count by the
+  // first address in x-forwarded-for, which Vercel sets to the visitor's.
+  // Behind another host's proxy it may be missing, or (Next fills it in from
+  // the connection when it is missing) the proxy's own private address, and
+  // then every visitor shares one allowance. Says which, and through how
+  // many proxies, never the address itself.
+  const forwarded = req.headers.get("x-forwarded-for");
+  const firstHop = forwarded?.split(",")[0].trim() ?? "";
+  const hops = forwarded ? forwarded.split(",").length : 0;
+  const visitorIp = !forwarded
+    ? { seen: false, hops, note: "No x-forwarded-for header: every visitor shares one set of per-visitor limits." }
+    : privateAddress(firstHop)
+      ? { seen: false, hops, note: "The first x-forwarded-for address is a private one (a proxy's, not the visitor's): every visitor shares one set of per-visitor limits." }
+      : { seen: true, hops };
 
   // Which of the variables this app reads are actually visible here, and how
   // many custom variables the function can see at all.
@@ -73,8 +91,12 @@ export async function GET(req: Request) {
     "KV_REST_API_TOKEN",
     "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
   ];
+  // Other names the same settings may go by: a database made in the Upstash
+  // console hands out UPSTASH_*, and any mail host but Gmail uses SMTP_*.
+  // Listed under `present` when set, never as unset.
+  const ALTERNATES = ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "SMTP_HOST", "SMTP_USER", "SMTP_PASS"];
   const isSet = (k: string) => Boolean(process.env[k]);
-  const present = [...REQUIRED, ...OPTIONAL].filter(isSet);
+  const present = [...REQUIRED, ...OPTIONAL, ...ALTERNATES].filter(isSet);
   const missing = REQUIRED.filter((k) => !isSet(k));
 
   // Logs in to the mail server (no message is sent), so a wrong app password
@@ -102,13 +124,13 @@ export async function GET(req: Request) {
     stored == null
       ? {
           working: false,
-          note: "Off. Leads live only in your inbox (and an hour of logs). Connect Upstash for Redis in Vercel → Storage (free) to keep every lead and order.",
+          note: "Off. Leads live only in your inbox (and the server logs). Create a free Upstash Redis database and set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN where the site is hosted, to keep every lead and order.",
         }
       : {
           working: stored,
           note: stored
             ? "Every lead and order is saved (Upstash → Data Browser → towntalk:leads and towntalk:orders)."
-            : "Connected but not answering. Check KV_REST_API_URL and KV_REST_API_TOKEN in Vercel.",
+            : "Connected but not answering. Check the Upstash URL and token in the hosting settings.",
         };
 
   // Taking orders (lib/order.ts): there is no card checkout. Buy buttons
@@ -126,7 +148,7 @@ export async function GET(req: Request) {
   // Visitor stats (lib/analytics.ts). Baked in at build.
   const analytics = UMAMI_ID
     ? { on: true, note: "Umami counts visits and the scan, report and order steps (cloud.umami.is)." }
-    : { on: false, note: "Off. Set NEXT_PUBLIC_UMAMI_WEBSITE_ID in Vercel and redeploy to count visitors." };
+    : { on: false, note: "Off. Set NEXT_PUBLIC_UMAMI_WEBSITE_ID in the hosting settings and redeploy to count visitors." };
 
   return NextResponse.json(
     {
@@ -136,12 +158,13 @@ export async function GET(req: Request) {
         present,
         missing,
         optionalUnset: OPTIONAL.filter((k) => !isSet(k)),
+        visitorIp,
         hint:
           missing.length === 0
             ? "Every assistant key is reaching this deployment."
             : present.length === 0
-              ? "Not one variable is reaching this deployment. They were saved on a different Vercel project, or saved without the Production environment ticked. Open the project whose Settings > Domains lists this exact hostname, and check its Environment Variables there."
-              : `${REQUIRED.length - missing.length} of ${REQUIRED.length} assistant keys are reaching this deployment, so the project is right — the ones under \`missing\` are misnamed or were not ticked for Production.`,
+              ? "Not one variable is reaching this deployment. They were saved somewhere else: another project, or not for production. Check the environment variables of the hosting that serves this exact address."
+              : `${REQUIRED.length - missing.length} of ${REQUIRED.length} assistant keys are reaching this deployment, so the place is right — the ones under \`missing\` are misnamed or were not saved for production.`,
       },
       connected: `${live.length}/${measurable.length}`,
       // What a free scan actually asks (free API tiers only); the paid audit
