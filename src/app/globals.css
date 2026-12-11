@@ -7274,6 +7274,128 @@ body > * {
   color: var(--body-muted);
 }
 
+/* ---------- the film under "How it works" (ExplainerFilm.tsx) ---------- */
+.film {
+  margin: 48px auto 0;
+  max-width: 940px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.film-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  box-shadow: 6px 6px 0 var(--fg);
+}
+.film-video,
+.film-start,
+.film-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.film-video,
+.film-poster {
+  display: block;
+  object-fit: cover;
+  background: var(--bg);
+}
+.film-start {
+  padding: 0;
+  border: 0;
+  background: var(--bg);
+  cursor: pointer;
+}
+.film-start:disabled {
+  cursor: progress;
+}
+/* The button sits on the still's empty lower left, clear of its words and the phone. */
+.film-play {
+  position: absolute;
+  left: 6.5%;
+  bottom: 11%;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px 8px 8px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  border: 2px solid var(--fg);
+  box-shadow: 4px 4px 0 var(--fg);
+  font: 700 16px var(--font-body);
+  color: var(--fg);
+  white-space: nowrap;
+  transition:
+    transform 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+.film-play-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.film-start:hover .film-play {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--fg);
+}
+.film-start:focus-visible {
+  outline: none;
+}
+.film-start:focus-visible .film-play {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+.film-cap {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+@media (max-width: 699px) {
+  .film {
+    margin-top: 36px;
+  }
+  .film-frame {
+    border-radius: 18px;
+    box-shadow: 4px 4px 0 var(--fg);
+  }
+  /* On a phone the button stays on the still's empty lower left, so its words get shorter. */
+  .film-play {
+    left: 5%;
+    bottom: 8%;
+    gap: 8px;
+    padding: 5px 14px 5px 5px;
+    font-size: 14px;
+    box-shadow: 3px 3px 0 var(--fg);
+  }
+  .film-long {
+    display: none;
+  }
+  .film-play-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .film-play-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+  .film-start:hover .film-play {
+    box-shadow: 4px 4px 0 var(--fg);
+  }
+}
+
 /* ---------- what the audit gives you ---------- */
 .hm-wyg {
   display: flex;
@@ -7830,6 +7952,7 @@ body > * {
     animation: none !important;
   }
   .hp-pill,
+  .film-play,
   .oa-links,
   .oa-answer,
   .oa-gapm,
@@ -7851,7 +7974,12 @@ body > * {
   .scan-go:hover {
     transform: none;
   }
+  .film-start:hover .film-play {
+    transform: none;
+    box-shadow: 4px 4px 0 var(--fg);
+  }
 }
+
 
 /* ═══════════════════════════════════════════════════════════════════════
    BRIGHT PAGES — the homepage's look carried to every other page: sticker
