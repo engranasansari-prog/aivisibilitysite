@@ -374,6 +374,62 @@ export const OFFERS: Offer[] = [
   },
 ];
 
+/**
+ * "Which one fits me?" on /pricing: up to three questions. Each answer either
+ * asks the next question or names one offer from OFFERS. The reasons say only
+ * what that offer really includes; `{asks}` is the free scan's live reach
+ * (`freeScanAsks()`), so it never promises more assistants than it asks.
+ */
+export type PlanAnswer = { label: string; next?: string; offer?: Offer["id"] };
+export type PlanQuestion = { id: string; q: string; answers: PlanAnswer[] };
+
+export const PLAN_FINDER: PlanQuestion[] = [
+  {
+    id: "who",
+    q: "Who is it for?",
+    answers: [
+      { label: "My own business", next: "checked" },
+      { label: "My clients. I run an agency", offer: "agency" },
+    ],
+  },
+  {
+    id: "checked",
+    q: "Do you know what AI assistants say about you today?",
+    answers: [
+      { label: "Not yet", offer: "scan" },
+      { label: "Yes, I’ve looked", next: "fixer" },
+    ],
+  },
+  {
+    id: "fixer",
+    q: "Who will make the fixes?",
+    answers: [
+      { label: "Me, or my web person", offer: "audit" },
+      { label: "I’d like you to do it", offer: "done-for-you" },
+    ],
+  },
+];
+
+/** What the helper says once it has an answer: a heading, then why. */
+export const PLAN_RESULTS: Record<Offer["id"], { head: string; why: string }> = {
+  scan: {
+    head: "Start with the free scan.",
+    why: "It asks {asks} your customers ask, then shows who gets named instead of you and what to fix first. About 30 seconds, no card.",
+  },
+  audit: {
+    head: "The AI Visibility Audit fits.",
+    why: "All four assistants, the pages behind their answers, a fact-check, and the fixes written out for you or your web person to paste in.",
+  },
+  "done-for-you": {
+    head: "Done-for-you fits.",
+    why: "We start with the full audit, make the fixes ourselves and re-check every month to show what moved. Agreed on a call, month to month.",
+  },
+  agency: {
+    head: "Talk to us about agency pricing.",
+    why: "Audits and fixes for your clients under your own brand, at wholesale prices. Tell us about your clients and we’ll quote.",
+  },
+};
+
 /** The self-serve subscription. Not built yet, so it takes a waitlist, not money. */
 export const MONITOR_SOON = {
   name: "Monitor",

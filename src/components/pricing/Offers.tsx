@@ -2,6 +2,8 @@ import Link from "next/link";
 import Stagger from "@/components/motion/Stagger";
 import { MONITOR_SOON, OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
+import { freeScanAsks } from "@/lib/scan/engine";
+import PlanFinder from "./PlanFinder";
 import WaitlistForm from "./WaitlistForm";
 
 const CheckIcon = () => (
@@ -17,7 +19,7 @@ const RISK = [
   "Done-for-you is month to month",
 ];
 
-/** The four things you can buy today, then the one that's coming. */
+/** The four things you can buy today, a helper to pick one, then the one that's coming. */
 export default function Offers() {
   return (
     <>
@@ -76,6 +78,8 @@ export default function Offers() {
           );
         })}
       </Stagger>
+
+      <PlanFinder asks={freeScanAsks()} />
 
       <div className="monitor-soon">
         <div>

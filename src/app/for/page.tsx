@@ -25,7 +25,7 @@ export default function IndustriesPage() {
       <JsonLd
         data={breadcrumbLd([
           { name: "Home", path: "/" },
-          { name: "Industries", path: "/for" },
+          { name: "Who it’s for", path: "/for" },
         ])}
       />
       <section className="tl-hero tr-index-hero">

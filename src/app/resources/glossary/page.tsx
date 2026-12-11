@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
-import { breadcrumbLd } from "@/lib/jsonld";
 import { SITE_URL, abs } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -75,11 +74,6 @@ export default function GlossaryPage() {
     <>
       <JsonLd
         data={[
-          breadcrumbLd([
-            { name: "Home", path: "/" },
-            { name: "Resources", path: "/resources" },
-            { name: "Glossary", path: "/resources/glossary" },
-          ]),
           {
             "@context": "https://schema.org",
             "@type": "DefinedTermSet",
@@ -96,6 +90,11 @@ export default function GlossaryPage() {
         ]}
       />
       <ArticleShell
+        crumbs={[
+          { name: "Home", path: "/" },
+          { name: "Learn", path: "/resources" },
+          { name: "Glossary", path: "/resources/glossary" },
+        ]}
         eyebrow="Glossary"
         title={
           <>

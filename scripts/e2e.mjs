@@ -397,6 +397,31 @@ async function leadStep(name, fn) {
     const q = p.locator("details summary, [aria-expanded]").filter({ hasText: /\?/ }).first();
     await q.click(); await p.waitForTimeout(300);
   });
+  await step("pricing: the helper asks up to three questions and lands on one offer", async () => {
+    await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
+    const pf = p.locator("#plan-finder");
+    await p.locator('a[href="#plan-finder"]').click();
+    const paths = [
+      [["My own business", "Not yet"], /^\/#scan$/],
+      [["My own business", "Yes, I’ve looked", "Me, or my web person"], /^\/order/],
+      [["My own business", "Yes, I’ve looked", "I’d like you to do it"], /plan=done-for-you$/],
+      [["My clients. I run an agency"], /plan=agency$/],
+    ];
+    for (const [answers, href] of paths) {
+      const restart = pf.getByRole("button", { name: "Start over" });
+      if (await restart.count()) await restart.click();
+      else if (await pf.getByRole("button", { name: "Back" }).count()) await pf.getByRole("button", { name: "Back" }).click();
+      for (const a of answers) {
+        await pf.getByRole("button", { name: a, exact: true }).click();
+        await p.waitForFunction(() => document.activeElement?.className === "pf-q", null, { timeout: 3000 }).catch(() => {
+          throw new Error(`focus stayed behind after "${a}"`);
+        });
+      }
+      const got = await pf.locator(".pf-actions a.btn").getAttribute("href");
+      if (!href.test(got ?? "")) throw new Error(`${answers.join(" > ")} -> ${got}`);
+    }
+    return "free scan, audit, done-for-you and agencies each reachable; focus follows every answer";
+  });
 
   // ── 5b. after payment ────────────────────────────────────────────────
   await leadStep("thanks: order form takes the website and competitors", async () => {
@@ -511,6 +536,23 @@ async function leadStep(name, fn) {
     await link.click(); await p.waitForTimeout(900);
     const top = await p.evaluate((id) => document.getElementById(id).getBoundingClientRect().top, target);
     if (top < -5 || top > 400) throw new Error(`section at ${Math.round(top)}px`);
+  });
+  await step("learn: a topic shows only its cards, stays in the address, and All brings everything back", async () => {
+    await p.goto(BASE + "/resources", { waitUntil: "networkidle" });
+    const all = await p.locator(".res-item").count();
+    if (all < 12) throw new Error(`${all} cards`);
+    await p.getByRole("button", { name: /^How-to guides/ }).click();
+    const topics = await p.locator(".res-item:not([hidden])").evaluateAll((els) => els.map((e) => e.dataset.topic));
+    if (!topics.length || topics.length >= all || topics.some((t) => t !== "how-to")) throw new Error(`how-to shows ${topics.join(", ")}`);
+    if (!p.url().includes("topic=how-to")) throw new Error("topic not in the address");
+    await p.goto(BASE + "/resources?topic=comparison", { waitUntil: "networkidle" });
+    const cmp = await p.locator(".res-item:not([hidden]) a").evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+    if (cmp.length < 4 || !cmp.some((h) => h.startsWith("/compare/"))) throw new Error("comparisons: " + cmp.join(", "));
+    if ((await p.locator('.res-chip[aria-pressed="true"]').innerText()).indexOf("Comparisons") !== 0) throw new Error("a shared link's topic isn't pressed");
+    await p.getByRole("button", { name: /^All/ }).click();
+    if ((await p.locator(".res-item:not([hidden])").count()) !== all) throw new Error("All does not bring everything back");
+    if (p.url().includes("topic=")) throw new Error("topic left in the address");
+    return `${all} cards, ${cmp.length} comparisons`;
   });
   await step("solutions: anchors land on cards", async () => {
     await p.goto(BASE + "/solutions#agencies", { waitUntil: "networkidle" });
@@ -796,6 +838,37 @@ async function leadStep(name, fn) {
     });
   }
 
+  // Pages one level down show where they sit, under the menu, with the same
+  // names as their structured data; top-level pages leave it to the menu.
+  await step("breadcrumbs: one level down, under the menu, the same as the structured data", async () => {
+    for (const [path, want] of [
+      ["/for/dentists", ["Home", "Who it’s for", "Dentists"]],
+      ["/tools/llms-txt-generator", ["Home", "Free tools"]],
+      ["/compare/otterly", ["Home", "Compare", "SeenVia vs Otterly.AI"]],
+      ["/resources/how-to-get-cited-by-ai-assistants", ["Home", "Learn"]],
+      ["/resources/glossary", ["Home", "Learn", "Glossary"]],
+      ["/sample-audit", ["Home", "Pricing", "Sample audit"]],
+    ]) {
+      await p.goto(BASE + path, { waitUntil: "networkidle" });
+      const names = (await p.locator("nav.crumbs li").allInnerTexts()).map((t) => t.trim());
+      if (names.length !== 3 || want.some((w, i) => names[i] !== w)) throw new Error(`${path}: ${names.join(" > ")}`);
+      const hrefs = await p.locator("nav.crumbs a").evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+      if (hrefs[0] !== "/" || hrefs.length !== 2) throw new Error(`${path}: links ${hrefs.join(", ")}`);
+      if ((await p.locator('nav.crumbs [aria-current="page"]').count()) !== 1) throw new Error(`${path}: no current page`);
+      const lds = (await p.locator('script[type="application/ld+json"]').allInnerTexts()).flatMap((t) => [JSON.parse(t)].flat());
+      const trail = lds.filter((x) => x["@type"] === "BreadcrumbList");
+      if (trail.length !== 1) throw new Error(`${path}: ${trail.length} trails in the structured data`);
+      const ldNames = trail[0].itemListElement.map((i) => i.name);
+      if (ldNames.join(" > ") !== names.join(" > ")) throw new Error(`${path}: structured data says ${ldNames.join(" > ")}`);
+      const [nav, crumbs] = await Promise.all([p.locator("header").first().boundingBox(), p.locator("nav.crumbs").boundingBox()]);
+      if (!nav || !crumbs || crumbs.y < nav.y + nav.height) throw new Error(`${path}: the trail is under the menu`);
+    }
+    for (const path of ["/pricing", "/platform", "/resources"]) {
+      await p.goto(BASE + path, { waitUntil: "networkidle" });
+      if (await p.locator("nav.crumbs").count()) throw new Error(`${path} shows a trail`);
+    }
+  });
+
   // ── 8. machine-readable + edge routes ─────────────────────────────────
   for (const [path, want] of [["/sitemap.xml", 200], ["/robots.txt", 200], ["/llms.txt", 200], ["/opengraph-image", 200], ["/api/health", 200], ["/icon.svg", 200], ["/sample-audit/email", 200], ["/r/not-a-real-link/opengraph-image", 200], ["/for/nope", 404], ["/compare/nope", 404], ["/tools/nope", 404], ["/this-does-not-exist", 404]]) {
     await step(`GET ${path} -> ${want}`, async () => {
@@ -927,7 +1000,7 @@ async function leadStep(name, fn) {
   });
   await step("mobile: no horizontal overflow", async () => {
     const over = [];
-    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/thanks", "/sample-audit", "/audit/not-a-real-link", ...(fx?.auditToken && LOCAL ? ["/audit/" + fx.auditToken] : [])]) {
+    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources", "/resources/glossary", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/thanks", "/sample-audit", "/audit/not-a-real-link", ...(fx?.auditToken && LOCAL ? ["/audit/" + fx.auditToken] : [])]) {
       await mp.goto(BASE + r, { waitUntil: "networkidle" });
       const w = await mp.evaluate(() => document.documentElement.scrollWidth);
       if (w > 391) over.push(`${r}=${w}px`);

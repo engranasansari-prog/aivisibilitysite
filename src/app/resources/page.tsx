@@ -3,15 +3,13 @@ import ResourcesArt from "@/components/art/ResourcesArt";
 import Link from "next/link";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
-import Stagger from "@/components/motion/Stagger";
 import ArticleMotif from "@/components/ArticleMotif";
 import KeepHyphens from "@/components/KeepHyphens";
+import LearnGrid from "@/components/learn/LearnGrid";
 import Via from "@/components/via/Via";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
-import { ARTICLES, LEGACY_RESOURCES, motifVariant, tagLabel } from "@/content";
-import type { Article } from "@/content/types";
-import type { CSSProperties } from "react";
+import { LEARN_ITEMS, LEARN_TOPICS, motifVariant, tagLabel, topicKey } from "@/content";
 
 export const metadata: Metadata = {
   title: "Resources",
@@ -20,26 +18,12 @@ export const metadata: Metadata = {
   alternates: { canonical: "/resources" },
 };
 
-const RESOURCES: { tag: Article["tag"]; title: string; body: string; href: string }[] = [
-  ...LEGACY_RESOURCES.map((r) => ({
-    tag: r.tag,
-    title: r.title,
-    body: r.description,
-    href: r.href,
-  })),
-  ...ARTICLES.map((a) => ({
-    tag: a.tag,
-    title: a.title,
-    body: a.description,
-    href: `/resources/${a.slug}`,
-  })),
-];
-
-/* The closing card fills whatever the last row leaves empty, at two columns
-   and at three, so the grid never ends on one lone card. Spanning the whole
-   row when the cards already fill it. */
-const LEFT_2 = (2 - (RESOURCES.length % 2)) % 2 || 2;
-const LEFT_3 = (3 - (RESOURCES.length % 3)) % 3 || 3;
+/** One button per topic that has something in it, with how many. */
+const TOPICS = LEARN_TOPICS.map((t) => ({
+  key: topicKey(t.tag),
+  label: t.label,
+  count: LEARN_ITEMS.filter((r) => r.tag === t.tag).length,
+})).filter((t) => t.count > 0);
 
 export default function ResourcesPage() {
   return (
@@ -47,7 +31,7 @@ export default function ResourcesPage() {
       <JsonLd
         data={breadcrumbLd([
           { name: "Home", path: "/" },
-          { name: "Resources", path: "/resources" },
+          { name: "Learn", path: "/resources" },
         ])}
       />
       <div className="ph">
@@ -85,80 +69,83 @@ export default function ResourcesPage() {
           <ResourcesArt />
         </div>
       </div>
-      <Stagger className="res-grid">
-        {RESOURCES.map((r) => (
-          <Link
-            key={r.href}
-            href={r.href}
-            className="card card-hover"
-            style={{ display: "flex", flexDirection: "column", color: "var(--fg)" }}
-          >
-            <div className="motif-wrap">
-              <ArticleMotif tag={r.tag} variant={motifVariant(r.href)} />
-            </div>
-            <div
-              style={{
-                fontSize: 13.5,
-                fontWeight: 700,
-                color: "var(--accent-ink)",
-                marginBottom: 10,
-              }}
+      <LearnGrid
+        topics={TOPICS}
+        cards={LEARN_ITEMS.map((r) => ({
+          key: r.href,
+          topic: topicKey(r.tag),
+          node: (
+            <Link
+              href={r.href}
+              className="card card-hover"
+              style={{ display: "flex", flexDirection: "column", color: "var(--fg)" }}
             >
-              {tagLabel(r.tag)}
-            </div>
-            <h2
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 800,
-                fontSize: 24,
-                letterSpacing: "-0.015em",
-                margin: "0 0 10px",
-                color: "var(--fg)",
-              }}
-            >
-              <KeepHyphens text={r.title} />
-            </h2>
-            <p
-              style={{
-                color: "var(--muted)",
-                fontSize: 15.5,
-                lineHeight: 1.55,
-                margin: "0 0 18px",
-                flex: 1,
-              }}
-            >
-              {r.body}
-            </p>
-            <span style={{ fontWeight: 600, fontSize: 14.5, color: "var(--accent-ink)" }}>
-              Read&nbsp;→
-            </span>
-          </Link>
-        ))}
-        <div
-          className={`res-promo${LEFT_2 > 1 ? " res-promo-wide2" : ""}${LEFT_3 > 1 ? " res-promo-wide3" : ""}`}
-          style={{ "--left-2": LEFT_2, "--left-3": LEFT_3 } as CSSProperties}
-        >
-          <div className="res-promo-via" aria-hidden="true">
-            <Via pose="scan" size={116} />
-          </div>
-          <div className="res-promo-copy">
-            <div className="res-promo-kicker">Put it to work</div>
-            <h2 className="res-promo-title">See what the assistants say about you.</h2>
-            <p>
-              The free scan asks the questions your customers ask and shows who gets named. The free tools check the
-              basics: crawlers, llms.txt and business schema.
-            </p>
-          </div>
-          <div className="res-promo-actions">
-            <Link href="/#scan" className="btn btn-primary" data-umami-event="resources-to-scan">
-              Run the free scan&nbsp;→
+              <div className="motif-wrap">
+                <ArticleMotif tag={r.tag} variant={motifVariant(r.href)} />
+              </div>
+              <div
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  color: "var(--accent-ink)",
+                  marginBottom: 10,
+                }}
+              >
+                {tagLabel(r.tag)}
+              </div>
+              <h2
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 800,
+                  fontSize: 24,
+                  letterSpacing: "-0.015em",
+                  margin: "0 0 10px",
+                  color: "var(--fg)",
+                }}
+              >
+                <KeepHyphens text={r.title} />
+              </h2>
+              <p
+                style={{
+                  color: "var(--muted)",
+                  fontSize: 15.5,
+                  lineHeight: 1.55,
+                  margin: "0 0 18px",
+                  flex: 1,
+                }}
+              >
+                {r.body}
+              </p>
+              <span style={{ fontWeight: 600, fontSize: 14.5, color: "var(--accent-ink)" }}>
+                Read&nbsp;→
+              </span>
             </Link>
-            <Link href="/tools" className="btn btn-secondary" data-umami-event="resources-to-tools">
-              Free tools
-            </Link>
-          </div>
-        </div>
-      </Stagger>
+          ),
+        }))}
+        promo={
+          <>
+            <div className="res-promo-via" aria-hidden="true">
+              <Via pose="scan" size={116} />
+            </div>
+            <div className="res-promo-copy">
+              <div className="res-promo-kicker">Put it to work</div>
+              <h2 className="res-promo-title">See what the assistants say about you.</h2>
+              <p>
+                The free scan asks the questions your customers ask and shows who gets named. The free tools check the
+                basics: crawlers, llms.txt and business schema.
+              </p>
+            </div>
+            <div className="res-promo-actions">
+              <Link href="/#scan" className="btn btn-primary" data-umami-event="resources-to-scan">
+                Run the free scan&nbsp;→
+              </Link>
+              <Link href="/tools" className="btn btn-secondary" data-umami-event="resources-to-tools">
+                Free tools
+              </Link>
+            </div>
+          </>
+        }
+      />
     </>
   );
 }
