@@ -3,6 +3,7 @@ import { FOOTER_COLUMNS } from "@/lib/content";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 import NewsletterForm from "./NewsletterForm";
 import Via from "./via/Via";
+import BrandMark from "./BrandMark";
 
 export default function Footer() {
   return (
@@ -18,7 +19,7 @@ export default function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <Via pose="avatar" size={36} animate={false} />
+              <BrandMark size={36} />
               <span
                 style={{
                   fontFamily: "var(--font-display)",

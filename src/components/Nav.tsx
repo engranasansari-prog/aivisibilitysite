@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAV_ITEMS, navActive } from "@/lib/content";
 import { BRAND } from "@/lib/theme";
-import Via from "./via/Via";
+import BrandMark from "./BrandMark";
 
 /**
  * Pages that skip the top strip: the homepage already points at the sample
@@ -74,7 +74,7 @@ export default function Nav() {
       <div className="nav-wrap">
         <div className={scrolled ? "nav-pill scrolled" : "nav-pill"}>
           <Link href="/" className="nav-brand" aria-label={`${BRAND} home`}>
-            <Via pose="avatar" size={36} animate={false} />
+            <BrandMark />
             <span>{BRAND}</span>
           </Link>
           <nav className="nav-center" aria-label="Main">

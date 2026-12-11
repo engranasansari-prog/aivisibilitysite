@@ -486,7 +486,7 @@ export const FAQS = [
   },
   {
     q: "What does it cost?",
-    a: "The scan is free. The AI Visibility Audit is $199, once. Done-for-you starts at $499 a month. Agencies get wholesale pricing. All in USD, with no setup fees and no minimum term.",
+    a: "The scan is free. The AI Visibility Audit is $199, once. Done-for-you starts at $499 a month. Agencies get wholesale pricing. No setup fees and no minimum term.",
   },
 ];
 

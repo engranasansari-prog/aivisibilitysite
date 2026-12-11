@@ -40,7 +40,7 @@ export default function TermsPage() {
         never see or store your card details. We start work once your payment has arrived.
       </p>
       <ul>
-        <li>Prices are in USD.</li>
+        <li>Prices are in US dollars ($).</li>
         <li>The AI Visibility Audit is a one-time payment and does not renew.</li>
         <li>
           Done-for-you is billed monthly, by a payment link we send for each month. You can

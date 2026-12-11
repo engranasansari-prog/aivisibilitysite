@@ -1,23 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Via from "@/components/via/Via";
 import { TRADES } from "@/lib/hero-trades";
 
 /**
  * The hero's picture: a phone asking an AI assistant for a local business.
- * It plays a 14-second loop: the answer names three others and flags that
- * yours is missing, then the same answer after the fix, with yours named
- * second and highlighted. Each loop asks for a different trade (a dentist,
- * a family lawyer, a place to eat, a roofer), so the picture says the
- * service is for any local business, not one trade. The trade changes at
- * the end of a loop, while the screen is faded out.
+ * An ink phone on a lime sticker card, playing a 14-second loop: the
+ * question is typed, the assistant thinks, the answer names three others
+ * one by one, and a red alert says yours is missing; then the same answer
+ * after the fix, with yours named second, lifted and highlighted, a
+ * "Named, after the fix" sticker popping out of the screen, and Via
+ * switching from searching to celebrating. Each loop asks for a different
+ * trade (a dentist, a family lawyer, a place to eat, a roofer), so the
+ * picture says the service is for any local business, not one trade. The
+ * trade changes at the end of a loop, while the screen is faded out.
  *
  * The switch under the phone answers the visitor: "Before" or "After the
  * fix" stops the loop on that answer (and on that trade). The loop also
  * pauses while the phone is off screen. Under reduced motion nothing moves
  * and the phone shows the first trade's finished answer, after the fix
- * (the resting state of every part).
+ * (the resting state of every part, sticker and celebrating Via included).
  *
  * An example, and labelled as one: every business named is made up.
  */
@@ -34,15 +37,38 @@ function Spark() {
   );
 }
 
-function Row({ n, name, note, you }: { n: number; name: string; note: string; you?: boolean }) {
+function Check({ size = 12 }: { size?: number }) {
   return (
-    <div className={you ? "hp-row hp-row-you" : "hp-row"}>
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.5 8.5l3 3 6-6.5" />
+    </svg>
+  );
+}
+
+function Row({ n, name, note, you, i = 0 }: { n: number; name: string; note: string; you?: boolean; i?: number }) {
+  return (
+    <div className={you ? "hp-row hp-row-you" : "hp-row"} style={{ "--i": i } as CSSProperties}>
       <span className="hp-n">{n}</span>
       <span className="hp-who">
         <b className={you ? "hp-mark" : undefined}>{name}</b>
         <span>{note}</span>
       </span>
     </div>
+  );
+}
+
+/** Short ink rays that flash around the sticker as it lands. */
+function Burst() {
+  const rays = Array.from({ length: 8 }, (_, k) => {
+    const a = (k * Math.PI) / 4 + Math.PI / 8;
+    const r1 = 17;
+    const r2 = 26;
+    return `M${(Math.cos(a) * r1).toFixed(1)} ${(Math.sin(a) * r1).toFixed(1)}L${(Math.cos(a) * r2).toFixed(1)} ${(Math.sin(a) * r2).toFixed(1)}`;
+  }).join("");
+  return (
+    <svg className="hp-burst" width="60" height="60" viewBox="-30 -30 60 60" aria-hidden="true">
+      <path d={rays} stroke="currentColor" strokeWidth="3" strokeLinecap="round" fill="none" />
+    </svg>
   );
 }
 
@@ -67,6 +93,7 @@ export default function HeroPhone() {
     <div className="hp" ref={ref} data-mode={mode} data-off={offscreen ? "" : undefined}>
       <div className="hp-device">
         <div className="hp-frame">
+          <span className="hp-island" aria-hidden="true" />
           <div
             className="hp-screen"
             role="img"
@@ -81,19 +108,28 @@ export default function HeroPhone() {
                 <Spark />
                 AI assistant
               </span>
-              <span>Example</span>
+              <span className="hp-tag">Example</span>
             </div>
             <div className="hp-ask" aria-hidden="true">
               <span className="hp-q">{trade.ask}</span>
             </div>
             <div className="hp-body" aria-hidden="true">
+              <span className="hp-dots">
+                <i />
+                <i />
+                <i />
+              </span>
               <div className="hp-before">
                 <p>{trade.lead}</p>
                 {trade.others.map((r, i) => (
-                  <Row key={r.name} n={i + 1} {...r} />
+                  <Row key={r.name} n={i + 1} i={i} {...r} />
                 ))}
                 <div className="hp-flag">
-                  <span className="hp-bang">!</span>
+                  <span className="hp-x">
+                    <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round">
+                      <path d="M4 4l8 8M12 4l-8 8" />
+                    </svg>
+                  </span>
                   {yours} isn’t in this answer
                 </div>
               </div>
@@ -102,17 +138,19 @@ export default function HeroPhone() {
                 <Row n={1} {...trade.others[0]} />
                 <Row n={2} name={trade.you} note={trade.youNote} you />
                 <Row n={3} {...trade.others[1]} />
-                <span className="hp-named">
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M3.5 8.5l3 3 6-6.5" />
-                  </svg>
-                  Named, after the fix
-                </span>
               </div>
             </div>
           </div>
         </div>
-        <Via pose="scan" size={132} className="hp-via" />
+        <span className="hp-sticker" aria-hidden="true">
+          <Burst />
+          <span className="hp-tick">
+            <Check />
+          </span>
+          Named, after the fix
+        </span>
+        <Via pose="scan" size={132} className="hp-via hp-via-look" />
+        <Via pose="celebrate" size={132} className="hp-via hp-via-yay" />
       </div>
       <div className="hp-switch" role="group" aria-label="Show the example answer">
         <span className="hp-pill" aria-hidden="true" />
