@@ -1,11 +1,13 @@
 import { OFFERS } from "@/lib/content";
+import ExplainerFilm from "@/components/home/ExplainerFilm";
 
 /**
  * "How it works": the three steps a customer actually takes, in order: the
  * free scan, the paid audit, the fixes. A real sequence, so it is numbered.
  * The free scan's wording comes from the scan's own configuration
  * (`freeScanAsks()` in lib/scan/engine), so it never promises more than the
- * scan asks.
+ * scan asks. Under the steps, the 48-second film tells the same story
+ * (`ExplainerFilm`): it plays only when the visitor presses play.
  */
 export default function HowItWorks({ asks }: { asks: string }) {
   const audit = OFFERS.find((o) => o.id === "audit")!;
@@ -50,6 +52,7 @@ export default function HowItWorks({ asks }: { asks: string }) {
             </li>
           ))}
         </ol>
+        <ExplainerFilm price={audit.price} />
       </div>
     </section>
   );
