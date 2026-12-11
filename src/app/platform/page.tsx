@@ -84,7 +84,7 @@ function ScoreTrend() {
 export default function PlatformPage() {
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Platform", path: "/platform" }]), softwareApplicationLd]} />
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "How it works", path: "/platform" }]), softwareApplicationLd]} />
       <div className="ph">
         <div className="ph-copy">
         <Eyebrow>Platform</Eyebrow>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import FaqList from "@/components/pricing/FaqList";
 import { CHECKED, RIVALS, compareFaqs, ourCell, rivalBySlug, type FreeScan } from "@/lib/compare";
-import { breadcrumbLd, faqLd } from "@/lib/jsonld";
+import { faqLd } from "@/lib/jsonld";
 import { freeScanAsks, freeScanWho } from "@/lib/scan/engine";
 import { OG_BASE } from "@/lib/site";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
@@ -37,18 +38,16 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbLd([
-            { name: "Home", path: "/" },
-            { name: "Compare", path: "/compare" },
-            { name: r.title, path },
-          ]),
-          faqLd(faqs),
-        ]}
-      />
+      <JsonLd data={faqLd(faqs)} />
 
       <section className="tl-hero">
+        <Breadcrumbs
+          trail={[
+            { name: "Home", path: "/" },
+            { name: "Compare", path: "/compare" },
+            { name: `${BRAND_SHORT} vs ${r.name}`, path },
+          ]}
+        />
         <Eyebrow>Compare</Eyebrow>
         <h1 className="tl-h1">{r.h1}</h1>
         <p className="tl-lede">{r.lede}</p>

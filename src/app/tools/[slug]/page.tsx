@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import ToolIcon from "@/components/tools/ToolIcon";
 import FaqList from "@/components/pricing/FaqList";
 import ToolRunner from "@/components/tools/ToolRunner";
-import { breadcrumbLd, faqLd, toolLd } from "@/lib/jsonld";
+import { faqLd, toolLd } from "@/lib/jsonld";
 import { TOOLS, toolBySlug } from "@/lib/tools/catalog";
 
 export const dynamicParams = false;
@@ -29,18 +30,15 @@ export default async function ToolPage({ params }: { params: Promise<{ slug: str
   const path = `/tools/${t.slug}`;
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbLd([
+      <JsonLd data={[toolLd({ name: t.name, path, description: t.description }), faqLd(t.faqs)]} />
+      <section className="tl-hero">
+        <Breadcrumbs
+          trail={[
             { name: "Home", path: "/" },
             { name: "Free tools", path: "/tools" },
             { name: t.name, path },
-          ]),
-          toolLd({ name: t.name, path, description: t.description }),
-          faqLd(t.faqs),
-        ]}
-      />
-      <section className="tl-hero">
+          ]}
+        />
         <Eyebrow>Free tool</Eyebrow>
         <Reveal as="h1" className="tl-h1">
           {t.h1}

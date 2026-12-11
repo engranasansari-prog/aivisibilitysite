@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import JsonLd from "@/components/JsonLd";
 import TradeArt from "@/components/art/TradeArt";
 import TradeHero from "@/components/industry/TradeHero";
@@ -8,7 +9,7 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import FaqList from "@/components/pricing/FaqList";
 import { AUDIT_GETS } from "@/lib/content";
 import { INDUSTRIES, faqsFor, industryBySlug, type Industry } from "@/lib/industries";
-import { breadcrumbLd, faqLd } from "@/lib/jsonld";
+import { faqLd } from "@/lib/jsonld";
 import { mailMode } from "@/lib/mail-config";
 import { auditBuyPath } from "@/lib/order";
 import { freeScanAsks } from "@/lib/scan/engine";
@@ -23,6 +24,8 @@ export function generateStaticParams() {
 }
 
 const titleFor = (i: Industry) => `AI visibility for ${i.name}`;
+/** "Dentists", "Home services": the trade as the last step of the trail. */
+const crumbFor = (i: Industry) => i.name.charAt(0).toUpperCase() + i.name.slice(1);
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const i = industryBySlug((await params).slug);
@@ -58,23 +61,22 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      <JsonLd
-        data={[
-          breadcrumbLd([
-            { name: "Home", path: "/" },
-            { name: "Industries", path: "/for" },
-            { name: titleFor(i), path },
-          ]),
-          serviceLd(i),
-          faqLd(faqs),
-        ]}
-      />
+      <JsonLd data={[serviceLd(i), faqLd(faqs)]} />
 
       <TradeHero
         connected={configuredProviders().length}
         emailOn={mailMode() !== "off"}
         freeNames={freeScanProviders().map((p) => p.name)}
         art={<TradeArt name={i.slug} size={104} />}
+        crumbs={
+          <Breadcrumbs
+            trail={[
+              { name: "Home", path: "/" },
+              { name: "Who it’s for", path: "/for" },
+              { name: crumbFor(i), path },
+            ]}
+          />
+        }
         copy={
           <>
             <Eyebrow>AI visibility for {i.name}</Eyebrow>

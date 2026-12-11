@@ -76,24 +76,86 @@ function HowTo({ variant }: { variant: number }) {
   );
 }
 
-function Comparison() {
-  // two columns, one of them yours
+function Comparison({ variant }: { variant: number }) {
+  // two columns, one of them yours; each comparison drawn a little differently
+  const v = variant % 4;
+  if (v === 1) {
+    // three side by side, yours in the middle
+    return (
+      <>
+        {[14, 110, 206].map((x, c) => {
+          const you = c === 1;
+          return (
+            <g key={x}>
+              <rect
+                x={x}
+                y="16"
+                width="80"
+                height="72"
+                rx="10"
+                fill={you ? "none" : FAINT}
+                stroke={you ? INK : GREY}
+                strokeWidth={you ? 2.5 : 2}
+              />
+              {[0, 1, 2].map((i) => (
+                <rect
+                  key={i}
+                  x={x + 14}
+                  y={32 + i * 16}
+                  width={you ? 52 - i * 8 : 44 - i * 14}
+                  height="6"
+                  rx="3"
+                  fill={you ? (i === 0 ? LIME : INK) : GREY}
+                />
+              ))}
+            </g>
+          );
+        })}
+      </>
+    );
+  }
+  if (v === 2) {
+    // pairs of bars, theirs above yours
+    return (
+      <>
+        {[0, 1, 2].map((i) => (
+          <g key={i}>
+            <rect x="18" y={14 + i * 28} width={[150, 118, 172][i]} height="8" rx="4" fill={FAINT} stroke={GREY} strokeWidth="1.5" />
+            <rect
+              x="18"
+              y={24 + i * 28}
+              width={[236, 256, 212][i]}
+              height="8"
+              rx="4"
+              fill={i === 1 ? LIME : INK}
+              stroke={INK}
+              strokeWidth="1.5"
+            />
+          </g>
+        ))}
+      </>
+    );
+  }
+  // v0: theirs on the left; v3: yours on the left, the highlight last
+  const mine = v === 3 ? 18 : 162;
+  const theirs = v === 3 ? 162 : 18;
+  const lit = v === 3 ? 2 : 0;
   return (
     <>
-      <rect x="18" y="16" width="120" height="72" rx="10" fill={FAINT} stroke={GREY} strokeWidth="2" />
-      <rect x="162" y="16" width="120" height="72" rx="10" fill="none" stroke={INK} strokeWidth="2.5" />
+      <rect x={theirs} y="16" width="120" height="72" rx="10" fill={FAINT} stroke={GREY} strokeWidth="2" />
+      <rect x={mine} y="16" width="120" height="72" rx="10" fill="none" stroke={INK} strokeWidth="2.5" />
       {[0, 1, 2].map((i) => (
-        <rect key={`l${i}`} x="34" y={32 + i * 16} width={88 - i * 22} height="6" rx="3" fill={GREY} />
+        <rect key={`l${i}`} x={theirs + 16} y={32 + i * 16} width={88 - i * 22} height="6" rx="3" fill={GREY} />
       ))}
       {[0, 1, 2].map((i) => (
         <rect
           key={`r${i}`}
-          x="178"
+          x={mine + 16}
           y={32 + i * 16}
           width={88 - i * 14}
           height="6"
           rx="3"
-          fill={i === 0 ? LIME : INK}
+          fill={i === lit ? LIME : INK}
         />
       ))}
     </>

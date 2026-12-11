@@ -1,3 +1,4 @@
+import { RIVALS } from "@/lib/compare";
 import type { Article } from "./types";
 import { article as whyNotChatgpt } from "./articles/why-not-in-chatgpt";
 import { article as howToGetCited } from "./articles/how-to-get-cited";
@@ -65,18 +66,39 @@ export const LEGACY_RESOURCES = [
   },
 ];
 
+/** One card on /resources (the menu's "Learn"). */
+export type LearnItem = { tag: Article["tag"]; title: string; body: string; href: string };
+
+/**
+ * Everything Learn lists, in order: the glossary, the articles, then the
+ * comparisons with other tools (the menu counts /compare under Learn, so
+ * Learn lists them). New entries go at the end, so no card's drawing changes.
+ */
+export const LEARN_ITEMS: LearnItem[] = [
+  ...LEGACY_RESOURCES.map((r) => ({ tag: r.tag as Article["tag"], title: r.title, body: r.description, href: r.href })),
+  ...ARTICLES.map((a) => ({ tag: a.tag, title: a.title, body: a.description, href: `/resources/${a.slug}` })),
+  ...RIVALS.map((r) => ({ tag: "COMPARISON" as const, title: r.title, body: r.blurb, href: `/compare/${r.slug}` })),
+];
+
+/** The topics Learn filters by, in the order its buttons show them. A topic with nothing in it gets no button. */
+export const LEARN_TOPICS: { tag: Article["tag"]; label: string }[] = [
+  { tag: "HOW-TO", label: "How-to guides" },
+  { tag: "INDUSTRY", label: "By industry" },
+  { tag: "COMPARISON", label: "Comparisons" },
+  { tag: "REFERENCE", label: "Reference" },
+  { tag: "GUIDE", label: "Guides" },
+];
+
+/** "how-to", "comparison": a topic as written in Learn's address (?topic=). */
+export const topicKey = (tag: Article["tag"]) => tag.toLowerCase();
+
 /**
  * Which drawing of its tag's motif a resource gets: its place among the
- * resources with the same tag, in the order /resources lists them (the
- * glossary first, then the articles). The card and the article's head both
- * read it, so they always show the same drawing.
+ * resources with the same tag, in the order Learn lists them. The card and
+ * the article's head both read it, so they always show the same drawing.
  */
 export function motifVariant(href: string): number {
-  const all = [
-    ...LEGACY_RESOURCES.map((r) => ({ tag: r.tag as Article["tag"], href: r.href })),
-    ...ARTICLES.map((a) => ({ tag: a.tag, href: `/resources/${a.slug}` })),
-  ];
-  const me = all.find((r) => r.href === href);
+  const me = LEARN_ITEMS.find((r) => r.href === href);
   if (!me) return 0;
-  return all.filter((r) => r.tag === me.tag).findIndex((r) => r.href === href);
+  return LEARN_ITEMS.filter((r) => r.tag === me.tag).findIndex((r) => r.href === href);
 }

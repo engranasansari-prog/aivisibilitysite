@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import JsonLd from "@/components/JsonLd";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Via from "@/components/via/Via";
 import AuditView, { AUDIT_SECTIONS } from "@/components/audit/AuditView";
-import { breadcrumbLd } from "@/lib/jsonld";
 import { OFFERS } from "@/lib/content";
 import { SAMPLE_AUDIT } from "@/lib/sample-audit";
 
@@ -32,8 +31,14 @@ const COMPARE: [string, string, string][] = [
 export default function SampleAuditPage() {
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing" }, { name: "Sample audit", path: "/sample-audit" }])]} />
       <div className="aud-hero">
+        <Breadcrumbs
+          trail={[
+            { name: "Home", path: "/" },
+            { name: "Pricing", path: "/pricing" },
+            { name: "Sample audit", path: "/sample-audit" },
+          ]}
+        />
         <Eyebrow>A sample audit of a made-up business</Eyebrow>
         <h1 className="aud-h1">This is what $199 gets you.</h1>
         <p className="aud-hero-lede">

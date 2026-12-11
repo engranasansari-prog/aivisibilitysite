@@ -9,7 +9,7 @@ import JsonLd from "@/components/JsonLd";
 import Stagger from "@/components/motion/Stagger";
 import TableOfContents from "@/components/TableOfContents";
 import { ARTICLES, getArticle, motifVariant, relatedArticles, tagLabel } from "@/content";
-import { articleLd, breadcrumbLd } from "@/lib/jsonld";
+import { articleLd } from "@/lib/jsonld";
 import { OG_BASE } from "@/lib/site";
 
 export function generateStaticParams() {
@@ -56,11 +56,6 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
     <>
       <JsonLd
         data={[
-          breadcrumbLd([
-            { name: "Home", path: "/" },
-            { name: "Resources", path: "/resources" },
-            { name: article.title, path: `/resources/${article.slug}` },
-          ]),
           articleLd({
             title: article.title,
             description: article.description,
@@ -80,6 +75,11 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
         ]}
       />
       <ArticleShell
+        crumbs={[
+          { name: "Home", path: "/" },
+          { name: "Learn", path: "/resources" },
+          { name: article.title, path: `/resources/${article.slug}` },
+        ]}
         eyebrow={article.eyebrow}
         title={<KeepHyphens text={article.title} />}
         lede={article.lede}

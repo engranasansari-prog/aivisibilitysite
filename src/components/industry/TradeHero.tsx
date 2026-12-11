@@ -14,15 +14,18 @@ import ScanCard, { type ScanPhase } from "@/components/home/ScanCard";
  * The copy is passed in from the server page, so the headline and lede are in
  * the HTML for search engines and assistants either way. `art` is the trade's
  * drawing, stuck on the scan card's corner like a sticker until a scan starts.
+ * `crumbs` is the breadcrumb trail, above both columns, under the menu.
  */
 export default function TradeHero({
   copy,
+  crumbs,
   art,
   connected,
   emailOn,
   freeNames,
 }: {
   copy: ReactNode;
+  crumbs?: ReactNode;
   art?: ReactNode;
   connected: number;
   emailOn: boolean;
@@ -41,6 +44,7 @@ export default function TradeHero({
 
   return (
     <section className="tr-hero" data-scan={scanning ? "on" : undefined} aria-labelledby="trade-title">
+      {crumbs && <div className="tr-crumbs">{crumbs}</div>}
       <div className="tr-layout">
         <div className="tr-copy">{copy}</div>
         <div ref={cardRef} id="scan" className="hx-scan tr-scan">

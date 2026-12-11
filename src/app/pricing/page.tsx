@@ -48,6 +48,9 @@ export default function PricingPage() {
           Check your AI visibility for free. Get the full audit for $199. Or have us fix it for
           you.
         </Reveal>
+        <p className="ph-hint">
+          <a href="#plan-finder">Not sure which one fits? Three quick questions&nbsp;↓</a>
+        </p>
         </div>
         <div className="ph-art">
           <PricingArt />

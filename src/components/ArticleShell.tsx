@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Route } from "next";
 import Link from "next/link";
+import Breadcrumbs, { type Crumb } from "@/components/Breadcrumbs";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 
@@ -17,6 +18,8 @@ type ArticleShellProps = {
   aside?: ReactNode;
   /** Small diagram under the lede, keyed to the article's kind. */
   motif?: ReactNode;
+  /** Breadcrumb trail over the label, for pages one level down (articles, the glossary). */
+  crumbs?: Crumb[];
 };
 
 /** Shared layout for resource guides and legal pages. */
@@ -29,10 +32,12 @@ export default function ArticleShell({
   meta,
   aside,
   motif,
+  crumbs,
 }: ArticleShellProps) {
   return (
     <>
       <div className="article-head">
+        {crumbs && <Breadcrumbs trail={crumbs} />}
         <Eyebrow>{eyebrow}</Eyebrow>
         <Reveal
           as="h1"
