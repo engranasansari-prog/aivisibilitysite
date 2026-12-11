@@ -7215,6 +7215,13 @@ body > * {
     box-shadow: 10px 12px 0 0 var(--accent), 10px 12px 0 3px var(--fg);
   }
 }
+/* On the narrowest phones the phone fills the column, and its tilted side
+   button would reach 1px past the screen's edge. */
+@media (max-width: 359px) {
+  .hp-frame::after {
+    right: -6px;
+  }
+}
 
 /* ---------- sections ---------- */
 .hm-band {
@@ -7361,63 +7368,197 @@ body > * {
   font-size: 23px;
   line-height: 1.1;
 }
+/* The stage: the search page and the answer share one grid cell, so the
+   stage is as tall as the taller of the two and nothing below it moves.
+   Every step is a uniform transform or a fade: nothing is squashed. Base
+   states carry quick, undelayed transitions (so "Play again" rewinds in a
+   blink); the .on state carries the timed sequence. */
 .oa {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 .oa-stage {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oa-search,
+.oa-answer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* "10 links", then "1 answer": a sticker on the stage's top edge */
+.oa-count {
+  position: absolute;
+  z-index: 2;
+  top: -22px;
+  right: 22px;
+  display: grid;
+  transform: rotate(4deg);
+}
+.oa-count span {
+  grid-area: 1 / 1;
+  justify-self: end;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 2px solid var(--fg);
+  box-shadow: 3px 3px 0 var(--fg);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    transform 0.25s var(--ease),
+    opacity 0.2s;
+}
+.oa-count-a {
+  background: var(--fg);
+  color: var(--on-primary);
+}
+.oa-count-b {
+  background: var(--accent);
+  color: var(--on-accent);
+  opacity: 0;
+  transform: scale(0.6) rotate(-8deg);
+}
+.oa-stage.on .oa-count-a {
+  opacity: 0;
+  transform: scale(0.8);
+  transition:
+    transform 0.3s var(--ease) 1.25s,
+    opacity 0.2s 1.25s;
+}
+.oa-stage.on .oa-count-b {
+  opacity: 1;
+  transform: none;
+  animation: oa-pop 0.55s var(--ease) 1.3s both;
+}
+@keyframes oa-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-8deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.14) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the old way: a page of ten links */
+.oa-search {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px 16px;
+  border-radius: 22px;
+  background: var(--bg);
+  border: 2px solid var(--fg);
+  box-shadow: 6px 6px 0 rgba(21, 23, 28, 0.14);
+  transition:
+    transform 0.3s var(--ease),
+    opacity 0.25s;
+}
+.oa-stage.on .oa-search {
+  opacity: 0;
+  transform: scale(0.94);
+  transition:
+    transform 0.5s var(--ease) 1.2s,
+    opacity 0.35s 1.2s;
+}
+.oa-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  border: 2px solid var(--fg);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--fg);
+}
+.oa-bar svg {
+  flex: none;
+  color: var(--muted);
+}
+.oa-bar span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the assistant reads them: the search box lights up and the whole list
+   feeds into it, clipped (and faded) at the box's lower edge */
+.oa-stage.on .oa-bar {
+  animation: oa-read 0.9s var(--ease) 0.5s both;
+}
+@keyframes oa-read {
+  0% {
+    box-shadow: 0 0 0 0 var(--accent);
+  }
+  30%,
+  100% {
+    box-shadow: 0 0 0 5px var(--accent);
+  }
+}
+.oa-feed {
+  margin-top: -12px;
+  padding: 12px 6px 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 12px);
+  mask-image: linear-gradient(transparent, #000 12px);
 }
 .oa-links {
-  position: absolute;
-  inset: 0;
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  display: grid;
-  grid-auto-rows: 44px;
-  align-content: start;
-  gap: 8px;
-  -webkit-mask-image: linear-gradient(#000 68%, transparent);
-  mask-image: linear-gradient(#000 68%, transparent);
-  transform-origin: 50% 50%;
-  transition:
-    transform 0.8s cubic-bezier(0.65, 0, 0.35, 1),
-    opacity 0.35s 0.45s;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.3s var(--ease);
+}
+.oa-stage.on .oa-links {
+  transform: translateY(calc(-100% - 4px));
+  transition: transform 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.6s;
 }
 .oa-links li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1.5px solid var(--border);
+  gap: 10px;
+  height: 24px;
+  min-width: 0;
 }
 .oa-fav {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: rgba(21, 23, 28, 0.16);
 }
 .oa-link {
-  font-size: 14.5px;
+  min-width: 0;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent-3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.oa-stage.on .oa-links {
-  transform: scale(0.9, 0.05);
-  opacity: 0;
-}
+
+/* the new way: one answer */
 .oa-answer {
   position: relative;
+  z-index: 1;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -7427,28 +7568,40 @@ body > * {
   background: var(--surface-1);
   border: 2px solid var(--fg);
   box-shadow: 8px 8px 0 var(--fg);
-  transform: scaleY(0.05);
   opacity: 0;
+  transform: translateY(26px) scale(0.96);
   transition:
-    transform 0.75s var(--ease) 0.7s,
-    opacity 0.25s 0.65s;
+    transform 0.3s var(--ease),
+    opacity 0.25s;
 }
 .oa-stage.on .oa-answer {
-  transform: none;
   opacity: 1;
+  transform: none;
+  transition:
+    transform 0.65s var(--ease) 1.3s,
+    opacity 0.35s 1.3s;
+}
+.oa-q {
+  align-self: flex-end;
+  max-width: 90%;
+  margin: 0;
+  padding: 10px 15px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--fg);
+  color: var(--on-primary);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  box-shadow: 3px 3px 0 var(--accent);
 }
 .oa-from {
+  margin: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 13px;
   font-weight: 700;
   color: var(--muted);
-}
-.oa-q {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
 }
 .oa-lead {
   margin: 0;
@@ -7463,46 +7616,105 @@ body > * {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
 }
 .oa-named li {
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface-1);
+  border: 1.5px solid rgba(21, 23, 28, 0.14);
+  font-size: 15.5px;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateX(-14px);
+  transition:
+    transform 0.25s var(--ease),
+    opacity 0.2s;
+}
+.oa-stage.on .oa-named li {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.5s var(--ease) calc(1.8s + var(--i) * 0.16s),
+    opacity 0.3s calc(1.8s + var(--i) * 0.16s);
 }
 .oa-n {
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--fg);
   color: var(--on-primary);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
+/* yours is missing: the section's one red thing, like the hero phone's */
 .oa-gap {
-  margin: 0;
+  margin: auto 0 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 10px;
   padding: 11px 14px;
   border-radius: 14px;
-  border: 2px dashed rgba(21, 23, 28, 0.5);
+  border: 2px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 15px;
-}
-.oa-gapm {
   font-weight: 700;
-  padding: 0 4px;
-  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 55% / 0% 80%;
-  transition: background-size 0.9s var(--ease) 1.5s;
+  line-height: 1.35;
+  box-shadow: 3px 3px 0 var(--danger);
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  transition:
+    transform 0.25s var(--ease),
+    opacity 0.2s;
 }
-.oa-stage.on .oa-gapm {
-  background-size: 100% 80%;
+.oa-gap b {
+  font-weight: 800;
 }
+.oa-stage.on .oa-gap {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.5s var(--ease) 2.4s,
+    opacity 0.3s 2.4s;
+  animation: oa-shake 0.5s var(--ease) 2.95s;
+}
+@keyframes oa-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+.oa-x {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .oa-foot {
   display: flex;
   flex-wrap: wrap;
@@ -7527,6 +7739,28 @@ body > * {
   font: 700 14.5px var(--font-body);
   color: var(--fg);
   cursor: pointer;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease);
+}
+.oa-replay:hover,
+.oa-replay:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 3px 3px 0 var(--fg);
+}
+@media (max-width: 420px) {
+  .oa-search {
+    padding: 20px 12px 14px;
+  }
+  .oa-answer {
+    padding: 20px 16px;
+  }
+  .oa-bar {
+    font-size: 14px;
+  }
+  .oa-count {
+    right: 16px;
+  }
 }
 
 /* ---------- how it works ---------- */
@@ -8260,14 +8494,21 @@ body > * {
 
 @media (prefers-reduced-motion: reduce) {
   .hp *,
-  .hp-screen {
+  .hp-screen,
+  .oa-count span,
+  .oa-bar,
+  .oa-gap {
     animation: none !important;
   }
   .hp-pill,
   .film-play,
+  .oa-search,
   .oa-links,
   .oa-answer,
-  .oa-gapm,
+  .oa-named li,
+  .oa-gap,
+  .oa-count span,
+  .oa-replay,
   .hm-trade,
   .hm-btn,
   .hx-announce,
@@ -8283,7 +8524,9 @@ body > * {
   .hm-btn-ink:hover,
   .hm-btn-line:hover,
   .hx-announce:hover,
-  .scan-go:hover {
+  .scan-go:hover,
+  .oa-replay:hover,
+  .oa-replay:focus-visible {
     transform: none;
   }
   .film-start:hover .film-play {
