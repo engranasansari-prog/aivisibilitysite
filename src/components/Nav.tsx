@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { NAV_ITEMS } from "@/lib/content";
+import { NAV_ITEMS, navActive } from "@/lib/content";
 import { BRAND } from "@/lib/theme";
 import SparkMark from "./SparkMark";
 import { EASE, prefersReducedMotion } from "./motion/util";
@@ -21,6 +21,8 @@ export default function Nav() {
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   const ctaRef = useRef<HTMLAnchorElement | null>(null);
+  const burgerRef = useRef<HTMLButtonElement | null>(null);
+  const menuRef = useRef<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
   // The pill tightens and takes a heavier shadow once the page has moved.
@@ -38,6 +40,28 @@ export default function Nav() {
     setMenuPath(pathname);
     setOpen(false);
   }
+
+  // The phone menu covers the screen: while it is open the page behind it
+  // must not scroll, Escape closes it, and focus goes into it and comes
+  // back to the button that opened it.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
+    menuRef.current?.querySelector<HTMLElement>("a")?.focus({ preventScroll: true });
+    const burger = burgerRef.current;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      setOpen(false);
+      burger?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      root.style.overflow = before;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   // Magnetic hover on the "Run free scan" pill (skipped under reduced motion).
   useEffect(() => {
@@ -105,7 +129,8 @@ export default function Nav() {
               <Link
                 key={item.key}
                 href={item.href}
-                className={pathname === item.href ? "nav-link active" : "nav-link"}
+                className={navActive(item, pathname) ? "nav-link active" : "nav-link"}
+                aria-current={pathname === item.href ? "page" : undefined}
               >
                 {item.label}
               </Link>
@@ -120,9 +145,11 @@ export default function Nav() {
             </Link>
             <button
               type="button"
+              ref={burgerRef}
               className="nav-burger"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
+              aria-controls="site-menu"
               onClick={() => setOpen((v) => !v)}
             >
               {open ? (
@@ -137,26 +164,35 @@ export default function Nav() {
             </button>
           </div>
         </div>
-        <nav className={open ? "nav-menu open" : "nav-menu"} aria-label="Mobile">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              className={pathname === item.href ? "nav-menu-link active" : "nav-menu-link"}
-            >
-              {item.label}
-            </Link>
-          ))}
-          <div className="nav-menu-divider" />
-          <Link href="/contact" className="nav-menu-link">
-            Book a call
-          </Link>
-          <Link href="/#scan" className="nav-menu-cta">
-            Run free scan
-          </Link>
-        </nav>
       </div>
     </header>
+    <nav
+      id="site-menu"
+      ref={menuRef}
+      className={open ? "nav-menu open" : "nav-menu"}
+      aria-label="Mobile"
+    >
+      {NAV_ITEMS.map((item) => (
+        <Link
+          key={item.key}
+          href={item.href}
+          className={navActive(item, pathname) ? "nav-menu-link active" : "nav-menu-link"}
+          aria-current={pathname === item.href ? "page" : undefined}
+          onClick={() => setOpen(false)}
+        >
+          <span className="nav-menu-label">{item.label}</span>
+          <span className="nav-menu-hint">{item.hint}</span>
+        </Link>
+      ))}
+      <div className="nav-menu-actions">
+        <Link href="/#scan" className="nav-menu-cta" onClick={() => setOpen(false)}>
+          Run free scan
+        </Link>
+        <Link href="/contact" className="nav-menu-call" onClick={() => setOpen(false)}>
+          Book a call
+        </Link>
+      </div>
+    </nav>
     </>
   );
 }

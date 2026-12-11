@@ -10,7 +10,7 @@ export default function Footer() {
     <footer
       style={{
         borderTop: "1px solid var(--border)",
-        padding: "72px 28px 0",
+        padding: "72px 28px var(--footer-end, 0px)",
         background: "var(--bg-alt)",
         overflow: "hidden",
       }}

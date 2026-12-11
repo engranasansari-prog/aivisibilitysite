@@ -597,45 +597,91 @@ img {
   flex: none;
 }
 
+/* The phone menu: a sheet over the whole screen, under the header (whose
+   button closes it). Big rows, each with a line saying what is there, so a
+   visitor can choose without guessing what a label means. It lives outside
+   the header in the markup: the header is transformed, and a fixed element
+   inside a transformed one is placed against it, not against the screen. */
 .nav-menu {
   display: none;
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  right: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 99;
   flex-direction: column;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.98);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  padding: 10px;
-  box-shadow: var(--shadow-xl);
+  padding: calc(112px + env(safe-area-inset-top)) 22px calc(28px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .nav-menu-link {
-  display: block;
-  padding: 12px 16px;
-  border-radius: 14px;
-  font-size: 15px;
-  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+}
+
+.nav-menu-link:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.nav-menu-label {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+/* The page you are on is marked the way the site marks a word: lime
+   highlighter under ink, never lime behind text on its own. */
+.nav-menu-link.active .nav-menu-label {
+  background: linear-gradient(transparent 58%, var(--accent) 58%, var(--accent) 92%, transparent 92%);
+}
+
+.nav-menu-hint {
+  font-size: 14.5px;
+  line-height: 1.4;
   color: var(--muted);
 }
 
-.nav-menu-link:hover {
+.nav-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.nav-menu-cta,
+.nav-menu-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.nav-menu-cta {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.nav-menu-call {
+  background: var(--surface-1);
+  border: 1.5px solid var(--border-strong);
   color: var(--fg);
 }
 
-.nav-menu-link.active {
-  background: var(--border);
-  color: var(--fg);
-}
-
-.nav-menu-divider {
-  height: 1px;
-  background: var(--border);
-  margin: 8px 6px;
+@keyframes nav-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 
 @media (max-width: 880px) {
@@ -653,12 +699,14 @@ img {
 
   .nav-menu.open {
     display: flex;
+    animation: nav-sheet-in 0.35s var(--ease) both;
   }
 }
 
-/* Below ~520px the pill cannot hold the wordmark and the trial button at
+/* Below ~520px the pill cannot hold the wordmark and the scan button at
    once without wrapping the brand onto two lines, which looks broken. The
-   button moves into the menu, where it is the last and loudest item. */
+   button moves into the menu, and the bar at the bottom of the screen
+   (.scanbar) offers it once the page's own scan box has scrolled away. */
 @media (max-width: 520px) {
   .nav-cta {
     display: none;
@@ -669,21 +717,73 @@ img {
   }
 }
 
-.nav-menu-cta {
+/* ---------- phone scan bar ---------- */
+
+.scanbar {
   display: none;
-  text-align: center;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-radius: 12px;
-  padding: 13px 16px;
-  font-weight: 700;
-  font-size: 15px;
-  margin-top: 4px;
 }
 
-@media (max-width: 520px) {
-  .nav-menu-cta {
-    display: block;
+@media (max-width: 699px) {
+  .scanbar {
+    display: flex;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 96;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 7px 7px 18px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    box-shadow: var(--shadow-lg);
+    font-size: 14.5px;
+    font-weight: 600;
+    visibility: hidden;
+    transform: translateY(calc(100% + 28px));
+    transition:
+      transform 0.35s var(--ease),
+      visibility 0s linear 0.35s;
+  }
+
+  .scanbar[data-show="true"] {
+    visibility: visible;
+    transform: none;
+    transition:
+      transform 0.35s var(--ease),
+      visibility 0s;
+  }
+
+  .scanbar-text {
+    min-width: 0;
+  }
+
+  .scanbar-cta {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 800;
+  }
+
+  /* The floating scroll buttons step up out of the bar's way, and the
+     footer gets room so the bar never covers its last line. */
+  .scroll-nav {
+    transition: transform 0.35s var(--ease);
+  }
+
+  html[data-scanbar] .scroll-nav {
+    transform: translateY(-68px);
+  }
+
+  :root {
+    --footer-end: 84px;
   }
 }
 
@@ -7917,7 +8017,7 @@ body > * {
   text-wrap: pretty;
 }
 .tr-section {
-  max-width: 1100px;
+  max-width: 1256px;
   margin: 0 auto;
   padding: 56px 28px 24px;
 }
@@ -7966,6 +8066,7 @@ body > * {
   color: var(--accent-ink);
 }
 .tr-sources {
+  max-width: 820px;
   margin: 18px 0 0;
   padding: 15px 18px;
   border-radius: 14px;
@@ -8044,7 +8145,7 @@ body > * {
   border-block: 1px solid var(--border);
 }
 .tr-band-in {
-  max-width: 1100px;
+  max-width: 1256px;
   margin: 0 auto;
   padding: 64px 28px 68px;
 }
