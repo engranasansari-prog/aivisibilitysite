@@ -1,6 +1,6 @@
 import { REFUND_DAYS } from "@/lib/legal";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "@/lib/order";
-import type { TradeIconName } from "@/components/TradeIcon";
+import type { TradeArtName } from "@/components/art/TradeArt";
 
 export type NavKey = "how" | "who" | "tools" | "pricing" | "learn";
 
@@ -239,17 +239,19 @@ export const SOLUTIONS: { tag: string; slug: string; title: string; body: string
 ];
 
 /**
- * The homepage's "Who it's for" row: the owners the site is for, each with a
- * question their customers really put to an assistant. They need to see
- * themselves in one glance; nobody else in this market speaks to them.
+ * The homepage's "Who it's for" cards: the seven trades with a page of their
+ * own, each beside a question its customers really put to an assistant and
+ * drawn by components/art/TradeArt. Owners decide in a glance whether a site
+ * is about them; the eighth card says the scan works for anyone else.
  */
-export const WHO_FOR: { icon: TradeIconName; name: string; ask: string; href: string }[] = [
-  { icon: "tooth", name: "Dentists", ask: "best dentist near me for a crown", href: "/for/dentists" },
-  { icon: "wrench", name: "Home services", ask: "emergency plumber open now", href: "/for/home-services" },
-  { icon: "scales", name: "Law firms", ask: "car accident lawyer in Houston", href: "/for/law-firms" },
-  { icon: "cup", name: "Restaurants & cafés", ask: "best brunch spot downtown", href: "/for/restaurants" },
-  { icon: "clinic", name: "Clinics", ask: "physio clinic that takes walk-ins", href: "/for/clinics" },
-  { icon: "bag", name: "Shops", ask: "where to buy trail running shoes", href: "/solutions#local" },
+export const WHO_FOR: { slug: TradeArtName; name: string; ask: string }[] = [
+  { slug: "dentists", name: "Dentists", ask: "Emergency dentist open Saturday in Austin" },
+  { slug: "home-services", name: "Home services", ask: "Emergency plumber open now near me" },
+  { slug: "law-firms", name: "Law firms", ask: "Best car accident lawyer in Houston" },
+  { slug: "restaurants", name: "Restaurants and cafés", ask: "Best brunch spot downtown Chicago" },
+  { slug: "clinics", name: "Clinics and med spas", ask: "Physio clinic that takes walk-ins near me" },
+  { slug: "real-estate", name: "Real estate agents", ask: "Best agent in Tampa for first-time buyers" },
+  { slug: "roofers", name: "Roofers", ask: "Best roofing company near me for storm damage" },
 ];
 
 /** The homepage's "Here's what you get": what the $199 audit contains, in the owner's words. */
@@ -465,52 +467,3 @@ export const DASHBOARD_SHARE_OF_VOICE = [
   { name: "Others", value: 12, self: false, muted: true },
 ];
 
-/* Copy for the home-page bento cards (differs from the /platform CAPABILITIES copy). */
-export const BENTO_COPY = {
-  track: {
-    tag: "TRACK",
-    title: "Visibility Tracking",
-    body: "How often each assistant names you, and where it ranks you, for the questions your buyers actually ask.",
-  },
-  benchmark: {
-    tag: "BENCHMARK",
-    title: "Competitor Benchmarking",
-    body: "See who wins each answer — and why.",
-  },
-  cells: [
-    {
-      tag: "AEO",
-      title: "Answer Optimization",
-      body: "Structure content so models quote you as the direct answer — not just a link.",
-    },
-    {
-      tag: "GEO",
-      title: "Generative Engine Opt.",
-      body: "Shape how generative models understand your entities, expertise and story.",
-    },
-    {
-      tag: "LOCAL",
-      title: "Local AI Visibility",
-      body: "Win “near me” and local-intent answers across assistants and AI maps.",
-    },
-  ],
-  alerts: {
-    title: "Reports you can share",
-    body: "Every assistant, every question and every competitor — in a report your team or clients can read.",
-    channels: "Email · Monthly",
-  },
-};
-
-/** Example numbers for the homepage's tracking tab — labelled as an example there. All four assistants. */
-export const BENTO_TRACKING = [
-  { name: "ChatGPT", value: 82, rank: 2 },
-  { name: "Grok", value: 74, rank: 3 },
-  { name: "Claude", value: 68, rank: 2 },
-  { name: "Gemini", value: 61, rank: 4 },
-];
-
-export const BENTO_BENCHMARK = [
-  { name: "Your brand", value: 41, self: true },
-  { name: "Competitor A", value: 28, self: false },
-  { name: "Competitor B", value: 19, self: false },
-];
