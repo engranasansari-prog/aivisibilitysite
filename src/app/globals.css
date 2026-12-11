@@ -516,6 +516,48 @@ img {
   white-space: nowrap;
 }
 
+/* The brand mark (BrandMark.tsx): the favicon's V and dot on a lime tile,
+   made a sticker. Hovering the home link tilts the tile and the dot hops. */
+.brand-mark {
+  flex: none;
+  display: inline-flex;
+  width: var(--bm, 34px);
+  height: var(--bm, 34px);
+  border-radius: calc(var(--bm, 34px) * 0.3);
+  background: var(--accent);
+  border: 2px solid var(--fg);
+  box-shadow: 2px 2px 0 var(--fg);
+  transition: transform 0.45s var(--ease), box-shadow 0.45s var(--ease);
+}
+.brand-mark svg {
+  display: block;
+}
+.brand-mark-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* the name stays ink on hover: the tile's tilt is the feedback */
+.nav-brand:hover {
+  color: var(--fg);
+}
+.nav-brand:hover .brand-mark,
+.nav-brand:focus-visible .brand-mark {
+  transform: rotate(-8deg) translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--fg);
+}
+.nav-brand:hover .brand-mark-dot {
+  animation: brand-dot-hop 0.6s var(--ease);
+}
+@keyframes brand-dot-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-5px);
+  }
+}
+
 .nav-center {
   display: flex;
   align-items: center;
@@ -6555,12 +6597,15 @@ body > * {
   }
 }
 
-/* ---------- the hero's phone (HeroPhone.tsx) ---------- */
+/* ---------- the hero's phone (HeroPhone.tsx) ----------
+   An ink phone on a lime sticker card. Its resting state is the answer
+   after the fix (what reduced motion and "After the fix" show); the
+   14-second loop in play mode walks from the question to that answer. */
 .hp {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
+  gap: 22px;
   width: 100%;
   max-width: 400px;
 }
@@ -6569,31 +6614,63 @@ body > * {
   width: min(318px, 100%);
 }
 .hp-frame {
-  transform: rotate(-2.5deg);
-  background: var(--surface-1);
+  position: relative;
+  transform: rotate(-3deg);
+  background: var(--fg);
   border: 3px solid var(--fg);
-  border-radius: 48px;
-  padding: 11px;
-  box-shadow: 12px 14px 0 var(--fg);
+  border-radius: 50px;
+  padding: 10px;
+  /* the lime card behind the phone, with its own ink outline */
+  box-shadow: 16px 18px 0 0 var(--accent), 16px 18px 0 3px var(--fg);
+}
+/* side buttons */
+.hp-frame::before,
+.hp-frame::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--fg);
+}
+.hp-frame::before {
+  left: -8px;
+  top: 112px;
+  height: 52px;
+}
+.hp-frame::after {
+  right: -8px;
+  top: 150px;
+  height: 70px;
+}
+.hp-island {
+  position: absolute;
+  z-index: 1;
+  top: 21px;
+  left: 50%;
+  width: 86px;
+  height: 25px;
+  margin-left: -43px;
+  border-radius: 999px;
+  background: var(--fg);
 }
 .hp-screen {
   position: relative;
-  height: 510px;
-  border-radius: 37px;
+  height: 500px;
+  border-radius: 40px;
   background: var(--bg);
-  padding: 20px 14px 16px;
+  padding: 48px 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   overflow: hidden;
 }
 .hp-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--fg);
 }
 .hp-app {
   display: inline-flex;
@@ -6612,6 +6689,14 @@ body > * {
   align-items: center;
   justify-content: center;
 }
+.hp-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--fg);
+  background: var(--surface-1);
+  font-size: 11.5px;
+  font-weight: 700;
+}
 .hp-ask {
   align-self: flex-end;
   background: var(--fg);
@@ -6621,6 +6706,7 @@ body > * {
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.3;
+  box-shadow: 3px 3px 0 var(--accent);
 }
 .hp-q {
   display: inline-block;
@@ -6629,6 +6715,25 @@ body > * {
 .hp-body {
   position: relative;
   flex: 1;
+}
+/* the assistant thinking, between the question and the answer */
+.hp-dots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 16px 16px 16px 6px;
+  background: var(--surface-1);
+  border: 1.5px solid rgba(21, 23, 28, 0.14);
+  opacity: 0;
+}
+.hp-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fg);
 }
 .hp-before,
 .hp-after {
@@ -6655,10 +6760,14 @@ body > * {
   padding: 10px 11px;
   border-radius: 14px;
   background: var(--surface-1);
-  border: 1.5px solid rgba(21, 23, 28, 0.12);
+  border: 1.5px solid rgba(21, 23, 28, 0.14);
 }
 .hp-row-you {
+  position: relative;
+  z-index: 1;
   border: 2px solid var(--fg);
+  box-shadow: 3px 3px 0 var(--fg);
+  transform: translate(-1px, -1px);
 }
 .hp-n {
   flex: none;
@@ -6697,6 +6806,7 @@ body > * {
   margin: 0 -3px;
   background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 55% / 100% 80%;
 }
+/* yours is missing: the one red thing on the page */
 .hp-flag {
   margin-top: 6px;
   display: flex;
@@ -6704,40 +6814,73 @@ body > * {
   gap: 10px;
   padding: 11px 12px;
   border-radius: 14px;
-  border: 2px dashed var(--fg);
-  background: var(--surface-1);
+  border: 2px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--danger);
 }
-.hp-bang {
+.hp-x {
   flex: none;
   width: 24px;
   height: 24px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* yours is named: a sticker pops out of the screen, under the answer */
+.hp-sticker {
+  position: absolute;
+  z-index: 2;
+  top: 394px;
+  left: -34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  border: 2px solid var(--fg);
+  box-shadow: 3px 3px 0 var(--fg);
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: rotate(-5deg);
+}
+.hp-tick {
+  flex: none;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--fg);
   color: var(--accent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: 800;
 }
-.hp-named {
-  margin-top: 6px;
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 13px;
-  font-weight: 700;
+.hp-burst {
+  position: absolute;
+  left: -18px;
+  top: 50%;
+  margin-top: -30px;
+  color: var(--fg);
+  opacity: 0;
+  pointer-events: none;
 }
 .hp-via {
   position: absolute;
   right: -62px;
   bottom: -30px;
   overflow: visible;
+}
+/* Via looks while the answer leaves you out, and celebrates once it names you */
+.hp-via-look {
+  opacity: 0;
 }
 .hp-switch {
   position: relative;
@@ -6748,6 +6891,7 @@ body > * {
   border-radius: 999px;
   background: var(--surface-1);
   border: 2px solid var(--fg);
+  box-shadow: 3px 3px 0 var(--fg);
 }
 .hp-switch button {
   position: relative;
@@ -6782,8 +6926,24 @@ body > * {
 .hp[data-mode="play"] .hp-q {
   animation: hp-type 14s steps(21, end) infinite;
 }
+.hp[data-mode="play"] .hp-dots {
+  animation: hp-dots 14s linear infinite;
+}
+.hp[data-mode="play"] .hp-dots i {
+  animation: hp-dot 0.9s ease-in-out infinite;
+}
+.hp[data-mode="play"] .hp-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.hp[data-mode="play"] .hp-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
 .hp[data-mode="play"] .hp-before {
   animation: hp-before 14s var(--ease) infinite;
+}
+.hp[data-mode="play"] .hp-before .hp-row {
+  animation: hp-row-in 14s var(--ease) infinite;
+  animation-delay: calc(var(--i) * 0.16s);
 }
 .hp[data-mode="play"] .hp-flag {
   animation: hp-flag 14s var(--ease) infinite;
@@ -6791,20 +6951,38 @@ body > * {
 .hp[data-mode="play"] .hp-after {
   animation: hp-after 14s var(--ease) infinite;
 }
-.hp[data-mode="play"] .hp-pill {
-  animation: hp-tab 14s var(--ease) infinite;
+.hp[data-mode="play"] .hp-row-you {
+  animation: hp-you 14s var(--ease) infinite;
 }
 .hp[data-mode="play"] .hp-mark {
   animation: hp-mark 14s var(--ease) infinite;
+}
+.hp[data-mode="play"] .hp-sticker {
+  animation: hp-sticker 14s var(--ease) infinite;
+}
+.hp[data-mode="play"] .hp-burst {
+  animation: hp-burst 14s var(--ease) infinite;
+}
+.hp[data-mode="play"] .hp-via-look {
+  animation: hp-via-look 14s linear infinite;
+}
+.hp[data-mode="play"] .hp-via-yay {
+  animation: hp-via-yay 14s linear infinite;
+}
+.hp[data-mode="play"] .hp-pill {
+  animation: hp-tab 14s var(--ease) infinite;
 }
 .hp[data-off] * {
   animation-play-state: paused !important;
 }
 /* Chosen by the visitor: hold that answer. */
-.hp[data-mode="before"] .hp-before {
+.hp[data-mode="before"] .hp-before,
+.hp[data-mode="before"] .hp-via-look {
   opacity: 1;
 }
-.hp[data-mode="before"] .hp-after {
+.hp[data-mode="before"] .hp-after,
+.hp[data-mode="before"] .hp-sticker,
+.hp[data-mode="before"] .hp-via-yay {
   opacity: 0;
 }
 .hp[data-mode="before"] .hp-pill {
@@ -6831,29 +7009,77 @@ body > * {
     clip-path: inset(0 0 0 0);
   }
 }
+@keyframes hp-dots {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  11%,
+  15% {
+    opacity: 1;
+  }
+  16%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-dot {
+  0%,
+  100% {
+    transform: none;
+    opacity: 0.35;
+  }
+  40% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
 @keyframes hp-before {
   0%,
-  12% {
+  15% {
     opacity: 0;
-    transform: translateY(10px);
   }
   17%,
   52% {
     opacity: 1;
-    transform: none;
   }
   56%,
   100% {
     opacity: 0;
   }
 }
+@keyframes hp-row-in {
+  0%,
+  16% {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  21%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
 @keyframes hp-flag {
   0%,
   27% {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.9);
   }
-  31%,
+  30% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  32% {
+    transform: translateX(-5px);
+  }
+  34% {
+    transform: translateX(5px);
+  }
+  36% {
+    transform: translateX(-3px);
+  }
+  38%,
   52% {
     opacity: 1;
     transform: none;
@@ -6861,6 +7087,7 @@ body > * {
   56%,
   100% {
     opacity: 0;
+    transform: none;
   }
 }
 @keyframes hp-after {
@@ -6875,14 +7102,20 @@ body > * {
     transform: none;
   }
 }
-@keyframes hp-tab {
+@keyframes hp-you {
   0%,
-  55% {
+  62% {
     transform: none;
+    box-shadow: 0 0 0 var(--fg);
   }
-  59%,
+  66% {
+    transform: scale(1.05);
+    box-shadow: 4px 4px 0 var(--fg);
+  }
+  70%,
   100% {
-    transform: translateX(100%);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--fg);
   }
 }
 @keyframes hp-mark {
@@ -6895,12 +7128,91 @@ body > * {
     background-size: 100% 80%;
   }
 }
+@keyframes hp-sticker {
+  0%,
+  65% {
+    opacity: 0;
+    transform: rotate(-5deg) scale(0.4);
+  }
+  69% {
+    opacity: 1;
+    transform: rotate(-5deg) scale(1.12);
+  }
+  72%,
+  94% {
+    opacity: 1;
+    transform: rotate(-5deg) scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: rotate(-5deg) scale(1);
+  }
+}
+@keyframes hp-burst {
+  0%,
+  67% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  69% {
+    opacity: 1;
+  }
+  74%,
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@keyframes hp-via-look {
+  0%,
+  58% {
+    opacity: 1;
+  }
+  60%,
+  98% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hp-via-yay {
+  0%,
+  58% {
+    opacity: 0;
+  }
+  60%,
+  98% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hp-tab {
+  0%,
+  55% {
+    transform: none;
+  }
+  59%,
+  100% {
+    transform: translateX(100%);
+  }
+}
 @media (max-width: 699px) {
   .hp-via {
     right: -4px;
     bottom: -10px;
     width: 88px;
     height: 88px;
+  }
+  .hp-sticker {
+    left: -8px;
+    font-size: 13px;
+  }
+  .hp-frame {
+    box-shadow: 10px 12px 0 0 var(--accent), 10px 12px 0 3px var(--fg);
   }
 }
 
@@ -8850,6 +9162,16 @@ body > * {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .brand-mark {
+    transition: none;
+  }
+  .nav-brand:hover .brand-mark,
+  .nav-brand:focus-visible .brand-mark {
+    transform: none;
+  }
+  .nav-brand:hover .brand-mark-dot {
+    animation: none;
+  }
   .pf-answer:hover,
   .res-chip:hover,
   .btn-primary:hover,

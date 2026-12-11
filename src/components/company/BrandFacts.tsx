@@ -44,7 +44,7 @@ export default function BrandFacts() {
               <th scope="row">Pricing</th>
               <td>
                 Free scan · AI Visibility Audit $199, one-time · Done-for-you from $499/month ·
-                Agencies, custom. All USD.
+                Agencies, custom.
               </td>
             </tr>
             <tr>

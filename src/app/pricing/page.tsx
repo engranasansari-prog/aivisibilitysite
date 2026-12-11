@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
   title: "Pricing",
   description:
-    "Check your AI visibility free. Get the full AI Visibility Audit for $199, once. Or have us fix it from $499 a month. USD, no setup fees.",
+    "Check your AI visibility free. Get the full AI Visibility Audit for $199, once. Or have us fix it from $499 a month. No setup fees.",
 };
 
 export default function PricingPage() {
