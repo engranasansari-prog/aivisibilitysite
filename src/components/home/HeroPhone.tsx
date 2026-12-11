@@ -14,7 +14,9 @@ import { TRADES } from "@/lib/hero-trades";
  * switching from searching to celebrating. Each loop asks for a different
  * trade (a dentist, a family lawyer, a place to eat, a roofer), so the
  * picture says the service is for any local business, not one trade. The
- * trade changes at the end of a loop, while the screen is faded out.
+ * trade changes at the end of a loop, while the screen is faded out; a
+ * loop-end event that comes late (a page opened in a background tab) is
+ * ignored, so the words never change in view.
  *
  * The switch under the phone answers the visitor: "Before" or "After the
  * fix" stops the loop on that answer (and on that trade). The loop also
@@ -26,6 +28,9 @@ import { TRADES } from "@/lib/hero-trades";
  */
 
 type Mode = "play" | "before" | "after";
+
+/** The loop's length: the 14s of every `hp-*` animation in globals.css. */
+const LOOP_MS = 14000;
 
 function Spark() {
   return (
@@ -99,8 +104,17 @@ export default function HeroPhone() {
             role="img"
             aria-label="Example: someone asks an AI assistant for a local business, such as a dentist, a lawyer, a restaurant or a roofer. Before the fix, the answer names three others and leaves yours out. After the fix, yours is named second. The names are made up."
             onAnimationIteration={(e) => {
-              // the screen's own loop, not one of its parts: move on to the next trade while it is faded out
-              if (e.target === e.currentTarget) setN((i) => (i + 1) % TRADES.length);
+              // the screen's own loop, not one of its parts
+              if (e.target !== e.currentTarget) return;
+              // Move on to the next trade while the screen is faded out (its first
+              // 2%, 280ms). An event that comes late, as when the page sat in a
+              // background tab, would swap the words in view: that loop keeps its trade.
+              const loop = e.currentTarget
+                .getAnimations?.()
+                .find((a) => (a as CSSAnimation).animationName === "hp-scr");
+              const at = loop && typeof loop.currentTime === "number" ? loop.currentTime % LOOP_MS : 0;
+              if (at > 250) return;
+              setN((i) => (i + 1) % TRADES.length);
             }}
           >
             <div className="hp-top" aria-hidden="true">
@@ -122,7 +136,9 @@ export default function HeroPhone() {
               <div className="hp-before">
                 <p>{trade.lead}</p>
                 {trade.others.map((r, i) => (
-                  <Row key={r.name} n={i + 1} i={i} {...r} />
+                  // keyed by place, not name: a new trade reuses the rows, so their
+                  // entrance stays in step with the screen's loop
+                  <Row key={i} n={i + 1} i={i} {...r} />
                 ))}
                 <div className="hp-flag">
                   <span className="hp-x">
