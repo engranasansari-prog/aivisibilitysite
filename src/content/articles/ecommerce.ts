@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["how-to-get-cited-by-ai-assistants", "track-your-brand-across-ai-assistants"],
+  next: [
+    { href: "/tools/schema-checker", title: "Check your business schema", body: "See whether your homepage says who you are in code, and get the missing block to paste." },
+    { href: "/tools/llms-txt-generator", title: "Write your llms.txt", body: "A short summary of your business for AI tools, built from your own pages, with nothing invented." },
+    { href: "/sample-audit", title: "See a finished audit", body: "Ten buyer questions across four assistants, share of voice, the sources behind the answers and the fixes, written out." },
+  ],
   blocks: [
     {
       t: "answer",

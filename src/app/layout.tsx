@@ -51,7 +51,11 @@ export const metadata: Metadata = {
     "LLM brand monitoring",
     "local SEO for AI",
   ],
-  alternates: { canonical: "/" },
+  // No canonical here on purpose: a page inherits the layout's, so a
+  // canonical of "/" here told Google that every page without its own (the
+  // 404, a shared result) was a copy of the home page, and any new page that
+  // forgot one would quietly drop out of search. Every page sets its own.
+  verification: siteVerification(),
   // Only what every page shares (see OG_BASE): titles, descriptions and
   // pictures are each page's own. X reads the same tags.
   openGraph: OG_BASE,
@@ -63,6 +67,23 @@ export const metadata: Metadata = {
   },
   category: "technology",
 };
+
+/**
+ * Search Console and Bing Webmaster Tools ownership codes, from the project's
+ * environment variables, so the owner pastes a code into Vercel instead of
+ * waiting for a code change. They are public (they sit in every page's
+ * head), not secrets. Unset, no tag is written. Pages are built ahead of
+ * time, so a new code needs a redeploy.
+ */
+function siteVerification(): Metadata["verification"] {
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  const bing = process.env.BING_SITE_VERIFICATION?.trim();
+  if (!google && !bing) return undefined;
+  return {
+    ...(google ? { google } : {}),
+    ...(bing ? { other: { "msvalidate.01": bing } } : {}),
+  };
+}
 
 // The site has one light theme: the browser's own bars and form controls
 // should match the paper ground, not a dark theme it never shows.

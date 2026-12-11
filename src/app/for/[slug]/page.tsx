@@ -23,9 +23,21 @@ export function generateStaticParams() {
   return INDUSTRIES.map((i) => ({ slug: i.slug }));
 }
 
-const titleFor = (i: Industry) => `AI visibility for ${i.name}`;
 /** "Dentists", "Home services": the trade as the last step of the trail. */
 const crumbFor = (i: Industry) => i.name.charAt(0).toUpperCase() + i.name.slice(1);
+/** "Restaurants and Cafés": every word capitalised but the small ones, as in the other titles. */
+const titleCase = (s: string) =>
+  s
+    .split(" ")
+    .map((w) => (["and", "or", "of"].includes(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ");
+/**
+ * The search result's title: the words an owner types ("AI SEO for
+ * dentists", "recommended by ChatGPT") rather than our own category name.
+ */
+const titleFor = (i: Industry) => `AI SEO for ${titleCase(i.name)}: Get Recommended by ChatGPT`;
+/** The service itself, as structured data names it. */
+const serviceNameFor = (i: Industry) => `AI SEO for ${i.name}`;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const i = industryBySlug((await params).slug);
@@ -42,7 +54,7 @@ function serviceLd(i: Industry) {
   return {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: titleFor(i),
+    name: serviceNameFor(i),
     serviceType: "AI search optimization (AEO, GEO and local SEO)",
     description: i.description,
     url: abs(`/for/${i.slug}`),

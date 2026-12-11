@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["why-isnt-my-business-in-chatgpt", "what-is-llms-txt"],
+  next: [
+    { href: "/tools/schema-checker", title: "Check your business schema", body: "See whether your homepage says who you are in code, and get the missing block to paste." },
+    { href: "/tools/llms-txt-generator", title: "Write your llms.txt", body: "A short summary of your business for AI tools, built from your own pages, with nothing invented." },
+    { href: "/solutions", title: "Have us do the work", body: "What we change on your site and around the web, and how we re-check the answers every month." },
+  ],
   blocks: [
     {
       t: "answer",

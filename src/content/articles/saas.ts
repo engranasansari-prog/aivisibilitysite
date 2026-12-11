@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["aeo-vs-seo", "how-to-get-cited-by-ai-assistants"],
+  next: [
+    { href: "/tools/llms-txt-generator", title: "Write your llms.txt", body: "A short summary of your business for AI tools, built from your own pages, with nothing invented." },
+    { href: "/compare", title: "Compare the tools", body: "Our scan and audit beside HubSpot's AI Search Grader, BrightLocal and Otterly.AI, with what each costs." },
+    { href: "/sample-audit", title: "See a finished audit", body: "Ten buyer questions across four assistants, share of voice, the sources behind the answers and the fixes, written out." },
+  ],
   blocks: [
     {
       t: "answer",

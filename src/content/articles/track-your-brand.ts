@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["why-isnt-my-business-in-chatgpt", "how-to-get-cited-by-ai-assistants"],
+  next: [
+    { href: "/#scan", title: "Run the free scan", body: "See whether an AI assistant names your business for the questions your customers ask, and who it names instead." },
+    { href: "/sample-audit", title: "See a finished audit", body: "Ten buyer questions across four assistants, share of voice, the sources behind the answers and the fixes, written out." },
+    { href: "/resources/glossary", title: "Look up a term", body: "Mention rate, share of voice, citations and entities, each defined in plain English." },
+  ],
   blocks: [
     {
       t: "answer",

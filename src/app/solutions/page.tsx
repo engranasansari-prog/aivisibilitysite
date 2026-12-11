@@ -10,7 +10,7 @@ import { SOLUTIONS } from "@/lib/content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/solutions" },
-  title: "Solutions",
+  title: "AI SEO Services for Small Businesses",
   description:
     "Built for small businesses: dentists, plumbers, law firms, restaurants and shops. If your customers ask AI who to choose, we make sure you're the answer.",
 };

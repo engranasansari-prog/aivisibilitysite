@@ -51,6 +51,9 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
   if (article.faqs.length) {
     toc.push({ id: "frequently-asked-questions", text: "Frequently asked questions" });
   }
+  if (article.next?.length) {
+    toc.push({ id: "put-it-to-work", text: "Put it to work" });
+  }
 
   return (
     <>
@@ -118,6 +121,22 @@ export default async function ResourceArticlePage(props: PageProps<"/resources/[
             ))}
           </section>
         )}
+
+        {article.next?.length ? (
+          <section className="article-next" aria-labelledby="put-it-to-work">
+            <h2 id="put-it-to-work">Put it to work</h2>
+            <ul>
+              {article.next.map((n) => (
+                <li key={n.href}>
+                  <Link href={n.href} className="article-next-link">
+                    <span className="article-next-title">{n.title}&nbsp;→</span>
+                    <span className="article-next-body">{n.body}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </ArticleShell>
 
       {related.length > 0 && (

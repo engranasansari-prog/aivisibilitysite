@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["how-to-get-cited-by-ai-assistants", "track-your-brand-across-ai-assistants"],
+  next: [
+    { href: "/#scan", title: "Run the free scan", body: "See whether an AI assistant names your business for the questions your customers ask, and who it names instead." },
+    { href: "/tools/ai-crawler-checker", title: "Check that AI crawlers can read your site", body: "Crawler by crawler: whether robots.txt, a noindex tag or a firewall keeps ChatGPT, Gemini, Claude and the others out." },
+    { href: "/sample-audit", title: "See a finished audit", body: "Ten buyer questions across four assistants, share of voice, the sources behind the answers and the fixes, written out." },
+  ],
   blocks: [
     {
       t: "answer",

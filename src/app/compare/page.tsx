@@ -3,14 +3,16 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
+import FaqList from "@/components/pricing/FaqList";
 import { CHECKED, RIVALS } from "@/lib/compare";
-import { breadcrumbLd } from "@/lib/jsonld";
+import { HUB_FAQS } from "@/lib/content";
+import { breadcrumbLd, faqLd } from "@/lib/jsonld";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 
 const DESCRIPTION = `${BRAND} compared with HubSpot’s AI Search Grader, BrightLocal and Otterly.AI: what each checks, what it costs, and which fits a small or local business.`;
 
 export const metadata: Metadata = {
-  title: `${BRAND_SHORT} compared`,
+  title: "Compare AI Visibility Tools and Services",
   description: DESCRIPTION,
   alternates: { canonical: "/compare" },
 };
@@ -19,10 +21,13 @@ export default function CompareIndex() {
   return (
     <>
       <JsonLd
-        data={breadcrumbLd([
-          { name: "Home", path: "/" },
-          { name: "Compare", path: "/compare" },
-        ])}
+        data={[
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Compare", path: "/compare" },
+          ]),
+          faqLd(HUB_FAQS.compare),
+        ]}
       />
       <section className="tl-hero">
         <Eyebrow>Compare</Eyebrow>
@@ -37,7 +42,7 @@ export default function CompareIndex() {
           Facts about each tool checked on {CHECKED} from its own pages, and linked on each comparison.
         </p>
       </section>
-      <section className="tl-section tl-more" aria-label="Comparisons">
+      <section className="tl-section" aria-label="Comparisons">
         <div className="tl-grid tl-grid-3">
           {RIVALS.map((r) => (
             <Link key={r.slug} href={`/compare/${r.slug}`} className="tl-tool-card card-hover">
@@ -48,6 +53,12 @@ export default function CompareIndex() {
             </Link>
           ))}
         </div>
+      </section>
+      <section className="tl-section tl-more" aria-labelledby="faq-title">
+        <h2 id="faq-title" className="home-h2">
+          Questions
+        </h2>
+        <FaqList items={HUB_FAQS.compare} />
       </section>
     </>
   );

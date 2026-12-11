@@ -1,4 +1,5 @@
 import { REFUND_DAYS } from "@/lib/legal";
+import { BRAND_SHORT } from "@/lib/theme";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "@/lib/order";
 import type { TradeArtName } from "@/components/art/TradeArt";
 
@@ -502,6 +503,62 @@ export const HOME_FAQS = [
   if (!f) throw new Error(`HOME_FAQS: no FAQ "${q}"`);
   return f;
 });
+
+/**
+ * The questions the section hubs answer (/tools, /for, /compare): what an
+ * owner asks before picking a tool, a trade page or a comparison. They give
+ * each hub real substance (the hubs were a heading and a grid) and are
+ * marked up as FAQPage. `{who}` is replaced with freeScanWho(), so the free
+ * scan is never said to ask more assistants than it does.
+ */
+export const HUB_FAQS: Record<"tools" | "trades" | "compare", { q: string; a: string }[]> = {
+  tools: [
+    {
+      q: "Are these tools really free?",
+      a: "Yes. There’s no sign-up and nothing to install: each tool reads your public website the way a crawler does and shows you what it found, in about a minute.",
+    },
+    {
+      q: "How are these different from the free scan?",
+      a: "The tools check whether AI assistants can read and understand your site: crawler access, an llms.txt file and your business schema. The free scan checks the result: it asks {who} the questions your customers ask, and shows whether you’re named and who is named instead.",
+    },
+    {
+      q: "A tool found a problem. Can you fix it for me?",
+      a: "Each tool gives you the fix to paste: the robots.txt line, the llms.txt file or the schema block. If you’d rather not touch your website, the done-for-you service makes the changes, and the audit writes the fixes out for you.",
+    },
+    {
+      q: "Do AI assistants really use llms.txt and schema?",
+      a: "Google says its AI features need neither: they rely on the same signals as its search. llms.txt is a community convention that some AI tools read, with no guarantee the big assistants do. Clear schema helps any reader, person or machine, understand who you are. Both take minutes to get right, which is why they’re here, but they’re the basics, not the whole job.",
+    },
+  ],
+  trades: [
+    {
+      q: "My trade isn’t listed. Will this work for me?",
+      a: "Yes. The free scan and the audit work for any business with a website: they ask the questions your customers ask and read the answers. The trade pages show what tends to decide the answer in each trade.",
+    },
+    {
+      q: "Why does the trade make a difference?",
+      a: "Customers ask different questions, and the answers draw on different websites. A dentist is judged on insurance, treatments and patient reviews; a roofer on certifications, insurance claims and photos from nearby jobs. What gets one business named can be irrelevant to another.",
+    },
+    {
+      q: "Is this the same as local SEO?",
+      a: "It builds on it. What helps you in Google Maps (a complete Google Business Profile, the same name, address and phone everywhere, recent reviews) also feeds the assistants. AI visibility adds what they need on top: pages that answer customers’ questions plainly, and mentions on the sites their answers quote.",
+    },
+  ],
+  compare: [
+    {
+      q: "Which tool should a small business start with?",
+      a: "A free one. Our scan, HubSpot’s AI Search Grader and BrightLocal’s free checker all show whether assistants mention you. Pay only when you need more than that: an audit if you want every answer, the sources behind them and the fixes written for you, or a monitoring tool if you want to track the same questions every day.",
+    },
+    {
+      q: "How do you check the facts about other tools?",
+      a: "From each tool’s own pages, on the date shown on every comparison, with a link to the page. Where a rival’s pages don’t say, the comparison says so rather than guessing. If something has changed, tell us and we’ll correct it.",
+    },
+    {
+      q: `Is ${BRAND_SHORT} a tool or a service?`,
+      a: "Both. The free scan and the audit are tools that show where you stand and write the fixes. The done-for-you plan is a service: we make the fixes and re-check the answers every month.",
+    },
+  ],
+};
 
 export const DASHBOARD_MENTION_RATE = [
   { name: "ChatGPT", value: 82 },

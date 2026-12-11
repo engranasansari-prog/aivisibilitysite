@@ -6,10 +6,13 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Offers from "@/components/pricing/Offers";
 import FaqList from "@/components/pricing/FaqList";
+import { OFFERS } from "@/lib/content";
+
+const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
-  title: "Pricing",
+  title: `Pricing: Free Scan and ${AUDIT_PRICE} AI Visibility Audit`,
   description:
     "Check your AI visibility free. Get the full AI Visibility Audit for $199, once. Or have us fix it from $499 a month. No setup fees.",
 };
