@@ -4,6 +4,7 @@ import Via from "@/components/via/Via";
 import { auditBuyPath } from "@/lib/order";
 import { readShare, type SharedScan } from "@/lib/scan/share";
 import { resultLabel, toneLabel, verdictFor } from "@/lib/scan/verdict";
+import { OG_BASE } from "@/lib/site";
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${s.domain}: AI visibility ${s.score}/100`,
     description: summary(s),
     robots,
-    openGraph: { title: `${s.domain}: AI visibility ${s.score}/100`, description: summary(s) },
+    openGraph: { ...OG_BASE, title: `${s.domain}: AI visibility ${s.score}/100`, description: summary(s) },
     twitter: { card: "summary_large_image" },
   };
 }

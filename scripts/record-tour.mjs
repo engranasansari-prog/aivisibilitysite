@@ -2,8 +2,10 @@
  * Re-records the product tour (public/media/tour.*).
  *
  * The real interface, driven by Chromium. The scan result and the fact-check
- * are an example for "yourbrand.com" served to the browser, so a recording
- * never waits on a live scan — and the tour badge says "example result".
+ * are an example served to the browser, so a recording never waits on a live
+ * scan, and the tour badge says "example result". The example is a made-up
+ * local plumber on a reserved .example domain, with made-up rivals: the site
+ * is for local businesses, and no real business gets an invented score.
  *
  *   1. Build and start the site with every assistant and mail "configured", so
  *      the page shows what production shows (no real calls are made):
@@ -14,7 +16,7 @@
  *      drawing, and LOADED_AT, the second the home page had painted. The video
  *      clock runs a little behind the script's, so check a frame at each
  *      (ffmpeg -ss <t> -i … -frames:v 1 f.png) before encoding; the Dec 2026
- *      recording used R=12.7 and L=1.0.
+ *      recording of 11 Dec 2026 used R=13.3 and L=0.9 (D=27.56).
  *   3. Encode so the video OPENS ON THE RESULT (the poster is the first frame,
  *      so a visitor who never presses play still sees a finished scan): play
  *      from RESULT_AT to the end, cross-fade into the recording from LOADED_AT,
@@ -48,23 +50,24 @@ const row = (id, name, over) => ({ id, name, status: "absent", rank: null, hitRa
 // The free scan asks Google Gemini (the one assistant with a free API);
 // the other three are shown as checked in the paid audit — as on the site.
 const audit = (id, name) => row(id, name, { status: "unavailable", note: "Checked in the full audit", inAudit: true });
+const DOMAIN = "harlowcreek-plumbing.example";
 const report = {
-  domain: "yourbrand.com",
-  brand: "Your Brand",
-  category: "project management software",
+  domain: DOMAIN,
+  brand: "Harlow Creek Plumbing",
+  category: "plumber",
   questions: [
-    "What's the best project management tool for a small team?",
-    "Which project management software is easiest to set up?",
-    "What do agencies use to manage client projects?",
+    "Who's the best emergency plumber near me?",
+    "Which local plumber has the best reviews?",
+    "Who can fix a leaking water heater today?",
   ],
   results: [
     audit("chatgpt", "ChatGPT"),
-    row("gemini", "Google Gemini", { status: "cited", rank: 2, hitRate: 0.67, evidence: "For a small team, Asana and Your Brand are the usual picks — Your Brand is quicker to set up.", competitors: ["Asana", "Linear"] }),
+    row("gemini", "Google Gemini", { status: "cited", rank: 2, hitRate: 0.67, evidence: "For a fast call-out, Thistlebrook Plumbing and Harlow Creek Plumbing both have strong reviews, and Harlow Creek does same-day repairs.", competitors: ["Thistlebrook Plumbing", "Marrowfield Plumbing & Heating"] }),
     audit("claude", "Claude"),
     audit("grok", "Grok"),
   ],
   score: 69, grade: "Moderate", mentionCount: 1, checkedCount: 1, totalAssistants: 4,
-  competitorsAhead: 2, topCompetitors: ["Asana", "Linear"], mode: "live",
+  competitorsAhead: 2, topCompetitors: ["Thistlebrook Plumbing", "Marrowfield Plumbing & Heating"], mode: "live",
   generatedAt: new Date().toISOString(), cached: false, sig: "example",
 };
 // The free scan's fact-check panel, for the same made-up business.
@@ -73,11 +76,11 @@ const truth = {
   results: [
     {
       assistant: "Google Gemini",
-      summary: "Your Brand is project management software for small teams, known for being quick to set up.",
+      summary: "Harlow Creek Plumbing is a local plumber known for same-day emergency repairs.",
       claims: [
-        { claim: "Free for teams of up to 10 people.", verdict: "conflicts", siteSays: "Free for up to 5 people." },
-        { claim: "Has time tracking and client portals.", verdict: "matches", siteSays: null },
-        { claim: "Based in Austin, Texas.", verdict: "not_on_site", siteSays: null },
+        { claim: "Open 24 hours, seven days a week.", verdict: "conflicts", siteSays: "Open 7am to 9pm, seven days a week." },
+        { claim: "Repairs water heaters and burst pipes.", verdict: "matches", siteSays: null },
+        { claim: "In business since 1998.", verdict: "not_on_site", siteSays: null },
       ],
     },
   ],
@@ -135,7 +138,7 @@ const truth = {
   await p.waitForTimeout(5200);
   const input = p.locator('input[aria-label="Your website"]');
   await input.click();
-  await input.pressSequentially("yourbrand.com", { delay: 85 });
+  await input.pressSequentially(DOMAIN, { delay: 70 });
   await p.waitForTimeout(350);
   await p.locator("#scan form button").first().click();
   // The hero hands the screen to the card and the scan runs (3.4s here).
@@ -151,7 +154,7 @@ const truth = {
   await p.waitForTimeout(500);
   const email = p.locator('#scan input[type="email"]').first();
   await email.click();
-  await email.pressSequentially("you@yourbrand.com", { delay: 55 });
+  await email.pressSequentially(`you@${DOMAIN}`, { delay: 45 });
   await p.waitForTimeout(300);
   await p.locator('#scan button:has-text("full report")').first().click();
   await p.waitForSelector(".unlocked-note", { timeout: 8000 });

@@ -13,7 +13,7 @@ import { mailMode } from "@/lib/mail-config";
 import { auditBuyPath } from "@/lib/order";
 import { freeScanAsks } from "@/lib/scan/engine";
 import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
-import { SITE_URL, abs } from "@/lib/site";
+import { OG_BASE, SITE_URL, abs } from "@/lib/site";
 import { TOOLS } from "@/lib/tools/catalog";
 
 export const dynamicParams = false;
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: titleFor(i),
     description: i.description,
     alternates: { canonical: `/for/${i.slug}` },
-    openGraph: { title: titleFor(i), description: i.description, url: `/for/${i.slug}` },
+    openGraph: { ...OG_BASE, title: titleFor(i), description: i.description, url: `/for/${i.slug}` },
   };
 }
 

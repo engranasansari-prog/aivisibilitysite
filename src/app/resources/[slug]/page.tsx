@@ -10,6 +10,7 @@ import Stagger from "@/components/motion/Stagger";
 import TableOfContents from "@/components/TableOfContents";
 import { ARTICLES, getArticle, motifVariant, relatedArticles, tagLabel } from "@/content";
 import { articleLd, breadcrumbLd } from "@/lib/jsonld";
+import { OG_BASE } from "@/lib/site";
 
 export function generateStaticParams() {
   return ARTICLES.map((a) => ({ slug: a.slug }));
@@ -24,7 +25,9 @@ export async function generateMetadata(props: PageProps<"/resources/[slug]">): P
     description: article.description,
     alternates: { canonical: `/resources/${article.slug}` },
     openGraph: {
+      ...OG_BASE,
       type: "article",
+      url: `/resources/${article.slug}`,
       title: article.metaTitle,
       description: article.description,
       publishedTime: article.published,

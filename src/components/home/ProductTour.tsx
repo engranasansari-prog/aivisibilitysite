@@ -9,7 +9,8 @@ import { prefersReducedMotion } from "@/components/motion/util";
  *
  * Not a mockup, not stock footage, not an animated illustration of a product:
  * this is Chromium driving the real site, captured frame for frame. The
- * result it shows is an example for "yourbrand.com" — the badge says so — so
+ * result it shows is an example, a made-up local plumber on a reserved
+ * `.example` domain (see scripts/record-tour.mjs) — the badge says so — so
  * that the recording can be refreshed whenever the interface changes without
  * waiting on a live scan, and without presenting an invented number as a
  * measurement of a real business.
