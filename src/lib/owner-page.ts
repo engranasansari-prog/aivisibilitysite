@@ -3,6 +3,7 @@
  * audit, re-run a scan). Plain HTML with inline styles: they open from an
  * email, need no app shell, and must never be indexed.
  */
+import { BRAND, BRAND_SHORT } from "./theme";
 
 export const esc = (v: unknown) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -10,10 +11,10 @@ export const esc = (v: unknown) =>
 export function ownerPage(title: string, body: string, status = 200): Response {
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${esc(title)} · SeenVia AI</title></head>
+<meta name="robots" content="noindex"><title>${esc(title)} · ${esc(BRAND)}</title></head>
 <body style="margin:0;background:#f7f5f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#15171c;">
 <main style="max-width:560px;margin:0 auto;padding:56px 20px;">
-<div style="font-size:17px;font-weight:800;margin-bottom:22px;">SeenVia <span style="background:#c8ff4d;padding:1px 5px;border-radius:4px;">AI</span></div>
+<div style="font-size:17px;font-weight:800;margin-bottom:22px;">${esc(BRAND_SHORT)} <span style="background:#c8ff4d;padding:1px 5px;border-radius:4px;">AI</span></div>
 <div style="background:#fff;border:1px solid #e6e2d8;border-radius:16px;padding:28px 26px;">
 <h1 style="font-size:23px;line-height:1.25;margin:0 0 14px;">${esc(title)}</h1>${body}</div></main></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },

@@ -13,12 +13,13 @@ import ProductTour from "@/components/home/ProductTour";
 import Methodology from "@/components/home/Methodology";
 import Via from "@/components/via/Via";
 import { CAPABILITIES, DISCIPLINES, PROCESS_STEPS, DASHBOARD_MENTION_RATE, DASHBOARD_SHARE_OF_VOICE } from "@/lib/content";
+import { BRAND } from "@/lib/theme";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/platform" },
   title: "How It Works: AI Visibility Scan, Audit and Fixes",
   description:
-    "How SeenVia measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, plus exactly how an engagement runs, step by step.",
+    `How ${BRAND} measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, plus exactly how an engagement runs, step by step.`,
 };
 
 const dashCardStyle: CSSProperties = {

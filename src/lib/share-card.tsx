@@ -8,6 +8,7 @@ import { OFFERS } from "@/lib/content";
 import { TRADES } from "@/lib/hero-trades";
 import { SAMPLE_AUDIT } from "@/lib/sample-audit";
 import { SHARE_SIZE, type ShareArt, type ShareCard } from "@/lib/share-cards";
+import { markSvgDocument } from "@/lib/brand-mark";
 import { BRAND } from "@/lib/theme";
 import { viaSvgDocument, type ViaPose } from "@/lib/via";
 
@@ -108,12 +109,26 @@ const sticker = (shadow = 10) => ({
   boxShadow: `${shadow}px ${shadow}px 0 ${INK}`,
 });
 
-/** Via's face and the name, top left of every card. */
+/** The logo, as the menu shows it (a lime sticker tile holding the bubble), and the name: top left of every card. */
 export function Brand() {
   return (
     <div style={{ display: "flex", alignItems: "center" }}>
-      <img src={via("avatar", 64)} width={64} height={64} alt="" />
-      <div style={{ display: "flex", marginLeft: 14, fontFamily: "Bricolage", fontWeight: 800, fontSize: 36, letterSpacing: -0.5 }}>
+      <div
+        style={{
+          display: "flex",
+          width: 60,
+          height: 60,
+          borderRadius: 18,
+          background: LIME,
+          border: `3px solid ${INK}`,
+          boxShadow: `4px 4px 0 ${INK}`,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <img src={dataUri(markSvgDocument(54, INK))} width={54} height={54} alt="" />
+      </div>
+      <div style={{ display: "flex", marginLeft: 18, fontFamily: "Bricolage", fontWeight: 800, fontSize: 36, letterSpacing: -0.5 }}>
         {BRAND}
       </div>
     </div>

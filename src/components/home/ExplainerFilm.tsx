@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { BRAND } from "@/lib/theme";
 
 /**
  * The 48-second animated film under "How it works": someone asks an AI
@@ -44,7 +45,7 @@ export default function ExplainerFilm({ price }: { price: string }) {
           controls={state === "playing"}
           width={1920}
           height={1080}
-          aria-label="How SeenVia AI works, an animated film"
+          aria-label={`How ${BRAND} works, an animated film`}
           aria-describedby="film-story"
           onPlaying={() => setState("playing")}
         >

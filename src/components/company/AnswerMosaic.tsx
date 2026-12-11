@@ -12,7 +12,7 @@ import { EASE, prefersReducedMotion } from "@/components/motion/util";
  * dress the page in stock photography of people who do not work here, it
  * shows the goal of the work - five assistants, five answers, the customer's
  * brand named in each one. It is labelled as an illustration and the brand is
- * "Your Brand": showing assistants recommending SeenVia AI itself would read
+ * "Your Brand": showing assistants recommending TownTalk AI itself would read
  * as a measured result, which it is not.
  *
  * Drawn as DOM rather than an image so it stays crisp at any size, themes

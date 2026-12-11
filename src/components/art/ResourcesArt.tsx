@@ -2,12 +2,12 @@ import Via from "@/components/via/Via";
 
 /**
  * Resources hero art: an open guide, the line that matters highlighted, and
- * Via reading along. Pure CSS shapes — the "text" is ruled lines, so nothing
+ * Via reading along (called "our mascot" in its label). Pure CSS shapes — the "text" is ruled lines, so nothing
  * here pretends to be real copy.
  */
 export default function ResourcesArt() {
   return (
-    <div className="art art-resources" role="img" aria-label="Via reading an open guide, with the line that matters highlighted.">
+    <div className="art art-resources" role="img" aria-label="Our mascot, a speech bubble with a highlighter, reading an open guide, with the line that matters highlighted.">
       <div className="art-glow" aria-hidden="true" />
       <div className="art-dots" aria-hidden="true" />
 

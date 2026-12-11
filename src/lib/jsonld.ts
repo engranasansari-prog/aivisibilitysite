@@ -1,11 +1,12 @@
 import { FAQS, OFFERS } from "./content";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL, abs } from "./site";
+import { BRAND, BRAND_SHORT } from "./theme";
 
 /**
  * The canonical machine-readable description of the business.
  *
  * This is the entity every other piece of structured data points at, and
- * the thing assistants resolve "who is SeenVia AI" against. Keep it exactly
+ * the thing assistants resolve "who is TownTalk AI" against. Keep it exactly
  * consistent with the business facts published anywhere else — directories,
  * profiles, press — because disagreement is what makes models hedge.
  *
@@ -18,7 +19,8 @@ export const organizationLd = {
   "@type": "Organization",
   "@id": `${SITE_URL}/#organization`,
   name: SITE_NAME,
-  alternateName: "SeenVia",
+  // what people also write: "TownTalk", and the domain's spelling, "TownTalkAI"
+  alternateName: [BRAND_SHORT, BRAND.replace(/\s+/g, "")],
   url: SITE_URL,
   slogan: SITE_TAGLINE,
   description: SITE_DESCRIPTION,

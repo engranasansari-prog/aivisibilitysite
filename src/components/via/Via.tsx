@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { viaSvg, type ViaPose } from "@/lib/via";
 
 /**
- * Via, the SeenVia AI character. Pure SVG, no state — usable from server and
+ * Via, the TownTalk AI character. Pure SVG, no state — usable from server and
  * client components alike. Decorative unless given a `title`.
  *
  * Poses: wave (hello), scan (working), celebrate (good result), think

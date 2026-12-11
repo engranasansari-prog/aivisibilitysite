@@ -550,13 +550,14 @@ img {
 .nav-brand:hover .brand-mark-dot {
   animation: brand-dot-hop 0.6s var(--ease);
 }
+/* in the mark's own 64-unit grid: the dot rises to just under the bubble's top */
 @keyframes brand-dot-hop {
   0%,
   100% {
     transform: none;
   }
   45% {
-    transform: translateY(-5px);
+    transform: translateY(-4.5px);
   }
 }
 

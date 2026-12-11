@@ -125,7 +125,7 @@ export async function crawlerCheck(domain: string): Promise<CrawlerReport | Tool
   const home = await loadHome(domain);
   const origin = "error" in home ? `https://${domain}` : new URL(home.res.url).origin;
 
-  const probeUa = (t: string) => `Mozilla/5.0 (compatible; ${t}/1.0; SeenVia crawler check; +${SITE_URL}/tools/ai-crawler-checker)`;
+  const probeUa = (t: string) => `Mozilla/5.0 (compatible; ${t}/1.0; TownTalk crawler check; +${SITE_URL}/tools/ai-crawler-checker)`;
   const [robotsRes, llms, ...probes] = await Promise.all([
     fetchResource(`${origin}/robots.txt`, { accept: /text\/plain|text\/|octet-stream/i, timeoutMs: 6_000 }),
     fetchResource(`${origin}/llms.txt`, { accept: /text\/plain|markdown|octet-stream/i, timeoutMs: 5_000, maxBytes: 50_000 }),

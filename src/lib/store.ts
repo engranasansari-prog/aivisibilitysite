@@ -7,7 +7,7 @@
  * Connect it in Vercel → Storage → Create → Upstash for Redis (free tier),
  * which adds KV_REST_API_URL and KV_REST_API_TOKEN to the project; the
  * UPSTASH_REDIS_REST_* names work too. Leads are then readable in Upstash's
- * Data Browser under `seenvia:leads` and `seenvia:orders` (audit and
+ * Data Browser under `towntalk:leads` and `towntalk:orders` (audit and
  * done-for-you orders, paid or awaiting payment), newest first.
  *
  * Off when those variables are unset. Never throws: a store that is down
@@ -32,12 +32,12 @@ async function send(path: string, body: unknown): Promise<unknown | undefined> {
       cache: "no-store",
     });
     if (!res.ok) {
-      console.error(`SEENVIA_STORE_FAILED HTTP ${res.status}`);
+      console.error(`TOWNTALK_STORE_FAILED HTTP ${res.status}`);
       return undefined;
     }
     return await res.json();
   } catch (err) {
-    console.error("SEENVIA_STORE_FAILED unreachable", err instanceof Error ? err.message : err);
+    console.error("TOWNTALK_STORE_FAILED unreachable", err instanceof Error ? err.message : err);
     return undefined;
   }
 }
@@ -47,7 +47,7 @@ async function command(...args: Arg[]): Promise<Reply> {
   if (!storeOn()) return { ok: false };
   const data = (await send("", args)) as { result?: unknown; error?: string } | undefined;
   if (!data || data.error) {
-    if (data?.error) console.error(`SEENVIA_STORE_FAILED ${args[0]}: ${data.error}`);
+    if (data?.error) console.error(`TOWNTALK_STORE_FAILED ${args[0]}: ${data.error}`);
     return { ok: false };
   }
   return { ok: true, result: data.result ?? null };
@@ -59,13 +59,13 @@ const KEEP = 10_000;
 /** Adds a record to the front of a list. Returns whether it was stored. */
 export async function keep(list: "leads" | "orders", record: Record<string, unknown>): Promise<boolean> {
   if (!storeOn()) return false;
-  const key = `seenvia:${list}`;
+  const key = `towntalk:${list}`;
   const data = (await send("/pipeline", [
     ["LPUSH", key, JSON.stringify(record)],
     ["LTRIM", key, 0, KEEP - 1],
   ])) as { result?: unknown; error?: string }[] | undefined;
   const ok = Array.isArray(data) && data.every((d) => !d.error);
-  if (!ok) console.error(`SEENVIA_STORE_FAILED keep ${list}`);
+  if (!ok) console.error(`TOWNTALK_STORE_FAILED keep ${list}`);
   return ok;
 }
 
@@ -75,7 +75,7 @@ export async function keep(list: "leads" | "orders", record: Record<string, unkn
  * and the caller's own in-memory check is what's left.
  */
 export async function claimOnce(key: string, ttlS: number): Promise<boolean> {
-  const r = await command("SET", `seenvia:once:${key}`, "1", "NX", "EX", Math.max(1, Math.round(ttlS)));
+  const r = await command("SET", `towntalk:once:${key}`, "1", "NX", "EX", Math.max(1, Math.round(ttlS)));
   return !r.ok || r.result === "OK";
 }
 

@@ -130,7 +130,7 @@ export async function POST(req: Request) {
   // Logged first, always, as one greppable line — the record of last resort
   // if both mail and the webhook are down. (Vercel Hobby keeps runtime logs
   // for an hour, so this is a safety net, not storage.)
-  console.info(`SEENVIA_LEAD ${JSON.stringify(awaitingPayment ? { ...lead, unpaid: true } : lead)}`);
+  console.info(`TOWNTALK_LEAD ${JSON.stringify(awaitingPayment ? { ...lead, unpaid: true } : lead)}`);
 
   const mailOn = mailMode() !== "off" && !mailKnownBroken();
 
@@ -152,7 +152,7 @@ export async function POST(req: Request) {
 
     if (emailing && report) {
       visitorEmailed = await sendMail(reportEmail(report, email));
-      if (!visitorEmailed) note = "Emailing their report failed — see SEENVIA_MAIL_FAILED in the logs.";
+      if (!visitorEmailed) note = "Emailing their report failed — see TOWNTALK_MAIL_FAILED in the logs.";
     }
 
     // A permanent copy, when the store is connected (lib/store.ts): the
@@ -232,7 +232,7 @@ export async function POST(req: Request) {
         if (!res.ok) throw new Error(`webhook responded ${res.status}`);
       } catch (err) {
         // The full lead is in the log line above; flag the failed delivery.
-        console.error(`SEENVIA_LEAD_DELIVERY_FAILED ${JSON.stringify(lead)}`, err);
+        console.error(`TOWNTALK_LEAD_DELIVERY_FAILED ${JSON.stringify(lead)}`, err);
       }
     }
   });

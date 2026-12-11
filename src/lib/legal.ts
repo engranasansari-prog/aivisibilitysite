@@ -10,7 +10,7 @@ import { BRAND } from "@/lib/theme";
 /** The owner's legal name: a sole proprietor, trading as BRAND. */
 export const LEGAL_NAME = "Muhammad Anas Ansari";
 
-/** "Muhammad Anas Ansari, trading as SeenVia AI" */
+/** "Muhammad Anas Ansari, trading as TownTalk AI" */
 export const SELLER = `${LEGAL_NAME}, trading as ${BRAND}`;
 
 /**

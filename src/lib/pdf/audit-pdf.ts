@@ -1,11 +1,12 @@
 import path from "node:path";
 import { createElement as h, type ReactElement, type ReactNode } from "react";
-import { Document, Font, Link, Page, Path, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { Circle, Document, Font, Link, Page, Path, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import type { Style } from "@react-pdf/types";
 import { toneCounts, type AuditCell, type AuditReport } from "@/lib/scan/audit";
 import { fixesFor } from "@/lib/scan/fixes";
 import { resultLabel, toneLabel, verdictFor } from "@/lib/scan/verdict";
-import { BRAND } from "@/lib/theme";
+import { MARK_BUBBLE, MARK_DOT, MARK_STROKE } from "@/lib/brand-mark";
+import { BRAND, BRAND_SHORT } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 
 /**
@@ -138,10 +139,24 @@ function heading(n: number | null, title: string) {
   );
 }
 
+/** The logo, a sticker like the site's menu: the lime tile, ink outline, the bubble and its dot. */
+function mark() {
+  return view(
+    { width: 18, height: 18, borderRadius: 5.4, backgroundColor: C.lime, borderWidth: 1.2, borderColor: C.ink, marginRight: 7, alignItems: "center", justifyContent: "center" },
+    h(
+      Svg,
+      { width: 15.6, height: 15.6, viewBox: "0 0 64 64" },
+      h(Path, { d: MARK_BUBBLE, stroke: C.ink, strokeWidth: MARK_STROKE, strokeLinejoin: "round", fill: "none" }),
+      h(Circle, { ...MARK_DOT, fill: C.ink }),
+    ),
+  );
+}
+
 function wordmark() {
   return view(
     { flexDirection: "row", alignItems: "center" },
-    text({ fontFamily: "Bricolage", fontWeight: 800, fontSize: 13, color: C.ink }, "SeenVia "),
+    mark(),
+    text({ fontFamily: "Bricolage", fontWeight: 800, fontSize: 13, color: C.ink }, `${BRAND_SHORT} `),
     text({ fontFamily: "Bricolage", fontWeight: 800, fontSize: 11, color: C.ink, backgroundColor: C.lime, borderRadius: 3, paddingHorizontal: 3 }, "AI"),
   );
 }

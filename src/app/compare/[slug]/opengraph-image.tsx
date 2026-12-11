@@ -3,7 +3,7 @@ import { shareImage } from "@/lib/share-card";
 import { SHARE_SIZE, SHARE_TYPE, rivalCard } from "@/lib/share-cards";
 import { BRAND } from "@/lib/theme";
 
-export const alt = `How SeenVia AI compares (${BRAND})`;
+export const alt = `How ${BRAND} compares`;
 export const size = SHARE_SIZE;
 export const contentType = SHARE_TYPE;
 

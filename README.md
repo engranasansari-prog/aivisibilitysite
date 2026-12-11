@@ -1,7 +1,7 @@
-# SeenVia AI — AI Visibility Platform
+# TownTalk AI — AI Visibility Platform
 
-Production marketing site for **SeenVia AI**, an AI visibility platform and managed
-service: track how often ChatGPT, Gemini, Perplexity, Claude, Copilot and Grok
+Production marketing site for **TownTalk AI**, an AI visibility platform and managed
+service: track how often ChatGPT, Gemini, Claude and Grok
 mention a business, see why competitors get cited instead, and fix it with AEO,
 GEO, AI SEO and local SEO.
 

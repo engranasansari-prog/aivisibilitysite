@@ -107,7 +107,7 @@ export async function GET(req: Request) {
       : {
           working: stored,
           note: stored
-            ? "Every lead and order is saved (Upstash → Data Browser → seenvia:leads and seenvia:orders)."
+            ? "Every lead and order is saved (Upstash → Data Browser → towntalk:leads and towntalk:orders)."
             : "Connected but not answering. Check KV_REST_API_URL and KV_REST_API_TOKEN in Vercel.",
         };
 
@@ -120,7 +120,7 @@ export async function GET(req: Request) {
     working: email.working,
     note: email.working
       ? `On. Each order emails you the details and a run link. Send the customer a ${PAYMENT_LINK_FROM} payment request, and press the link once it's paid.`
-      : `Orders are taken on /order, but email isn't working, so you won't hear about them${stored ? " (they are saved under seenvia:orders in Upstash)" : ": they exist only in an hour of logs"}. Fix email first.`,
+      : `Orders are taken on /order, but email isn't working, so you won't hear about them${stored ? " (they are saved under towntalk:orders in Upstash)" : ": they exist only in an hour of logs"}. Fix email first.`,
   };
 
   // Visitor stats (lib/analytics.ts). Baked in at build.

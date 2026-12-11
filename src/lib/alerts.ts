@@ -9,7 +9,7 @@ import { claimOnce } from "@/lib/store";
  *
  * Each kind of alert is sent at most once per `everyH` hours: per instance
  * from memory, and across instances too when the store (lib/store.ts) is
- * connected. Always logged as SEENVIA_ALERT, mail or not. Never throws, and
+ * connected. Always logged as TOWNTALK_ALERT, mail or not. Never throws, and
  * never holds its caller up for more than a few seconds: alerts are sent from
  * inside a visitor's scan, and a slow mail server must not cost them it.
  */
@@ -22,7 +22,7 @@ export async function alertOwner(
   n: { subject: string; title: string; lines: string[]; rows?: [string, string][] },
   everyH = 6,
 ): Promise<void> {
-  console.warn(`SEENVIA_ALERT ${kind}: ${n.title}`);
+  console.warn(`TOWNTALK_ALERT ${kind}: ${n.title}`);
   const owner = leadInbox();
   if (!owner || mailMode() === "off" || mailKnownBroken()) return;
   const now = Date.now();
