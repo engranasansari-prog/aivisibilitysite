@@ -67,7 +67,7 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     await t.sendMail({ from: fromHeader(), ...mail });
     return true;
   } catch (err) {
-    console.error(`SEENVIA_MAIL_FAILED to=${mail.to} subject=${JSON.stringify(mail.subject)}`, err);
+    console.error(`TOWNTALK_MAIL_FAILED to=${mail.to} subject=${JSON.stringify(mail.subject)}`, err);
     if ((err as { code?: string })?.code === "EAUTH") {
       verified = { at: Date.now(), ok: false, error: "The mail server rejected the login — check the address and app password." };
     }

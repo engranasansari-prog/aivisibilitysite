@@ -15,8 +15,9 @@
  *      It prints RESULT_AT, roughly the second at which the score has finished
  *      drawing, and LOADED_AT, the second the home page had painted. The video
  *      clock runs a little behind the script's, so check a frame at each
- *      (ffmpeg -ss <t> -i … -frames:v 1 f.png) before encoding; the Dec 2026
- *      recording of 11 Dec 2026 used R=13.3 and L=0.9 (D=27.56).
+ *      (ffmpeg -ss <t> -i … -frames:v 1 f.png) before encoding; the recording
+ *      of 12 Dec 2026 (the rename to TownTalk AI) printed RESULT_AT 13.61 and
+ *      LOADED_AT 0.94, and used R=13.6 and L=0.9 (D=27.28).
  *   3. Encode so the video OPENS ON THE RESULT (the poster is the first frame,
  *      so a visitor who never presses play still sees a finished scan): play
  *      from RESULT_AT to the end, cross-fade into the recording from LOADED_AT,

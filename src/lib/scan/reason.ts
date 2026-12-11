@@ -293,7 +293,7 @@ export function mentionsBrand(text: string, brand: string): boolean {
   const name = brand.toLowerCase().trim();
   if (!name) return false;
   if (haystack.includes(name)) return true;
-  // Also accept the name without spaces/punctuation (e.g. "SeenVia" vs "Seen Via").
+  // Also accept the name without spaces/punctuation (e.g. "TownTalk" vs "Town Talk").
   const squashed = name.replace(/[^a-z0-9]/g, "");
   return squashed.length > 3 && haystack.replace(/[^a-z0-9]/g, "").includes(squashed);
 }

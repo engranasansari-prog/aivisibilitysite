@@ -17,7 +17,7 @@ import { scoreBand, track } from "@/lib/analytics";
 export type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
 /** Dispatched on window with the website as `detail` to run the page's scan. */
-export const SCAN_EVENT = "seenvia:scan";
+export const SCAN_EVENT = "towntalk:scan";
 
 type AssistantStatus = "cited" | "mentioned" | "absent" | "unavailable";
 
@@ -212,7 +212,7 @@ export default function ScanCard({
   };
 
   // Another scan box on the same page (the homepage's closing one) hands its
-  // website over with a "seenvia:scan" event: the scan runs here, in the
+  // website over with a "towntalk:scan" event: the scan runs here, in the
   // hero, where the result has room. Its form is the visitor's press, so
   // this is never a scan nobody asked for.
   const scanRef = useRef(scan);

@@ -27,6 +27,8 @@ function key(): Buffer | null {
     process.env.GOOGLE_AI_API_KEY ||
     process.env.XAI_API_KEY;
   if (!raw) return null;
+  // The salt keeps the brand's first name on purpose: changing it would break
+  // every shared result, audit page and owner link already sent.
   return createHash("sha256").update(`seenvia-report-v1\0${raw}`).digest();
 }
 

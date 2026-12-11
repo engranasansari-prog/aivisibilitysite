@@ -54,7 +54,7 @@ async function loadChromium() {
 }
 const chromium = await loadChromium();
 const BASE = BASE_URL;
-const OUT = process.env.E2E_OUT ?? join(tmpdir(), "seenvia-e2e");
+const OUT = process.env.E2E_OUT ?? join(tmpdir(), "towntalk-e2e");
 
 const results = [];
 const ok = (name, detail = "") => results.push({ pass: true, name, detail });
@@ -844,7 +844,7 @@ async function leadStep(name, fn) {
     for (const [path, want] of [
       ["/for/dentists", ["Home", "Who it’s for", "Dentists"]],
       ["/tools/llms-txt-generator", ["Home", "Free tools"]],
-      ["/compare/otterly", ["Home", "Compare", "SeenVia vs Otterly.AI"]],
+      ["/compare/otterly", ["Home", "Compare", "TownTalk vs Otterly.AI"]],
       ["/resources/how-to-get-cited-by-ai-assistants", ["Home", "Learn"]],
       ["/resources/glossary", ["Home", "Learn", "Glossary"]],
       ["/sample-audit", ["Home", "Pricing", "Sample audit"]],
@@ -914,7 +914,7 @@ async function leadStep(name, fn) {
   await step("404 page is branded", async () => {
     await p.goto(BASE + "/nope-nope", { waitUntil: "networkidle" });
     const t = await p.evaluate(() => document.body.innerText);
-    if (!/seenvia/i.test(t)) throw new Error("unbranded 404");
+    if (!/towntalk/i.test(t)) throw new Error("unbranded 404");
   });
 
   // ── 8b. floating scroll controls ──────────────────────────────────────

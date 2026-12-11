@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div style={{ padding: "160px 28px 110px", maxWidth: 720, margin: "0 auto", textAlign: "center" }}>
-      <Via pose="lost" size={200} title="Via, holding a map and looking lost" style={{ margin: "0 auto" }} />
+      <Via pose="lost" size={200} title="Our mascot, holding a map and looking lost" style={{ margin: "0 auto" }} />
       <div style={{ fontSize: 15, fontWeight: 700, color: "var(--muted)", marginTop: 18 }}>Error 404: page not found</div>
       <h1
         style={{

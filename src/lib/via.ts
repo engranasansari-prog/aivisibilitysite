@@ -1,6 +1,8 @@
 /**
- * Via — the SeenVia AI character: an AI answer bubble with a highlighter,
- * whose whole job is making sure the answer says your name.
+ * Via — the TownTalk AI character: an AI answer bubble with a highlighter,
+ * whose whole job is making sure the answer says your name. "Via" is its name
+ * in the code only (it came from the brand's first name); what visitors read
+ * or hear calls it "our mascot", never by name.
  *
  * Every pose is plain SVG markup built from the same parts, so the site, the
  * PNGs used in emails and any future social images all draw the same

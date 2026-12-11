@@ -8,6 +8,7 @@ import BrandFacts from "@/components/company/BrandFacts";
 import Via from "@/components/via/Via";
 import Stagger from "@/components/motion/Stagger";
 import { VALUES } from "@/lib/content";
+import { BRAND } from "@/lib/theme";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/company" },
@@ -94,7 +95,7 @@ export default function CompanyPage() {
               maxWidth: "70ch",
             }}
           >
-            We&rsquo;re early. SeenVia AI is a new company, and we&rsquo;d rather tell you that
+            We&rsquo;re early. {BRAND} is a new company, and we&rsquo;d rather tell you that
             than dress up a handful of pilots as a decade of case studies. What we have is a
             method we can show you in full, a scan that returns evidence you can check line by
             line, and prices that don&rsquo;t require a conversation with sales to discover.

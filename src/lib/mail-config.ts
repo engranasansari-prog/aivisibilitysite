@@ -3,6 +3,7 @@
  * lib/mail.ts so pages can ask "is mail on?" without pulling the SMTP client
  * into their bundle. See lib/mail.ts for the environment variables.
  */
+import { BRAND } from "./theme";
 
 export type MailMode = "gmail" | "smtp" | "off";
 
@@ -36,7 +37,7 @@ export function fromHeader(): string {
   const explicit = (process.env.MAIL_FROM ?? "").trim();
   // Gmail rewrites any From that is not the authenticated account, so in
   // Gmail mode only the display name is ours to choose.
-  if (explicit && mailMode() === "smtp") return explicit.includes("<") ? explicit : `"SeenVia AI" <${explicit}>`;
-  return `"SeenVia AI" <${senderAddress()}>`;
+  if (explicit && mailMode() === "smtp") return explicit.includes("<") ? explicit : `"${BRAND}" <${explicit}>`;
+  return `"${BRAND}" <${senderAddress()}>`;
 }
 

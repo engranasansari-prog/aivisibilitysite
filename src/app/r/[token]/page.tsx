@@ -5,6 +5,7 @@ import { auditBuyPath } from "@/lib/order";
 import { readShare, type SharedScan } from "@/lib/scan/share";
 import { resultLabel, toneLabel, verdictFor } from "@/lib/scan/verdict";
 import { OG_BASE } from "@/lib/site";
+import { BRAND } from "@/lib/theme";
 
 type Props = { params: Promise<{ token: string }> };
 
@@ -130,7 +131,7 @@ export default async function SharedResult({ params }: Props) {
           </div>
         )}
         <p className="sr-fine">
-          A snapshot from {when(s.scannedAt)}, measured live by SeenVia AI’s free scan. Assistants change their answers over time, so a scan run today
+          A snapshot from {when(s.scannedAt)}, measured live by {BRAND}’s free scan. Assistants change their answers over time, so a scan run today
           may differ.
         </p>
       </div>

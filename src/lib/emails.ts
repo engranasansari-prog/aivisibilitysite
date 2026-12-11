@@ -3,6 +3,7 @@ import { toneCounts, type AuditReport } from "./scan/audit";
 import { fixesFor } from "./scan/fixes";
 import { resultLabel, toneLabel, verdictFor } from "./scan/verdict";
 import { SITE_URL } from "./site";
+import { BRAND, BRAND_SHORT } from "./theme";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "./order";
 import type { Mail } from "./mail";
 
@@ -43,14 +44,14 @@ const HOST = SITE_URL.replace(/^https?:\/\//, "");
 function shell(preheader: string, body: string, footer: string): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>SeenVia AI</title></head>
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(BRAND)}</title></head>
 <body style="margin:0;padding:0;background:${C.bg};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${C.bg};">
 <tr><td align="center" style="padding:28px 12px 36px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
 <tr><td style="padding:0 6px 16px;font-family:${FONT};font-size:17px;font-weight:800;color:${C.ink};letter-spacing:-0.01em;">
-<a href="${SITE_URL}" style="color:${C.ink};text-decoration:none;"><img src="${SITE_URL}/media/via-avatar.png" width="30" height="30" alt="" style="display:inline-block;vertical-align:middle;border:0;margin:0 8px 0 0;">SeenVia <span style="background:${C.lime};padding:1px 5px;border-radius:4px;">AI</span></a></td></tr>
+<a href="${SITE_URL}" style="color:${C.ink};text-decoration:none;"><img src="${SITE_URL}/media/brand-mark.png" width="32" height="32" alt="" style="display:inline-block;vertical-align:middle;border:0;margin:0 9px 0 0;">${esc(BRAND_SHORT)} <span style="background:${C.lime};padding:1px 5px;border-radius:4px;">AI</span></a></td></tr>
 <tr><td style="background:${C.card};border:1px solid ${C.line};border-radius:16px;padding:30px 28px;font-family:${FONT};color:${C.ink};">
 ${body}
 </td></tr>

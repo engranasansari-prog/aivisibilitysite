@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ArticleShell from "@/components/ArticleShell";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL, abs } from "@/lib/site";
+import { BRAND } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "AI Visibility Glossary",
@@ -65,7 +66,7 @@ const TERMS: { term: string; def: string }[] = [
   },
   {
     term: "Visibility score",
-    def: "SeenVia AI's 0–100 score: mostly how often the assistants name you across the questions asked (70 points), plus how high they rank you when they do (30 points).",
+    def: `${BRAND}'s 0–100 score: mostly how often the assistants name you across the questions asked (70 points), plus how high they rank you when they do (30 points).`,
   },
 ];
 

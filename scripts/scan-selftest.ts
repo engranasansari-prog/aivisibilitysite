@@ -44,7 +44,8 @@ import { runScan } from "@/lib/scan/engine";
 import { freeScanAsks, freeScanWho } from "@/lib/scan/engine";
 import { RIVALS, compareFaqs, ourCell } from "@/lib/compare";
 import { INDUSTRIES, faqsFor } from "@/lib/industries";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { MARK_BUBBLE, MARK_DOT, MARK_STROKE } from "@/lib/brand-mark";
 
 /**
  * Real results from the free tools and a real share link, for the browser
@@ -757,12 +758,12 @@ console.log("\nthe permanent lead store (fetch is simulated)");
   check(
     "…newest first and capped, in one round trip",
     [sent[0]?.url, sent[0]?.body],
-    ["https://example-store.upstash.io/pipeline", [["LPUSH", "seenvia:leads", '{"email":"a@b.co"}'], ["LTRIM", "seenvia:leads", 0, 9999]]],
+    ["https://example-store.upstash.io/pipeline", [["LPUSH", "towntalk:leads", '{"email":"a@b.co"}'], ["LTRIM", "towntalk:leads", 0, 9999]]],
   );
   check("…with the token", sent[0]?.auth, "Bearer test-token");
   next = () => reply(200, { result: "OK" });
   check("the first claim on an alert wins", await claimOnce("alert:busy", 60), true);
-  check("…as SET NX with an expiry", sent.at(-1)?.body, ["SET", "seenvia:once:alert:busy", "1", "NX", "EX", 60]);
+  check("…as SET NX with an expiry", sent.at(-1)?.body, ["SET", "towntalk:once:alert:busy", "1", "NX", "EX", 60]);
   next = () => reply(200, { result: null });
   check("a repeat claim loses", await claimOnce("alert:busy", 60), false);
   next = () => reply(500, "down");
@@ -1120,6 +1121,14 @@ console.log("\nindustry and comparison pages keep their rules");
   check("comparisons: each says when the rival is the better choice", RIVALS.filter((r) => r.chooseThem.length < 2).map((r) => r.slug), []);
   check("comparisons: our column describes the free scan as configured", RIVALS[0].rows.map((row) => ourCell(row, free)).some((c) => c.includes("Free scan: Google Gemini")), true);
   check("comparisons: every page answers \"is this fair?\"", RIVALS.every((r) => compareFaqs(r).some((f) => /fair/i.test(f.q))), true);
+}
+
+console.log("\nthe logo is one drawing everywhere");
+{
+  // src/app/icon.svg is static (the favicon), so it repeats brand-mark.ts's numbers by hand
+  const icon = readFileSync("src/app/icon.svg", "utf8");
+  const dot = `cx="${MARK_DOT.cx}" cy="${MARK_DOT.cy}" r="${MARK_DOT.r}"`;
+  check("the favicon draws the same bubble, stroke and dot", [icon.includes(`d="${MARK_BUBBLE}"`), icon.includes(`stroke-width="${MARK_STROKE}"`), icon.includes(dot)], [true, true, true]);
 }
 
 if (process.env.SELFTEST_FIXTURES) writeFileSync(process.env.SELFTEST_FIXTURES, JSON.stringify(fixtures));

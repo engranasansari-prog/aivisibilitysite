@@ -29,8 +29,8 @@ common reason an assistant hedges and names a competitor instead.
 **Write your canonical facts down once, then never deviate:**
 
 ```
-Business name:   SeenVia AI
-Website:         https://seenvia.ai
+Business name:   TownTalk AI
+Website:         https://towntalkai.com
 Category:        AI visibility software and services
 Short desc:      (use the 25-word boilerplate from /press)
 Email:           
@@ -40,7 +40,9 @@ Founded:         2026
 ```
 
 Keep this block somewhere you can copy from. Every listing you create must use
-it **character for character** — "Street" vs "St" genuinely matters.
+it **character for character** — "Street" vs "St" genuinely matters. Create no
+listing before towntalkai.com opens the site: a listing that points at the
+`vercel.app` address has to be found and edited again later.
 
 > The `/press` page on the site is the public version of this. Point people at
 > it rather than retyping facts.

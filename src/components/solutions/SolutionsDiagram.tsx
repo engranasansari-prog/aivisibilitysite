@@ -87,7 +87,7 @@ export default function SolutionsDiagram() {
       className="sol-diagram"
       viewBox="0 0 1088 608"
       role="img"
-      aria-label="Five kinds of small business — a local shop, an online store, a software product, a clinic and an agency — all feeding into a single AI answer, in which one brand is named and highlighted by Via, the SeenVia AI character."
+      aria-label="Five kinds of small business — a local shop, an online store, a software product, a clinic and an agency — all feeding into a single AI answer, in which one brand is named and highlighted by our mascot, a speech bubble with a highlighter."
     >
       {/* the answer the assistant gives */}
       <rect

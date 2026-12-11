@@ -11,7 +11,7 @@ import { isIP } from "node:net";
  * HTML is read.
  */
 
-const UA = "Mozilla/5.0 (compatible; SeenViaBot/1.0; AI visibility check)";
+const UA = "Mozilla/5.0 (compatible; TownTalkBot/1.0; AI visibility check)";
 
 function privateAddress(ip: string): boolean {
   if (isIP(ip) === 4) {

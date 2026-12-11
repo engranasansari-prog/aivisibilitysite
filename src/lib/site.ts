@@ -24,7 +24,7 @@ export const SITE_TAGLINE = "Be the business AI recommends.";
 export const OG_BASE = { type: "website", siteName: BRAND, locale: "en_US" } as const;
 
 export const SITE_DESCRIPTION =
-  "SeenVia AI is an AI visibility platform and service: track how often ChatGPT, Gemini, Claude and Grok mention your business, see why competitors get cited instead, and optimize with AEO, GEO, AI SEO and local SEO until you're the answer.";
+  `${BRAND} is an AI visibility platform and service: track how often ChatGPT, Gemini, Claude and Grok mention your business, see why competitors get cited instead, and optimize with AEO, GEO, AI SEO and local SEO until you're the answer.`;
 
 /** Absolute URL helper for metadata/JSON-LD. */
 export const abs = (path: string) => `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;

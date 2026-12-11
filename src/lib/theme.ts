@@ -1,8 +1,12 @@
-/** Full brand name, as shown in nav, page titles and structured data. */
-export const BRAND = "SeenVia AI";
+/**
+ * Brand without the category suffix — the footer's giant wordmark, "X vs
+ * rival" on the comparison pages, and the wordmarks that set "AI" apart
+ * (emails, the audit PDF). Rename the brand here: everything follows.
+ */
+export const BRAND_SHORT = "TownTalk";
 
-/** Brand without the category suffix — used for the oversized footer wordmark. */
-export const BRAND_SHORT = "SeenVia";
+/** Full brand name, as shown in nav, page titles and structured data. */
+export const BRAND = `${BRAND_SHORT} AI`;
 
 export const ACCENT_DEFAULT = "#C6FF4A";
 
