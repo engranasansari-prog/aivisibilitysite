@@ -6382,8 +6382,6 @@ body > * {
 }
 /* The scan card: the sticker every scan lives in (the trade pages' too). */
 .hx-scan {
-  grid-area: scan;
-  align-self: start;
   min-width: 0;
   position: relative;
   scroll-margin-top: 110px;
@@ -6393,7 +6391,12 @@ body > * {
   padding: 22px;
   box-shadow: 7px 7px 0 var(--fg);
 }
+/* Placement in the homepage hero's named grid only: on a trade page the
+   same card sits in .tr-layout, where a named area would open an implicit
+   column and squeeze the headline into a sliver. */
 .hx .hx-scan {
+  grid-area: scan;
+  align-self: start;
   max-width: 600px;
   margin-top: 26px;
 }

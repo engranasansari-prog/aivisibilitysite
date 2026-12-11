@@ -730,6 +730,16 @@ async function leadStep(name, fn) {
       for (const t of ["FAQPage", "Service", "BreadcrumbList"]) if (!ld.includes(t)) throw new Error("no " + t);
     });
   }
+  await step("trades: on a computer the headline and the scan box share the first screen", async () => {
+    await p.goto(BASE + "/for/dentists", { waitUntil: "networkidle" });
+    const [copy, scan] = await Promise.all([p.locator(".tr-copy").boundingBox(), p.locator("#scan").boundingBox()]);
+    // Side by side: a squeezed headline column (a stray grid area once did
+    // this) or a card pushed below the copy both fail.
+    if (!copy || !scan || copy.width < 420 || scan.x < copy.x + copy.width || scan.y > copy.y + copy.height) {
+      throw new Error(`copy ${JSON.stringify(copy)}, scan ${JSON.stringify(scan)}`);
+    }
+    return `copy ${Math.round(copy.width)}px wide, scan at x=${Math.round(scan.x)}`;
+  });
   await step("trades: a scan on a trade page takes the full width", async () => {
     await p.goto(BASE + "/for/dentists", { waitUntil: "networkidle" });
     await p.fill('input[aria-label="Your website"]', "smile.example");
