@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ArticleBody, { headingId } from "@/components/ArticleBody";
@@ -21,7 +22,7 @@ export async function generateMetadata(props: PageProps<"/resources/[slug]">): P
   const article = getArticle(slug);
   if (!article) return {};
   return {
-    title: article.metaTitle,
+    title: searchTitle(article.metaTitle),
     description: article.description,
     alternates: { canonical: `/resources/${article.slug}` },
     openGraph: {

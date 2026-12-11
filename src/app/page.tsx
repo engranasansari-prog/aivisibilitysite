@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TITLE_SUFFIX } from "@/lib/search-title";
 import Link from "next/link";
 import localFont from "next/font/local";
 import Hero from "@/components/home/Hero";
@@ -39,7 +40,8 @@ const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "";
 // is ./opengraph-image.tsx. The canonical lives here, not in the layout
 // (see layout.tsx).
 export const metadata: Metadata = {
-  title: { absolute: `Get Your Business Recommended by ChatGPT and AI · ${BRAND}` },
+  // "&" keeps the whole title, brand included, inside the ~600px Google shows.
+  title: { absolute: `Get Your Business Recommended by ChatGPT & AI${TITLE_SUFFIX}` },
   description: `Find out if ChatGPT, Gemini, Claude and Grok recommend your business, who they name instead, and what to fix. Free scan in 30 seconds, full audit ${AUDIT_PRICE}.`,
   alternates: { canonical: "/" },
   openGraph: { ...OG_BASE, url: "/", title: `${BRAND} — ${SITE_TAGLINE}` },

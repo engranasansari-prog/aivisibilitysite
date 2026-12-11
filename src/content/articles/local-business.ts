@@ -5,7 +5,7 @@ export const article: Article = {
   title: "AI visibility for local businesses",
   metaTitle: "AI Visibility for Local Businesses",
   description:
-    "How assistants answer “near me” questions, why local businesses win or lose them, and the specific signals that decide which shops, clinics and firms get named.",
+    "How assistants answer “near me” questions, why local businesses win or lose them, and the signals that decide which shops, clinics and firms get named.",
   lede: "When somebody asks an assistant for a dentist, a plumber or a solicitor nearby, it names two or three. Here is what decides which.",
   eyebrow: "Industry",
   tag: "INDUSTRY",

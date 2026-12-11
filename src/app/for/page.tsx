@@ -11,7 +11,7 @@ import { INDUSTRIES } from "@/lib/industries";
 import { breadcrumbLd, faqLd } from "@/lib/jsonld";
 
 const DESCRIPTION =
-  "AI visibility by trade: what customers of dentists, plumbers, lawyers, restaurants, clinics, real estate agents and roofers ask ChatGPT and Gemini, and what decides who gets named.";
+  "AI visibility by trade: what customers of dentists, plumbers, lawyers, restaurants, clinics, realtors and roofers ask ChatGPT, and who gets named.";
 
 export const metadata: Metadata = {
   title: "AI SEO by Industry: Dentists, Lawyers and More",

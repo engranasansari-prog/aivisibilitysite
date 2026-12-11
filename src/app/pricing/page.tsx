@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import PricingArt from "@/components/art/PricingArt";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, faqPageLd } from "@/lib/jsonld";
@@ -12,7 +13,7 @@ const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
-  title: `Pricing: Free Scan and ${AUDIT_PRICE} AI Visibility Audit`,
+  title: searchTitle(`Pricing: Free Scan and ${AUDIT_PRICE} AI Visibility Audit`),
   description:
     "Check your AI visibility free. Get the full AI Visibility Audit for $199, once. Or have us fix it from $499 a month. No setup fees.",
 };

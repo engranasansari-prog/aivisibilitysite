@@ -29,7 +29,7 @@ export const TOOLS: ToolInfo[] = [
     h1: "Can AI assistants read your website?",
     lede: "One line in robots.txt, or one firewall setting, can keep ChatGPT, Claude or Gemini off your site without you knowing. This free check shows which assistants can read your homepage, and what’s stopping the ones that can’t.",
     description:
-      "Free AI crawler checker. See whether ChatGPT (OAI-SearchBot), Gemini (Googlebot, Google-Extended), Claude, Grok, Perplexity and Copilot can read your website, and which robots.txt line or firewall rule blocks them.",
+      "Free AI crawler checker: can ChatGPT, Gemini, Claude, Grok, Perplexity and Copilot read your site? See which robots.txt line or firewall rule blocks them.",
     button: "Check my site",
     checks: [
       { title: "Your robots.txt, read like a crawler reads it", body: "For every AI crawler we know of: is it allowed on your homepage, and which exact line decides it. The rules follow the robots.txt standard (RFC 9309), so the answer matches what the crawler does." },
@@ -54,7 +54,7 @@ export const TOOLS: ToolInfo[] = [
     h1: "Make your llms.txt in a minute.",
     lede: "An llms.txt is a short, plain file that tells AI assistants what your business is and which pages matter. Enter your website and we’ll write a first one from your own pages, ready to edit and upload.",
     description:
-      "Free llms.txt generator. Builds an llms.txt for your website from your homepage and the pages it links to, following the llmstxt.org format. Copy it, fill in the blanks, upload it.",
+      "Free llms.txt generator: builds an llms.txt for your site from your homepage and the pages it links to, in the llmstxt.org format. Copy, fill in, upload.",
     button: "Write my llms.txt",
     checks: [
       { title: "Your name and summary", body: "From your homepage’s own title and description, so the file says what your site already says." },
@@ -78,7 +78,7 @@ export const TOOLS: ToolInfo[] = [
     h1: "Does your website say who you are, in code?",
     lede: "Structured data (schema.org JSON-LD) is how a website tells machines its name, address, hours and profiles without them having to guess. This free check reads yours and writes the block you’re missing.",
     description:
-      "Free business schema checker. Reads the JSON-LD on your homepage, checks your Organization or LocalBusiness markup (name, logo, address, hours, phone, profiles) and writes a ready-to-paste block.",
+      "Free business schema checker: reads your homepage’s JSON-LD, checks your Organization or LocalBusiness markup and writes the missing block, ready to paste.",
     button: "Check my schema",
     checks: [
       { title: "Who the business is", body: "Whether your homepage declares an Organization or LocalBusiness, and of which type, such as Dentist, Plumber or Restaurant." },

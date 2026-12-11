@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -20,7 +21,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const t = toolBySlug((await params).slug);
   if (!t) return {};
-  return { title: t.title, description: t.description, alternates: { canonical: `/tools/${t.slug}` } };
+  return { title: searchTitle(t.title), description: t.description, alternates: { canonical: `/tools/${t.slug}` } };
 }
 
 export default async function ToolPage({ params }: { params: Promise<{ slug: string }> }) {

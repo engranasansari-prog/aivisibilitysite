@@ -9,7 +9,7 @@ import { breadcrumbLd } from "@/lib/jsonld";
 export const metadata: Metadata = {
   title: "Contact: Book an AI Visibility Call",
   description:
-    "Talk to an AI visibility strategist. Tell us where you're invisible and we'll show you exactly how to become the answer — usually with a first-pass scan in hand.",
+    "Talk to an AI visibility strategist. Tell us where AI leaves you out, and we'll show you how to become the answer, usually with a first scan in hand.",
   alternates: { canonical: "/contact" },
 };
 

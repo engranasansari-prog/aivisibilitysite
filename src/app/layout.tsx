@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import { FONT_VARIABLES } from "./site-fonts";
 import { BRAND } from "@/lib/theme";
+import { TITLE_SUFFIX } from "@/lib/search-title";
 import { OG_BASE, SITE_DESCRIPTION, SITE_TAGLINE, SITE_URL } from "@/lib/site";
 import { organizationLd, webSiteLd } from "@/lib/jsonld";
 import { UMAMI_DOMAIN, UMAMI_ID, UMAMI_SCRIPT } from "@/lib/analytics";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: `${BRAND} — ${SITE_TAGLINE} AI Visibility, AEO & GEO`,
-    template: `%s · ${BRAND}`,
+    template: `%s${TITLE_SUFFIX}`,
   },
   description: SITE_DESCRIPTION,
   keywords: [

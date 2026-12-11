@@ -7,14 +7,13 @@ import AuditView, { AUDIT_SECTIONS } from "@/components/audit/AuditView";
 import { OFFERS } from "@/lib/content";
 import { SAMPLE_AUDIT } from "@/lib/sample-audit";
 
+const audit = OFFERS.find((o) => o.id === "audit")!;
+
 export const metadata: Metadata = {
   alternates: { canonical: "/sample-audit" },
   title: "Sample AI Visibility Audit",
-  description:
-    "See every part of the $199 AI Visibility Audit: 40 answers from ChatGPT, Gemini, Claude and Grok, the websites behind them, a fact-check, and fixes written and ready to paste.",
+  description: `See the whole ${audit.price} AI Visibility Audit: 40 answers from ChatGPT, Gemini, Claude and Grok, the sites behind them, a fact-check and ready-to-paste fixes.`,
 };
-
-const audit = OFFERS.find((o) => o.id === "audit")!;
 
 const COMPARE: [string, string, string][] = [
   ["Assistants asked", "Google Gemini", "ChatGPT, Gemini, Claude and Grok"],

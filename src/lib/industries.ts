@@ -36,7 +36,7 @@ export const INDUSTRIES: Industry[] = [
     h1: "When patients ask AI for a dentist, be the one it names.",
     lede: "People ask ChatGPT and Gemini which dentist takes their insurance, who’s open on Saturday and who’s gentle with nervous patients. The answer names two or three practices. Here’s how to be one of them.",
     description:
-      "AI visibility for dentists: see whether ChatGPT, Gemini, Claude and Grok recommend your practice when patients ask, why other practices get named, and what to fix.",
+      "AI visibility for dentists: see if ChatGPT, Gemini, Claude and Grok recommend your practice when patients ask, who gets named instead, and what to fix.",
     asks: [
       "Best dentist near me that takes Delta Dental",
       "Emergency dentist open Saturday in Austin",
@@ -69,7 +69,7 @@ export const INDUSTRIES: Industry[] = [
     h1: "When a pipe bursts and they ask AI who to call, be the name it gives.",
     lede: "Plumbers, HVAC companies and electricians are exactly what people now ask assistants about: who’s open now, who covers my town, who’s fair on price. Here’s what decides which companies get named.",
     description:
-      "AI visibility for plumbers, HVAC companies and electricians: see whether ChatGPT, Gemini, Claude and Grok recommend you, who they name instead, and what to fix.",
+      "AI visibility for plumbers, HVAC firms and electricians: see if ChatGPT, Gemini, Claude and Grok recommend you, who they name instead, and what to fix.",
     asks: [
       "Emergency plumber open now near me",
       "Best HVAC company in Phoenix for AC repair",
@@ -102,7 +102,7 @@ export const INDUSTRIES: Industry[] = [
     h1: "When someone asks AI for a lawyer, be the firm it recommends.",
     lede: "After an accident, a divorce or a job loss, people ask assistants which lawyer to call, what it costs and whether the consultation is free. Here’s what makes an assistant name your firm.",
     description:
-      "AI visibility for law firms: see whether ChatGPT, Gemini, Claude and Grok recommend your firm for your practice areas and city, who they name instead, and what to fix.",
+      "AI visibility for law firms: see if ChatGPT, Gemini, Claude and Grok recommend your firm for your practice area, who they name instead, and what to fix.",
     asks: [
       "Best car accident lawyer in Houston",
       "Divorce attorney near me with a free consultation",
@@ -135,7 +135,7 @@ export const INDUSTRIES: Industry[] = [
     h1: "When they ask AI where to eat, be the place it suggests.",
     lede: "“Best brunch downtown”, “quiet café with Wi-Fi”, “vegan-friendly and open late”: people ask assistants where to go, and get two or three names. Here’s how to be one of them.",
     description:
-      "AI visibility for restaurants and cafés: see whether ChatGPT, Gemini, Claude and Grok suggest your place when people ask where to eat, who they suggest instead, and what to fix.",
+      "AI visibility for restaurants and cafés: see if ChatGPT, Gemini, Claude and Grok suggest your place, who they pick instead, and what to fix.",
     asks: [
       "Best brunch spot downtown Chicago",
       "Quiet coffee shop with Wi-Fi near me",
@@ -168,7 +168,7 @@ export const INDUSTRIES: Industry[] = [
     h1: "When they ask AI where to book, be the clinic it names.",
     lede: "Physio, chiropractic, aesthetics, laser: people ask assistants who’s good, who takes walk-ins and what it costs. Here’s what decides which clinics get named.",
     description:
-      "AI visibility for clinics and med spas: see whether ChatGPT, Gemini, Claude and Grok recommend your clinic for your treatments and city, who they name instead, and what to fix.",
+      "AI visibility for clinics and med spas: see if ChatGPT, Gemini, Claude and Grok recommend you for your treatments, who they name instead, and what to fix.",
     asks: [
       "Physio clinic that takes walk-ins near me",
       "Best med spa for Botox in Scottsdale",

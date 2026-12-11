@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchTitle } from "@/lib/search-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -34,8 +35,10 @@ const titleCase = (s: string) =>
 /**
  * The search result's title: the words an owner types ("AI SEO for
  * dentists", "recommended by ChatGPT") rather than our own category name.
+ * "&" for "and" keeps the longest ("Restaurants & Cafés") inside what Google
+ * shows; `searchTitle` drops the brand from any that it would push past.
  */
-const titleFor = (i: Industry) => `AI SEO for ${titleCase(i.name)}: Get Recommended by ChatGPT`;
+const titleFor = (i: Industry) => `AI SEO for ${titleCase(i.name).replace(" and ", " & ")}: Get Recommended by ChatGPT`;
 /** The service itself, as structured data names it. */
 const serviceNameFor = (i: Industry) => `AI SEO for ${i.name}`;
 
@@ -43,7 +46,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const i = industryBySlug((await params).slug);
   if (!i) return {};
   return {
-    title: titleFor(i),
+    title: searchTitle(titleFor(i)),
     description: i.description,
     alternates: { canonical: `/for/${i.slug}` },
     openGraph: { ...OG_BASE, title: titleFor(i), description: i.description, url: `/for/${i.slug}` },

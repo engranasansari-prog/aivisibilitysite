@@ -202,7 +202,7 @@ export const RIVALS: Rival[] = [
     ],
     title: `${BRAND_SHORT} vs Otterly.AI`,
     description:
-      `${BRAND} compared with Otterly.AI: a daily AI-search monitoring dashboard against a scan, an audit with written fixes and a done-for-you service. Prices, coverage and fit.`,
+      `${BRAND} vs Otterly.AI: a daily AI-search tracking dashboard, or a scan, an audit with written fixes and done-for-you work. Prices, coverage and fit.`,
     h1: `${BRAND_SHORT} vs Otterly.AI`,
     blurb: "A daily monitoring dashboard for marketers, beside one clear report with the fixes written.",
     lede: `Otterly is a monitoring dashboard for marketing teams and agencies. ${BRAND_SHORT} is a free scan, an audit that writes your fixes, and a done-for-you service for business owners. Here’s which fits.`,
