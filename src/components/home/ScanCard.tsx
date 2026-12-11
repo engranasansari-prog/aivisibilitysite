@@ -16,6 +16,9 @@ import { scoreBand, track } from "@/lib/analytics";
 
 export type ScanPhase = "idle" | "scanning" | "done" | "queued";
 
+/** Dispatched on window with the website as `detail` to run the page's scan. */
+export const SCAN_EVENT = "seenvia:scan";
+
 type AssistantStatus = "cited" | "mentioned" | "absent" | "unavailable";
 
 type ScanResult = {
@@ -94,7 +97,7 @@ export default function ScanCard({
   const [baseline, setBaseline] = useState<ScanResult | null>(null);
   const [queued, setQueued] = useState<QueuedScan | null>(null);
   const [error, setError] = useState("");
-  const [placeholder, setPlaceholder] = useState("yourbrand.com");
+  const [placeholder, setPlaceholder] = useState("yourbusiness.com");
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function ScanCard({
   // Typing placeholder: cycles example domains character by character.
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const samples = ["yourbrand.com", "acme-dental.com", "shopglow.co", "peakhvac.com"];
+    const samples = ["yourbusiness.com", "acme-dental.com", "peakhvac.com", "harborlaw.com"];
     let sample = 0;
     let len = samples[0].length;
     let dir: "hold" | "del" | "type" = "hold";
@@ -140,8 +143,7 @@ export default function ScanCard({
   const resultRef = useRef<ScanResult | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
-  const runScan = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const scan = async (domain: string) => {
     if (phase === "scanning") return;
     track("scan-start");
     setPhase("scanning");
@@ -168,7 +170,7 @@ export default function ScanCard({
       const res = await fetch("/api/scan", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ domain: query || "yourbrand.com" }),
+        body: JSON.stringify({ domain: domain || "yourbrand.com" }),
       });
       const data = (await res.json()) as (ScanResult | QueuedScan) & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Scan failed — try again.");
@@ -201,6 +203,31 @@ export default function ScanCard({
     }
   };
 
+  const runScan = (e: React.FormEvent) => {
+    e.preventDefault();
+    void scan(query);
+  };
+
+  // Another scan box on the same page (the homepage's closing one) hands its
+  // website over with a "seenvia:scan" event: the scan runs here, in the
+  // hero, where the result has room. Its form is the visitor's press, so
+  // this is never a scan nobody asked for.
+  const scanRef = useRef(scan);
+  useEffect(() => {
+    scanRef.current = scan;
+  });
+  useEffect(() => {
+    const onScan = (ev: Event) => {
+      const domain = (ev as CustomEvent<string>).detail;
+      if (typeof domain !== "string" || !domain.trim()) return;
+      setBaseline(null);
+      setQuery(domain.trim());
+      void scanRef.current(domain.trim());
+    };
+    window.addEventListener(SCAN_EVENT, onScan);
+    return () => window.removeEventListener(SCAN_EVENT, onScan);
+  }, []);
+
   const resetScan = () => {
     if (timer.current) clearInterval(timer.current);
     setPhase("idle");
@@ -223,54 +250,6 @@ export default function ScanCard({
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          marginBottom: 18,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-            fontFamily: "var(--font-mono)",
-            fontSize: 11.5,
-            letterSpacing: "0.14em",
-            textTransform: "uppercase",
-            color: "var(--muted)",
-            whiteSpace: "nowrap",
-            minWidth: 0,
-          }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: "var(--accent)",
-              animation: "cig-pulse 1.6s ease-in-out infinite",
-              flex: "none",
-            }}
-          />
-          Free visibility scan
-        </div>
-        <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            color: "var(--muted-3)",
-            whiteSpace: "nowrap",
-            flex: "none",
-          }}
-        >
-          ~30 sec
-        </span>
-      </div>
-
       {phase === "idle" && (
         <div>
           {baseline && (
@@ -281,42 +260,27 @@ export default function ScanCard({
               </button>
             </p>
           )}
-          <form onSubmit={runScan} style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <label htmlFor="scan-site" className="scan-label">
+            {baseline ? "Competitor’s website" : "Your website"}
+          </label>
+          <form onSubmit={runScan} className="scan-form">
             <input
+              id="scan-site"
+              className="scan-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={baseline ? "competitor.com" : placeholder}
               aria-label={baseline ? "Competitor’s website" : "Your website"}
-              style={{
-                flex: 1,
-                minWidth: 220,
-                background: "var(--surface-2)",
-                border: "1px solid var(--border-soft)",
-                color: "var(--fg)",
-                borderRadius: 14,
-                padding: "16px 18px",
-                fontSize: 16,
-              }}
+              inputMode="url"
+              autoComplete="url"
+              autoCapitalize="none"
+              spellCheck={false}
             />
-            <button
-              type="submit"
-              className="btn btn-primary hov-lift-1"
-              style={{ borderRadius: 14, padding: "16px 26px", fontSize: 16 }}
-            >
-              Run free scan&nbsp;→
+            <button type="submit" className="scan-go">
+              {baseline ? "Scan their business" : "Scan my business"}
             </button>
           </form>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px 18px",
-              marginTop: 16,
-              flexWrap: "wrap",
-              color: "var(--muted-3)",
-              fontSize: 13,
-            }}
-          >
+          <div className="trust-row">
             {[
               "Free, no sign-up",
               // Says what the free scan genuinely asks, not what the category

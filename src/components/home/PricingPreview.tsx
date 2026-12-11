@@ -1,74 +1,73 @@
 import Link from "next/link";
-import Eyebrow from "@/components/motion/Eyebrow";
-import Reveal from "@/components/motion/Reveal";
-import Stagger from "@/components/motion/Stagger";
 import { OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
 
 /**
  * The three prices, on the homepage: a visitor shouldn't have to leave it to
  * learn that the scan is free, the audit is $199 once and done-for-you is
- * $499 a month. Same offers as /pricing (OFFERS), shorter lists.
+ * $499 a month. Same offers as /pricing (OFFERS), shorter lists; agencies
+ * get one line under them.
  */
 
 const SHOWN = ["scan", "audit", "done-for-you"] as const;
+const PER: Record<string, string> = { "one-time": "paid once", "per month": "a month" };
 
-const Check = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M20 6 9 17l-5-5" />
+const Tick = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.5 8.5l3 3 6-6.5" />
   </svg>
 );
 
 export default function PricingPreview() {
   const offers = SHOWN.map((id) => OFFERS.find((o) => o.id === id)!);
+  const agency = OFFERS.find((o) => o.id === "agency")!;
   return (
-    <section className="pp" aria-labelledby="pp-title">
-      <div className="home-sec-head pp-head">
-        <div>
-          <Eyebrow>Pricing</Eyebrow>
-          <Reveal as="h2" id="pp-title" className="home-h2">
-            Start free. Pay once for the full picture.
-          </Reveal>
-          <Reveal as="p" className="home-lede">
-            No subscription unless you want us to do the fixing. Prices in US dollars.
-          </Reveal>
+    <section className="hm-band hm-band-white" aria-labelledby="pp-title">
+      <div className="hm-wrap">
+        <div className="hm-head">
+          <h2 id="pp-title" className="hm-h2">
+            Simple prices, in US dollars
+          </h2>
+          <p className="hm-lede">Start free. The audit is paid once. Only done-for-you is monthly, and you can cancel anytime.</p>
         </div>
-        <Link href="/pricing" className="link-quiet">
-          Compare every plan&nbsp;→
-        </Link>
-      </div>
-      <Stagger className="pp-grid">
-        {offers.map((o) => (
-          <div key={o.id} className={`offer-card pp-card${o.featured ? " offer-card-featured" : ""}`}>
-            {o.featured && <span className="offer-flag">Best place to start</span>}
-            <div className="offer-tag">{o.tag}</div>
-            <h3 className="offer-name">{o.name}</h3>
-            <div className="pp-price">
-              <span className="offer-price">{o.price}</span>
-              <span className="offer-card-per">{o.per}</span>
+        <div className="hm-prices">
+          {offers.map((o) => (
+            <div key={o.id} className={o.featured ? "hm-price hm-price-star" : "hm-price"}>
+              {o.featured && <span className="hm-price-flag">Best place to start</span>}
+              <div className="hm-price-top">
+                <h3>{o.name}</h3>
+                <span className="hm-price-amount">
+                  <span>{o.price}</span>
+                  {PER[o.per] && <span className="hm-price-per">{PER[o.per]}</span>}
+                </span>
+                <p>{o.pitch}</p>
+              </div>
+              <ul>
+                {o.features.slice(0, o.featured ? 5 : 4).map((f) => (
+                  <li key={f}>
+                    <Tick />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={o.href}
+                className={o.featured ? "hm-btn hm-btn-ink hm-price-cta" : "hm-btn hm-btn-line hm-price-cta"}
+                data-umami-event={`home-pricing-${o.id}`}
+              >
+                {o.cta}
+              </Link>
+              {o.id === "audit" && <span className="hm-price-fine">Full refund within {REFUND_DAYS} days, no questions asked.</span>}
             </div>
-            <p className="offer-pitch">{o.pitch}</p>
-            <ul className="offer-features">
-              {o.features.slice(0, 3).map((f) => (
-                <li key={f}>
-                  <Check />
-                  {f}
-                </li>
-              ))}
-            </ul>
-            <Link
-              href={o.href}
-              className={o.featured ? "btn btn-primary pp-cta" : "btn tier-cta-plain pp-cta"}
-              data-umami-event={`home-pricing-${o.id}`}
-            >
-              {o.cta}
-            </Link>
-          </div>
-        ))}
-      </Stagger>
-      <p className="pp-fine">
-        The audit comes with a {REFUND_DAYS}-day money-back guarantee. Done-for-you is month to month: cancel anytime.
-      </p>
+          ))}
+        </div>
+        <p className="hm-agency">
+          <b>{agency.name}:</b> {agency.pitch} White-label audits for your clients, at wholesale prices.{" "}
+          <Link href={agency.href} data-umami-event="home-pricing-agency">
+            {agency.cta}
+          </Link>
+        </p>
+      </div>
     </section>
   );
 }

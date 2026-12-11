@@ -90,22 +90,25 @@ async function leadStep(name, fn) {
     const r = await p.goto(BASE + "/", { waitUntil: "networkidle" });
     if (r.status() !== 200) throw new Error("status " + r.status());
   });
-  await step("hero answer stage deals the next assistant", async () => {
-    const front = () => p.evaluate(() => document.querySelector(".st-card[data-active] .st-name")?.textContent ?? "");
-    const a = await front();
-    if (!a) throw new Error("no answer card in front");
-    await p.waitForFunction((x) => document.querySelector(".st-card[data-active] .st-name")?.textContent !== x, a, { timeout: 15000 });
-    return `${a} -> ${await front()}`;
+  await step("hero phone: Before and After the fix hold that answer", async () => {
+    const shown = () =>
+      p.evaluate(() => {
+        const op = (s) => getComputedStyle(document.querySelector(s)).opacity;
+        return `${op(".hp-before")}/${op(".hp-after")}`;
+      });
+    if ((await p.locator(".hp[data-mode='play']").count()) !== 1) throw new Error("the phone isn't playing on arrival");
+    await p.locator('.hp-switch button:has-text("Before")').click();
+    if ((await shown()) !== "1/0") throw new Error(`Before shows ${await shown()} (before/after opacity)`);
+    await p.locator('.hp-switch button:has-text("After the fix")').click();
+    if ((await shown()) !== "0/1") throw new Error(`After shows ${await shown()} (before/after opacity)`);
+    if ((await p.locator('.hp-switch button[aria-pressed="true"]').innerText()) !== "After the fix") throw new Error("the switch doesn't say which is shown");
+    return "play → before → after";
   });
   await step("hero: the free scan is above the fold", async () => {
     const box = await p.locator("#scan input[aria-label='Your website']").boundingBox();
     const vh = p.viewportSize().height;
     if (!box || box.y + box.height > vh) throw new Error(`input bottom at ${box ? Math.round(box.y + box.height) : "?"}px, viewport ${vh}px`);
     return `input at ${Math.round(box.y)}px of ${vh}px`;
-  });
-  await step("hero headline marker swept", async () => {
-    const t = await p.evaluate(() => getComputedStyle(document.querySelector(".gradient-text"), "::before").transform);
-    if (t === "none" || t.includes("matrix(0,")) throw new Error(t);
   });
   await step("trust row says what the free scan really checks", async () => {
     const t = await p.locator(".trust-item").allInnerTexts();
@@ -134,8 +137,8 @@ async function leadStep(name, fn) {
       await p.waitForSelector(".queued", { timeout: 15000 });
       const t = await p.evaluate(() => document.querySelector("#scan").innerText);
       if (/\/100/.test(t)) throw new Error("a score was shown with no assistants connected");
-      // The answer stage steps aside so the scan card gets the full width.
-      if (!(await p.locator(".hx[data-scan='on']").count()) || (await p.locator(".st").count())) {
+      // The phone steps aside so the scan card gets the full width.
+      if (!(await p.locator(".hx[data-scan='on']").count()) || (await p.locator(".hp").count())) {
         throw new Error("the hero did not switch to the scan layout");
       }
     });
@@ -218,13 +221,27 @@ async function leadStep(name, fn) {
   });
 
   // ── 3. homepage interactions ──────────────────────────────────────────
-  await step("feature switcher: all tabs render", async () => {
-    await p.locator(".switcher").scrollIntoViewIfNeeded();
-    const tabs = await p.locator("[role=tab]").all();
-    for (const t of tabs) { await t.click(); await p.waitForTimeout(250); }
-    return `${tabs.length} tabs`;
+  await step("home: ten links fold into one answer, and it plays again", async () => {
+    await p.locator(".oa").scrollIntoViewIfNeeded();
+    await p.waitForSelector(".oa-stage.on", { timeout: 5000 });
+    await p.locator('.oa button:has-text("Play again")').click();
+    await p.waitForSelector(".oa-stage:not(.on)", { timeout: 2000 });
+    await p.waitForSelector(".oa-stage.on", { timeout: 4000 });
   });
+  await step("home: the FAQ opens and closes", async () => {
+    // The first answer starts open; the second starts closed.
+    const q = p.locator(".hm-faq .faq-q").nth(1);
+    await q.scrollIntoViewIfNeeded();
+    await q.click();
+    if ((await q.getAttribute("aria-expanded")) !== "true") throw new Error("did not open");
+    const panel = p.locator("#" + (await q.getAttribute("aria-controls")));
+    if ((await panel.getAttribute("aria-hidden")) !== "false" || !(await panel.innerText()).trim()) throw new Error("the answer isn't shown");
+    await q.click();
+    if ((await q.getAttribute("aria-expanded")) !== "false") throw new Error("did not close");
+  });
+  // The methodology and the tour live on "How it works" (/platform).
   await step("methodology accordion toggles", async () => {
+    await p.goto(BASE + "/platform", { waitUntil: "networkidle" });
     const btns = await p.locator(".method-btn").all();
     await btns[2].click(); await p.waitForTimeout(300);
     const open = await btns[2].getAttribute("aria-expanded");
@@ -722,8 +739,32 @@ async function leadStep(name, fn) {
   });
   await step("home: a trade card opens its page", async () => {
     await p.goto(BASE + "/", { waitUntil: "networkidle" });
-    await p.locator('.who-card:has-text("Dentists")').click();
+    await p.locator('.hm-trade:has-text("Dentists")').click();
     await p.waitForURL("**/for/dentists", { timeout: 8000 });
+  });
+  await step("home: the closing scan box runs the scan in the hero, and brings it into view", async () => {
+    await p.goto(BASE + "/", { waitUntil: "networkidle" });
+    const inView = () =>
+      p.waitForFunction(() => {
+        const r = document.getElementById("scan").getBoundingClientRect();
+        return r.top >= 0 && r.top < window.innerHeight / 2;
+      }, null, { timeout: 6000 });
+    await p.locator(".hm-cta-go").scrollIntoViewIfNeeded();
+    await p.locator(".hm-cta-go").click();
+    if (!(await p.locator("#cta-error").isVisible())) throw new Error("an empty box gave no hint");
+    await p.locator("#cta-site").fill("closing.example");
+    await p.locator(".hm-cta-go").click();
+    await p.locator("#scan").getByText(/\/100/).first().waitFor({ timeout: 20000 });
+    if (!(await p.locator(".hx[data-scan='on']").count())) throw new Error("the hero did not switch to the scan layout");
+    if (!(await p.locator("#scan").innerText()).includes("closing.example")) throw new Error("the hero scanned another website");
+    await inView();
+    // With a result already showing, a second scan from the bottom still
+    // brings the hero's card back into view.
+    await p.locator("#cta-site").scrollIntoViewIfNeeded();
+    await p.locator("#cta-site").fill("rival.example");
+    await p.locator(".hm-cta-go").click();
+    await p.locator("#scan").getByText("rival.example").first().waitFor({ timeout: 20000 });
+    await inView();
   });
   await p.unroute("**/api/scan");
   await p.unroute("**/api/truth");

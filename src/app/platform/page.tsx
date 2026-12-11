@@ -9,6 +9,8 @@ import CountUp from "@/components/motion/CountUp";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Stagger from "@/components/motion/Stagger";
+import ProductTour from "@/components/home/ProductTour";
+import Methodology from "@/components/home/Methodology";
 import { CAPABILITIES, DISCIPLINES, PROCESS_STEPS, DASHBOARD_MENTION_RATE, DASHBOARD_SHARE_OF_VOICE } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -451,6 +453,49 @@ export default function PlatformPage() {
           ))}
         </Stagger>
       </div>
+
+      {/* The product on video, and how the measurement works: the proof
+          that it is a real thing that works, without invented quotes. */}
+      <div className="band band-ink" style={{ padding: "84px 28px 92px" }}>
+        <div style={{ maxWidth: 1060, margin: "0 auto" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "end",
+              justifyContent: "space-between",
+              gap: 20,
+              flexWrap: "wrap",
+              marginBottom: 32,
+            }}
+          >
+            <div>
+              <Eyebrow>See it work</Eyebrow>
+              <Reveal
+                as="h2"
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontWeight: 700,
+                  fontSize: "clamp(28px,3.6vw,44px)",
+                  lineHeight: 1.01,
+                  letterSpacing: "-0.035em",
+                  margin: "20px 0 0",
+                  color: "var(--fg)",
+                }}
+              >
+                From website to fix list in 30 seconds.
+              </Reveal>
+            </div>
+            <Link href="/#scan" className="btn btn-primary" style={{ padding: "13px 24px" }}>
+              Try it yourself
+            </Link>
+          </div>
+          <Reveal>
+            <ProductTour />
+          </Reveal>
+        </div>
+      </div>
+
+      <Methodology />
 
       {/* CTA band */}
       <div style={{ padding: "0 28px 100px" }}>

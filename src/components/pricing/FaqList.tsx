@@ -1,88 +1,42 @@
 "use client";
 
-import { useState } from "react";
-import Stagger from "@/components/motion/Stagger";
-import { EASE } from "@/components/motion/util";
+import { useId, useState } from "react";
 import { FAQS } from "@/lib/content";
 
-/** Every FAQ by default; the homepage passes the five it answers. */
+/**
+ * Questions and answers, one open at a time (the first, to start). A plain
+ * list of rows split by rules, the question in bold with a plus that turns
+ * into a cross; the answer slides open. Every FAQ by default; the homepage
+ * passes the five it answers.
+ */
 export default function FaqList({ items = FAQS }: { items?: { q: string; a: string }[] }) {
   const [open, setOpen] = useState(0);
+  const id = useId();
 
   return (
-    <Stagger style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div className="faq">
       {items.map((f, i) => {
         const isOpen = open === i;
+        const panel = `${id}-a${i}`;
+        const button = `${id}-q${i}`;
         return (
-          <div
-            key={f.q}
-            style={{
-              background: "var(--card-bg)",
-              border: "1px solid var(--border)",
-              borderRadius: 16,
-              overflow: "hidden",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setOpen(isOpen ? -1 : i)}
-              aria-expanded={isOpen}
-              style={{
-                width: "100%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 16,
-                background: "none",
-                border: "none",
-                padding: "22px 24px",
-                cursor: "pointer",
-                textAlign: "left",
-                fontFamily: "var(--font-display)",
-                fontWeight: 600,
-                fontSize: 18,
-                color: "var(--fg)",
-              }}
-            >
-              {f.q}
-              <span
-                aria-hidden="true"
-                style={{
-                  fontFamily: "var(--font-body)",
-                  fontWeight: 400,
-                  fontSize: 24,
-                  color: "var(--muted-2)",
-                  transition: `transform .3s ${EASE}`,
-                  flex: "none",
-                  transform: `rotate(${isOpen ? 45 : 0}deg)`,
-                }}
-              >
-                +
-              </span>
-            </button>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateRows: isOpen ? "1fr" : "0fr",
-                transition: `grid-template-rows .4s ${EASE}`,
-              }}
-            >
-              <div style={{ overflow: "hidden", minHeight: 0 }}>
-                <div
-                  style={{
-                    padding: "0 24px 24px",
-                    color: "var(--muted)",
-                    fontSize: 16,
-                    lineHeight: 1.6,
-                  }}
-                >
-                  {f.a}
-                </div>
+          <div key={f.q} className="faq-item" data-open={isOpen ? "" : undefined}>
+            <h3 className="faq-h">
+              <button type="button" id={button} className="faq-q" onClick={() => setOpen(isOpen ? -1 : i)} aria-expanded={isOpen} aria-controls={panel}>
+                <span>{f.q}</span>
+                <svg className="faq-plus" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                  <path d="M11 4v14M4 11h14" />
+                </svg>
+              </button>
+            </h3>
+            <div id={panel} className="faq-a" role="region" aria-labelledby={button} aria-hidden={!isOpen}>
+              <div className="faq-a-in">
+                <p>{f.a}</p>
               </div>
             </div>
           </div>
         );
       })}
-    </Stagger>
+    </div>
   );
 }

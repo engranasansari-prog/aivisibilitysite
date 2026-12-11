@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAV_ITEMS, navActive } from "@/lib/content";
 import { BRAND } from "@/lib/theme";
-import SparkMark from "./SparkMark";
-import { EASE, prefersReducedMotion } from "./motion/util";
+import Via from "./via/Via";
 
 /**
  * Pages that skip the top strip: the homepage already points at the sample
@@ -20,14 +19,12 @@ export default function Nav() {
   const strip = !NO_STRIP.test(pathname);
   const [open, setOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
-  const ctaRef = useRef<HTMLAnchorElement | null>(null);
   const burgerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(false);
 
-  // The pill tightens and takes a heavier shadow once the page has moved.
-  // It is a small thing, but it is the difference between a bar that is
-  // pinned to the page and one that is floating over it.
+  // The sticker's shadow shortens once the page has moved, as if pressed
+  // down onto it.
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -63,39 +60,6 @@ export default function Nav() {
     };
   }, [open]);
 
-  // Magnetic hover on the "Run free scan" pill (skipped under reduced motion).
-  useEffect(() => {
-    const m = ctaRef.current;
-    if (!m || prefersReducedMotion()) return;
-    const onMove = (ev: MouseEvent) => {
-      const r = m.getBoundingClientRect();
-      const dx = Math.max(-5, Math.min(5, (ev.clientX - r.left - r.width / 2) * 0.22));
-      const dy = Math.max(-4, Math.min(4, (ev.clientY - r.top - r.height / 2) * 0.35));
-      m.style.transform = `translate(${dx}px,${dy}px)`;
-      m.style.boxShadow = "var(--shadow-lg)";
-    };
-    const onLeave = () => {
-      try {
-        m.animate(
-          [
-            { transform: m.style.transform || "translate(0,0)" },
-            { transform: "translate(0,0)" },
-          ],
-          { duration: 350, easing: EASE },
-        );
-      } catch {
-        /* WAAPI unavailable — snap back */
-      }
-      m.style.transform = "";
-      m.style.boxShadow = "";
-    };
-    m.addEventListener("mousemove", onMove);
-    m.addEventListener("mouseleave", onLeave);
-    return () => {
-      m.removeEventListener("mousemove", onMove);
-      m.removeEventListener("mouseleave", onLeave);
-    };
-  }, []);
 
   return (
     <>
@@ -109,20 +73,9 @@ export default function Nav() {
     <header className={strip && !scrolled ? "site-header below-strip" : "site-header"}>
       <div className="nav-wrap">
         <div className={scrolled ? "nav-pill scrolled" : "nav-pill"}>
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10 }} aria-label={`${BRAND} home`}>
-            <SparkMark />
-            <span
-              style={{
-                fontFamily: "var(--font-display)",
-                fontWeight: 800,
-                fontSize: 18,
-                letterSpacing: "-0.02em",
-                color: "var(--fg)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {BRAND}
-            </span>
+          <Link href="/" className="nav-brand" aria-label={`${BRAND} home`}>
+            <Via pose="avatar" size={36} animate={false} />
+            <span>{BRAND}</span>
           </Link>
           <nav className="nav-center" aria-label="Main">
             {NAV_ITEMS.map((item) => (
@@ -137,11 +90,8 @@ export default function Nav() {
             ))}
           </nav>
           <div className="nav-right">
-            <Link href="/contact" className="nav-signin">
-              Book a call
-            </Link>
-            <Link href="/#scan" className="nav-cta" ref={ctaRef}>
-              Run free scan
+            <Link href="/#scan" className="nav-cta">
+              Free scan
             </Link>
             <button
               type="button"

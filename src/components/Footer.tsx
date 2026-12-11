@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { FOOTER_COLUMNS } from "@/lib/content";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
-import SparkMark from "./SparkMark";
 import NewsletterForm from "./NewsletterForm";
 import Via from "./via/Via";
 
@@ -9,7 +8,7 @@ export default function Footer() {
   return (
     <footer
       style={{
-        borderTop: "1px solid var(--border)",
+        borderTop: "2px solid var(--fg)",
         padding: "72px 28px var(--footer-end, 0px)",
         background: "var(--bg-alt)",
         overflow: "hidden",
@@ -19,7 +18,7 @@ export default function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <SparkMark />
+              <Via pose="avatar" size={36} animate={false} />
               <span
                 style={{
                   fontFamily: "var(--font-display)",
@@ -40,25 +39,13 @@ export default function Footer() {
                 margin: "0 0 16px",
               }}
             >
-              Be the answer AI gives. We show businesses what ChatGPT, Gemini, Claude and Grok say
-              about them — and fix it.
+              Helps local businesses get named when customers ask AI. Measured, never made up.
             </p>
             <NewsletterForm />
           </div>
           {FOOTER_COLUMNS.map((col) => (
             <div key={col.title}>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  letterSpacing: "0.14em",
-                  textTransform: "uppercase",
-                  color: "var(--muted-3)",
-                  marginBottom: 16,
-                }}
-              >
-                {col.title}
-              </div>
+              <div style={{ fontWeight: 800, fontSize: 15, color: "var(--fg)", marginBottom: 14 }}>{col.title}</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 11 }}>
                 {col.links.map((l) => (
                   <Link key={l.text} href={l.href} className="footer-link">
