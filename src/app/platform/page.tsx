@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/platform" },
   title: "How It Works: AI Visibility Scan, Audit and Fixes",
   description:
-    `How ${BRAND} measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, plus exactly how an engagement runs, step by step.`,
+    `How ${BRAND} measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, and how an engagement runs, step by step.`,
 };
 
 const dashCardStyle: CSSProperties = {

@@ -2,8 +2,8 @@ import Via from "@/components/via/Via";
 
 /**
  * Resources hero art: an open guide, the line that matters highlighted, and
- * Via reading along (called "our mascot" in its label). Pure CSS shapes — the "text" is ruled lines, so nothing
- * here pretends to be real copy.
+ * Via reading along (called "our mascot" in its label). Pure CSS shapes —
+ * the "text" is ruled lines, so nothing here pretends to be real copy.
  */
 export default function ResourcesArt() {
   return (
