@@ -68,6 +68,30 @@ npm run test:e2e               # every feature through a real browser (needs `np
   trailing arrow is bound to its last word, `&nbsp;→` in JSX or `\u00a0→` in a
   string, so it never wraps onto a line alone. `KeepHyphens` keeps words like
   "e-commerce" whole in headings.
+- **Fonts are self-hosted, never `next/font/google`.** `src/app/site-fonts.ts`
+  loads Bricolage Grotesque (headings), Hanken Grotesk (body) and Space Mono
+  (code) from `src/app/fonts/` (Google Fonts' own woff2 subsets, OFL texts
+  beside them). `next/font/google` fetches Google's stylesheet during every
+  build, and twice (10 and 11 Dec 2026, once on Vercel, once in CI) that
+  fetch failed the build with "next/font/google queries have exactly one
+  entry". Latin is preloaded and carries the fallback metrics; Latin Extended
+  and Vietnamese are their own families listed before it in `--font-display`
+  / `--font-body`, loaded only for such letters; five discrete weights per
+  file, so `font-weight: 650` renders as 700, as it always did. Space Mono is
+  not preloaded: no page shows it at first paint.
+- **Search basics on every page.** Each page sets its own
+  `alternates.canonical`; the root layout has none on purpose (pages inherit
+  the layout's, so a root canonical of "/" marked the 404 and every page
+  without one as a copy of the home page). Titles lead with what an owner
+  types ("AI SEO for Dentists: Get Recommended by ChatGPT", "Pricing: Free
+  Scan and $199 AI Visibility Audit") and the template adds the brand;
+  descriptions stay under ~155 characters. The free scan asks only
+  `freeScanWho()`, so no title or description says the free scan checks four
+  assistants. Sitemap `LAST_MODIFIED` is bumped by hand when pages change,
+  never set to the build time. `template.tsx` fades a page in only after a
+  click from another page: on a first load the content shows at first paint
+  (the fade from opacity 0 held the home page's LCP at 4.9 s on a slowed
+  phone; without it, about 1.5 s).
 
 ## Key files
 
@@ -75,14 +99,14 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | --- | --- |
 | `src/lib/theme.ts` | `BRAND`, `BRAND_SHORT`, accent palette. **Rename the brand here only** — it propagates everywhere. |
 | `src/lib/site.ts` | Canonical origin, tagline, site description. Drives metadata, sitemap, robots, JSON-LD. `OG_BASE` is all the root layout's `openGraph` holds (type, site name, locale): each page's og:title and og:description come from its own title and description, and X's tags follow. **Never put a title, description or url back in the layout's `openGraph`**: every page without its own would share the home page's, and LinkedIn would preview the home page. A page that sets `openGraph` itself spreads `OG_BASE` first. |
-| `src/lib/content.ts` | All marketing copy and data (nav, pricing tiers, FAQs, testimonials, solutions). Edit copy here, not in components. |
+| `src/lib/content.ts` | All marketing copy and data (nav, pricing tiers, FAQs, testimonials, solutions, and `HUB_FAQS`: the questions the /tools, /for and /compare hubs answer, marked up as FAQPage). Edit copy here, not in components. |
 | `src/lib/jsonld.ts` | Structured-data builders. |
 | `src/lib/legal.ts` | Who the customer buys from (legal name, postal address), the refund window and the payment provider (`PAYMENT_PROVIDER`: Payoneer, with its privacy link). Terms, Privacy, `/refunds`, the pricing guarantee and the refund FAQ all quote it. |
 | `src/components/motion/` | `Reveal`, `Stagger`, `Bar`, `CountUp`, `Mark`, `Rule` — all share ONE IntersectionObserver in `observer.ts`. `Eyebrow` lives here too but no longer moves: it is the static label chip over a heading. |
 | `src/components/TableOfContents.tsx` | Sticky article rail; built from the article's own H2 blocks, so it cannot drift. |
 | `src/components/Breadcrumbs.tsx` | The trail on pages one level down (a trade, a tool, a comparison, an article, the glossary, the sample audit), under the menu, and from the same list the page's `BreadcrumbList` structured data, so the two can't differ. Names follow the menu ("Who it’s for", "Learn"). Top-level pages have none: the menu marks where they are. `ArticleShell` takes a `crumbs` list, `TradeHero` a `crumbs` slot above both columns. |
 | `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |
-| `src/content/` | The nine long-form articles, as typed `Block[]` — not MDX, not HTML. |
+| `src/content/` | The nine long-form articles, as typed `Block[]` — not MDX, not HTML. Inline `[label](/href)` links work in their text. Each article's `next` lists where it leads on the site (a free tool, a trade page, an offer), shown as "Put it to work" after its FAQs: the guides are how search engines reach the pages that sell. |
 | `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. With no keys, the day's allowance spent, or no assistant answering (`reason`: `not-configured` / `budget` / `busy`) it returns a `queued` state that asks for an email — never a number, never a dead-end error. |
 | `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. |
 | `src/components/home/ProductTour.tsx` | The screen recording. Lazy, poster-first, pausable, never autoplays under reduced motion. Shown on "How it works" (`/platform`), with `Methodology` under it; the homepage no longer carries either. |
@@ -151,7 +175,8 @@ should report zero running animations.
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the pinned canonical in `src/lib/canonical.ts` (currently the `-tsrf` Vercel host). **Set it when a custom domain is added** — the old host then becomes a duplicate and is noindexed automatically. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Overrides the pinned canonical in `src/lib/canonical.ts` (currently the `-tsrf` Vercel host). **Set it when a custom domain is added**, and only once the domain itself opens the site: the old `-tsrf` host then sends every request, path and query kept, to the same page on the domain (`src/proxy.ts`, a permanent 308), so the links it earned count for the domain. Baked in at build, so redeploy after setting. |
+| `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` | Optional. The ownership codes Google Search Console and Bing Webmaster Tools give for the HTML-tag method (the `content` value only). Written into every page's head by the root layout; public, not secrets. Redeploy after setting. With a custom domain, Search Console's DNS method (a TXT record at the registrar) needs no code at all. |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | **Set these.** Switches on email: visitors get their report in their inbox, and every lead (report unlocks, scan requests, contact, newsletter) is emailed to the owner with Reply-To set to the visitor. The password is a Google **app password** (myaccount.google.com/apppasswords, needs 2-Step Verification) — not the account password; spaces are fine. `/api/health` → `email.working` confirms the login. |
 | `LEADS_TO` | Optional. Where lead emails go; defaults to the sending address. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional alternative to Gmail — any SMTP provider (Resend, Postmark, Brevo, SES…). Port 465 uses TLS, anything else STARTTLS. |
@@ -196,10 +221,13 @@ nothing for the others, which is exactly how an API key can look "set" while
 the site reports it missing. Check `/api/health` on the specific hostname you
 care about, and prefer deleting the spares to maintaining four copies.
 
-`src/proxy.ts` limits the damage by serving `X-Robots-Tag: noindex` on any
-host that is not `NEXT_PUBLIC_SITE_URL`, and on every preview build. It is
-opt-in: with that variable unset it does nothing, because noindexing the real
-site would be far worse than one duplicate being crawled.
+`src/proxy.ts` limits the damage by serving `X-Robots-Tag: noindex` on every
+preview build and on any `*.vercel.app` host that is not the canonical one
+(it never touches a custom domain, so a mistake here cannot drop the real
+site). Once `NEXT_PUBLIC_SITE_URL` names a custom domain, the old `-tsrf`
+host is redirected instead. Checked 11 Dec 2026: the plain and `-su46` hosts
+answer 404; `-uiw4` still serves an old copy, with noindex and a canonical to
+`-tsrf`, but with all four assistant keys set, so delete that project.
 
 ## Re-recording the product tour
 

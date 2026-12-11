@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["how-to-get-cited-by-ai-assistants", "aeo-vs-seo"],
+  next: [
+    { href: "/tools/llms-txt-generator", title: "Write your llms.txt", body: "A short summary of your business for AI tools, built from your own pages, with nothing invented." },
+    { href: "/tools/ai-crawler-checker", title: "Check that AI crawlers can read your site", body: "Crawler by crawler: whether robots.txt, a noindex tag or a firewall keeps ChatGPT, Gemini, Claude and the others out." },
+    { href: "/tools/schema-checker", title: "Check your business schema", body: "See whether your homepage says who you are in code, and get the missing block to paste." },
+  ],
   blocks: [
     {
       t: "answer",

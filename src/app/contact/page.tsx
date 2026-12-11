@@ -7,7 +7,7 @@ import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
-  title: "Contact",
+  title: "Contact: Book an AI Visibility Call",
   description:
     "Talk to an AI visibility strategist. Tell us where you're invisible and we'll show you exactly how to become the answer — usually with a first-pass scan in hand.",
   alternates: { canonical: "/contact" },

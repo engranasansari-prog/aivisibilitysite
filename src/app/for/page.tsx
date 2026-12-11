@@ -5,14 +5,16 @@ import TradeArt from "@/components/art/TradeArt";
 import Via from "@/components/via/Via";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
+import FaqList from "@/components/pricing/FaqList";
+import { HUB_FAQS } from "@/lib/content";
 import { INDUSTRIES } from "@/lib/industries";
-import { breadcrumbLd } from "@/lib/jsonld";
+import { breadcrumbLd, faqLd } from "@/lib/jsonld";
 
 const DESCRIPTION =
   "AI visibility by trade: what customers of dentists, plumbers, lawyers, restaurants, clinics, real estate agents and roofers ask ChatGPT and Gemini, and what decides who gets named.";
 
 export const metadata: Metadata = {
-  title: "AI visibility for your trade",
+  title: "AI SEO by Industry: Dentists, Lawyers and More",
   description: DESCRIPTION,
   alternates: { canonical: "/for" },
 };
@@ -23,10 +25,13 @@ export default function IndustriesPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbLd([
-          { name: "Home", path: "/" },
-          { name: "Who it’s for", path: "/for" },
-        ])}
+        data={[
+          breadcrumbLd([
+            { name: "Home", path: "/" },
+            { name: "Who it’s for", path: "/for" },
+          ]),
+          faqLd(HUB_FAQS.trades),
+        ]}
       />
       <section className="tl-hero tr-index-hero">
         <Eyebrow>Industries</Eyebrow>
@@ -38,7 +43,7 @@ export default function IndustriesPage() {
           websites. Pick yours to see what people ask, what decides who gets named, and what to fix first.
         </Reveal>
       </section>
-      <section className="tr-section tr-last tr-index" aria-label="Trades">
+      <section className="tr-section tr-index" aria-label="Trades">
         <div className="who-grid tr-index-grid">
           {INDUSTRIES.map((i) => (
             <Link key={i.slug} href={`/for/${i.slug}`} className="who-card">
@@ -59,6 +64,14 @@ export default function IndustriesPage() {
             </span>
           </Link>
         </div>
+      </section>
+      <section className="tr-section tr-last" aria-labelledby="faq-title">
+        <div className="tr-head">
+          <h2 id="faq-title" className="home-h2">
+            Questions
+          </h2>
+        </div>
+        <FaqList items={HUB_FAQS.trades} />
       </section>
     </>
   );

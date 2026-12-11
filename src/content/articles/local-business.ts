@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["why-isnt-my-business-in-chatgpt", "track-your-brand-across-ai-assistants"],
+  next: [
+    { href: "/for", title: "Find your trade", body: "What customers of dentists, plumbers, lawyers, restaurants, clinics, agents and roofers ask, and what decides who gets named." },
+    { href: "/tools/schema-checker", title: "Check your business schema", body: "See whether your homepage says who you are in code, and get the missing block to paste." },
+    { href: "/#scan", title: "Run the free scan", body: "See whether an AI assistant names your business for the questions your customers ask, and who it names instead." },
+  ],
   blocks: [
     {
       t: "answer",

@@ -11,8 +11,10 @@ import WhoItsFor from "@/components/home/WhoItsFor";
 import PricingPreview from "@/components/home/PricingPreview";
 import HomeCta from "@/components/home/HomeCta";
 import FaqList from "@/components/pricing/FaqList";
+import JsonLd from "@/components/JsonLd";
 import Via from "@/components/via/Via";
-import { HOME_FAQS } from "@/lib/content";
+import { HOME_FAQS, OFFERS } from "@/lib/content";
+import { faqLd } from "@/lib/jsonld";
 import { mailMode } from "@/lib/mail-config";
 import { OG_BASE, SITE_TAGLINE } from "@/lib/site";
 import { BRAND } from "@/lib/theme";
@@ -27,9 +29,19 @@ const hand = localFont({
   display: "swap",
 });
 
-// The shared link's title, shorter than the page's own (which carries the
-// search terms); the picture is ./opengraph-image.tsx.
+const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "";
+
+// The search result: what an owner types ("get my business recommended by
+// ChatGPT") leads, the brand follows, and the description stays under the
+// ~155 characters Google shows. The free scan asks Gemini only, so the four
+// assistants are named for the service as a whole, never for the free scan.
+// The shared link's title is shorter and leads with the brand; the picture
+// is ./opengraph-image.tsx. The canonical lives here, not in the layout
+// (see layout.tsx).
 export const metadata: Metadata = {
+  title: { absolute: `Get Your Business Recommended by ChatGPT and AI · ${BRAND}` },
+  description: `Find out if ChatGPT, Gemini, Claude and Grok recommend your business, who they name instead, and what to fix. Free scan in 30 seconds, full audit ${AUDIT_PRICE}.`,
+  alternates: { canonical: "/" },
   openGraph: { ...OG_BASE, url: "/", title: `${BRAND} — ${SITE_TAGLINE}` },
 };
 
@@ -42,6 +54,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <div className={`hm ${hand.variable}`}>
+      <JsonLd data={faqLd(HOME_FAQS)} />
       <Hero
         connected={configuredProviders().length}
         emailOn={mailMode() !== "off"}

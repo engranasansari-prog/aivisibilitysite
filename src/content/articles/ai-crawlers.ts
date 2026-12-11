@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["why-isnt-my-business-in-chatgpt", "what-is-llms-txt"],
+  next: [
+    { href: "/tools/ai-crawler-checker", title: "Check that AI crawlers can read your site", body: "Crawler by crawler: whether robots.txt, a noindex tag or a firewall keeps ChatGPT, Gemini, Claude and the others out." },
+    { href: "/tools/llms-txt-generator", title: "Write your llms.txt", body: "A short summary of your business for AI tools, built from your own pages, with nothing invented." },
+    { href: "/#scan", title: "Run the free scan", body: "See whether an AI assistant names your business for the questions your customers ask, and who it names instead." },
+  ],
   blocks: [
     {
       t: "answer",

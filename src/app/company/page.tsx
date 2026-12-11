@@ -11,7 +11,7 @@ import { VALUES } from "@/lib/content";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/company" },
-  title: "Company & Brand Facts",
+  title: "About Us and Brand Facts",
   description:
     "We help businesses stay findable in the age of AI answers: what we do, how we measure it, and what we do not claim.",
 };

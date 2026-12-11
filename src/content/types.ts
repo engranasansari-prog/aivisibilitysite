@@ -32,4 +32,10 @@ export type Article = {
   faqs: Faq[];
   /** Slugs of related articles; falls back to same-tag articles. */
   related?: string[];
+  /**
+   * Where the article leads on this site: the free tool, trade page or offer
+   * it points to, shown as "Put it to work" after the FAQs. Links from the
+   * guides are how search engines (and readers) reach the pages that sell.
+   */
+  next?: { href: string; title: string; body: string }[];
 };

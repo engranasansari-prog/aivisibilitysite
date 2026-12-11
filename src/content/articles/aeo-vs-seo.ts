@@ -26,6 +26,11 @@ export const article: Article = {
     },
   ],
   related: ["what-is-llms-txt", "how-to-get-cited-by-ai-assistants"],
+  next: [
+    { href: "/tools/schema-checker", title: "Check your business schema", body: "See whether your homepage says who you are in code, and get the missing block to paste." },
+    { href: "/solutions", title: "Have us do the work", body: "What we change on your site and around the web, and how we re-check the answers every month." },
+    { href: "/resources/glossary", title: "Look up a term", body: "Mention rate, share of voice, citations and entities, each defined in plain English." },
+  ],
   blocks: [
     {
       t: "answer",

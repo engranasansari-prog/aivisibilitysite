@@ -16,7 +16,7 @@ import { CAPABILITIES, DISCIPLINES, PROCESS_STEPS, DASHBOARD_MENTION_RATE, DASHB
 
 export const metadata: Metadata = {
   alternates: { canonical: "/platform" },
-  title: "Platform & How It Works",
+  title: "How It Works: AI Visibility Scan, Audit and Fixes",
   description:
     "How SeenVia measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, plus exactly how an engagement runs, step by step.",
 };

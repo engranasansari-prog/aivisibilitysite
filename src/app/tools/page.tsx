@@ -4,20 +4,24 @@ import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import ToolIcon from "@/components/tools/ToolIcon";
-import { breadcrumbLd } from "@/lib/jsonld";
+import FaqList from "@/components/pricing/FaqList";
+import { HUB_FAQS } from "@/lib/content";
+import { breadcrumbLd, faqLd } from "@/lib/jsonld";
+import { freeScanWho } from "@/lib/scan/engine";
 import { TOOLS } from "@/lib/tools/catalog";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/tools" },
-  title: "Free AI visibility tools",
+  title: "Free AI SEO Tools for Small Businesses",
   description:
     "Free tools for small businesses: check whether ChatGPT, Gemini, Claude and Grok can read your website, write your llms.txt, and check your business schema.",
 };
 
 export default function ToolsIndex() {
+  const faqs = HUB_FAQS.tools.map((f) => ({ ...f, a: f.a.replace("{who}", freeScanWho()) }));
   return (
     <>
-      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Free tools", path: "/tools" }])]} />
+      <JsonLd data={[breadcrumbLd([{ name: "Home", path: "/" }, { name: "Free tools", path: "/tools" }]), faqLd(faqs)]} />
       <section className="tl-hero">
         <Eyebrow>Free tools</Eyebrow>
         <Reveal as="h1" className="tl-h1">
@@ -49,6 +53,12 @@ export default function ToolsIndex() {
             Run the free scan&nbsp;→
           </Link>
         </div>
+      </section>
+      <section className="tl-section tl-more" aria-labelledby="faq-title">
+        <h2 id="faq-title" className="home-h2">
+          Questions
+        </h2>
+        <FaqList items={faqs} />
       </section>
     </>
   );

@@ -12,7 +12,7 @@ import { breadcrumbLd } from "@/lib/jsonld";
 import { LEARN_ITEMS, LEARN_TOPICS, motifVariant, tagLabel, topicKey } from "@/content";
 
 export const metadata: Metadata = {
-  title: "Resources",
+  title: "AI SEO, AEO and GEO Guides for Small Businesses",
   description:
     "Guides and reference material on AI visibility, AEO, GEO and AI SEO — how to get your business cited by ChatGPT, Gemini, Claude and Grok.",
   alternates: { canonical: "/resources" },
