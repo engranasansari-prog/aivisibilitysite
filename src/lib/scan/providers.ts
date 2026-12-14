@@ -160,7 +160,7 @@ function explain(v: Vendor, status: number, body: string): { fatal: boolean; hin
   if (status === 401 || badKey) {
     return {
       fatal: true,
-      hint: `${v.label} rejected the API key — it is wrong, or it was deleted. Create a new key at ${v.keys}, paste it into Vercel as ${v.env}, and redeploy.`,
+      hint: `${v.label} rejected the API key — it is wrong, or it was deleted. Create a new key at ${v.keys}, paste it into the hosting settings as ${v.env}, and redeploy.`,
     };
   }
   if ((status === 429 || status === 403 || status === 402) && noCredit) {

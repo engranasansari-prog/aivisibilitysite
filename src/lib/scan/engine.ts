@@ -338,7 +338,7 @@ export async function runScan(
         title: `Today's ${limit} free scans are used up`,
         lines: [
           `The site has run its daily limit of ${limit} ${opts.deferred ? "background scans (for visitors who left their email)" : "free scans"}. New visitors are asked for their email instead, and each one is emailed to you as a lead.`,
-          `To allow more, raise ${opts.deferred ? "SCAN_DEFERRED_DAILY_LIMIT" : "SCAN_DAILY_LIMIT"} in Vercel and redeploy. The count resets at midnight UTC.`,
+          `To allow more, raise ${opts.deferred ? "SCAN_DEFERRED_DAILY_LIMIT" : "SCAN_DAILY_LIMIT"} in the hosting settings and redeploy. The count resets at midnight UTC.`,
         ],
       },
       24,
