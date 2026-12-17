@@ -65,7 +65,7 @@ export default function Nav() {
     <>
       {strip && (
         <Link href="/sample-audit" className="top-strip" data-umami-event="top-strip-sample">
-          <span className="top-strip-new">New</span>
+          <span className="top-strip-new">Sample</span>
           <span>See a full sample audit, every section</span>
           <span aria-hidden="true">→</span>
         </Link>
