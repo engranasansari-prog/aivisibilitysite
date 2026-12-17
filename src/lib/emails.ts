@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { ScanReport } from "./scan/types";
 import { toneCounts, type AuditReport } from "./scan/audit";
 import { fixesFor } from "./scan/fixes";
@@ -192,8 +193,8 @@ ${
     : ""
 }
 ${heading("Want the full picture?")}
-<p style="font-size:14.5px;line-height:1.6;color:${C.muted};margin:0;">The <strong style="color:${C.ink};">AI Visibility Audit</strong> asks ChatGPT, Gemini, Claude and Grok ten questions each, opens the websites behind their answers to show why they pick your competitors, fact-checks what each one says about you, and writes your fixes out ready to paste — $199, once, with a re-check 30 days later. <a href="${SITE_URL}/sample-audit" style="color:${C.limeInk};font-weight:700;">See a complete sample</a>.</p>
-${button(audit, "Get the full audit — $199 →")}
+<p style="font-size:14.5px;line-height:1.6;color:${C.muted};margin:0;">The <strong style="color:${C.ink};">AI Visibility Audit</strong> asks ChatGPT, Gemini, Claude and Grok ten questions each, opens the websites behind their answers to show why they pick your competitors, fact-checks what each one says about you, and writes your fixes out ready to paste — ${AUDIT_PRICE}, once, with a re-check 30 days later. <a href="${SITE_URL}/sample-audit" style="color:${C.limeInk};font-weight:700;">See a complete sample</a>.</p>
+${button(audit, `Get the full audit — ${AUDIT_PRICE} →`)}
 <div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Rather we fixed it for you? <a href="${contact}" style="color:${C.limeInk};">Talk to us about done-for-you</a>.</div>`;
 
   const footer = `Scanned ${esc(date)}: ${esc(checkedNames.join(", "))}${
@@ -220,7 +221,7 @@ You’re getting this because you asked for this report on <a href="${SITE_URL}"
     ...(r.questions.length ? ["", "THE QUESTIONS WE ASKED", ...r.questions.map((q) => `- ${q}`)] : []),
     ...(r.topCompetitors.length ? ["", "RECOMMENDED INSTEAD OF YOU", r.topCompetitors.join(", ")] : []),
     "",
-    `Want the full picture? The $199 AI Visibility Audit asks ten questions, tracks up to five competitors and gives you a full fix plan: ${audit}`,
+    `Want the full picture? The ${AUDIT_PRICE} AI Visibility Audit asks ten questions, tracks up to five competitors and gives you a full fix plan: ${audit}`,
     `Rather we fixed it for you? ${contact}`,
     "",
     `You asked for this report on ${HOST}. It's a one-off email — you are not on a mailing list.`,
@@ -448,7 +449,16 @@ export function orderConfirmationEmail(
  */
 export function noticeEmail(
   to: string,
-  n: { subject: string; title: string; rows?: [string, string][]; lines: string[]; action?: { href: string; label: string }; replyTo?: string },
+  n: {
+    subject: string;
+    title: string;
+    rows?: [string, string][];
+    lines: string[];
+    /** Text to copy exactly, shown in a monospace box after the lines. */
+    code?: string;
+    action?: { href: string; label: string };
+    replyTo?: string;
+  },
 ): Mail {
   const rows = (n.rows ?? [])
     .map(
@@ -460,8 +470,9 @@ export function noticeEmail(
 <div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 18px;">${esc(n.title)}</div>
 ${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">${rows}</table>` : ""}
 ${n.lines.map((l) => `<p style="font-size:15px;line-height:1.6;color:${C.ink};margin:0 0 10px;">${esc(l)}</p>`).join("")}
+${n.code ? `<pre style="font-family:Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;color:${C.ink};background:#f4f2ec;border:1px solid ${C.line};border-radius:10px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;margin:6px 0 16px;">${esc(n.code)}</pre>` : ""}
 ${n.action ? button(n.action.href, n.action.label) : ""}`;
-  const text = [n.title, "", ...(n.rows ?? []).map(([k, v]) => `${k}: ${v}`), ...(n.rows?.length ? [""] : []), ...n.lines, ...(n.action ? ["", `${n.action.label} ${n.action.href}`] : [])].join("\n");
+  const text = [n.title, "", ...(n.rows ?? []).map(([k, v]) => `${k}: ${v}`), ...(n.rows?.length ? [""] : []), ...n.lines, ...(n.code ? ["", n.code] : []), ...(n.action ? ["", `${n.action.label} ${n.action.href}`] : [])].join("\n");
   return {
     to,
     subject: n.subject,
@@ -594,6 +605,8 @@ export function auditEmail(
     viewUrl?: string | null;
     /** The audit as a PDF, attached first. */
     pdf?: { filename: string; content: Buffer } | null;
+    /** The customer's own review link (lib/review.ts). */
+    reviewUrl?: string | null;
   } = {},
 ): Mail {
   const verdict = verdictFor(a);
@@ -717,7 +730,14 @@ ${
     : ""
 }
 ${button(dfy, "Want us to make these fixes? →")}
-<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or reply to this email with any question about your audit.</div>`;
+<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or reply to this email with any question about your audit.</div>
+${
+  opts.reviewUrl
+    ? `${heading("How did we do?")}${small(
+        "Once you’ve had a look, tell us in two minutes. Good or bad, it helps the next owner decide, and we only publish it if you say we may.",
+      )}<a href="${esc(opts.reviewUrl)}" style="font-size:14.5px;font-weight:700;color:${C.ink};">Review your audit →</a>`
+    : ""
+}`;
 
   const footer = `Audit run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. Answers change as the models update${a.previous ? "." : " — that is what the 30-day re-check is for."}`;
 
@@ -785,6 +805,7 @@ ${button(dfy, "Want us to make these fixes? →")}
     ...(opts.recheckUrl ? ["", `YOUR 30-DAY RE-CHECK opens on ${opts.recheckFrom ?? ""}: ${opts.recheckUrl}`] : []),
     "",
     `Want us to make these fixes? ${dfy}`,
+    ...(opts.reviewUrl ? ["", `HOW DID WE DO? Review your audit in two minutes: ${opts.reviewUrl}`] : []),
   ].join("\n");
 
   const attachments: NonNullable<Mail["attachments"]> = [

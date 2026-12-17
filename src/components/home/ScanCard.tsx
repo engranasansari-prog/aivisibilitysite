@@ -1,5 +1,6 @@
 "use client";
 
+import { AUDIT_PRICE } from "@/lib/prices";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SCAN_PLATFORMS } from "@/lib/content";
@@ -478,7 +479,7 @@ export default function ScanCard({
                     {tone && <span className={`tone-tag tone-${tone.kind}`}>{tone.text}</span>}
                     {p.inAudit ? (
                       <Link href="/pricing#audit" className="in-audit-link">
-                        Checked in the $199 audit&nbsp;→
+                        Checked in the {AUDIT_PRICE} audit&nbsp;→
                       </Link>
                     ) : (
                       p.note && (
@@ -649,7 +650,7 @@ export default function ScanCard({
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 20 }}>
             {/* Straight to the order form with this website filled in. */}
             <Link href={auditBuyPath(result.domain)} className="btn btn-primary" data-umami-event="scan-buy-audit" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
-              Get the full audit — $199
+              Get the full audit — {AUDIT_PRICE}
             </Link>
             <Link href="/sample-audit" className="btn btn-secondary" data-umami-event="scan-sample-audit" style={{ borderRadius: 12, padding: "14px 20px", fontSize: 15 }}>
               See a sample audit

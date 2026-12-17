@@ -5,6 +5,11 @@ import Eyebrow from "@/components/motion/Eyebrow";
 import { OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN } from "@/lib/order";
+import { stripeOn } from "@/lib/stripe";
+
+// Card payment is switched on by environment variables (lib/stripe.ts), read
+// on each request, so turning it on needs no rebuild.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Order your audit",
@@ -28,6 +33,7 @@ const CheckIcon = () => (
  * audit once it's paid. `?domain=` prefills the website.
  */
 export default function OrderPage() {
+  const card = stripeOn();
   return (
     <div className="co-page">
       <Eyebrow>Order</Eyebrow>
@@ -35,10 +41,12 @@ export default function OrderPage() {
         Get your <span className="gradient-text-2">AI Visibility Audit</span>
       </h1>
       <p className="co-lede">
-        Tell us which website to check. We’ll email you a secure payment link, and the audit comes to your inbox once it’s paid.
+        {card
+          ? "Tell us which website to check, pay by card, and the audit comes to your inbox, usually within minutes."
+          : "Tell us which website to check. We’ll email you a secure payment link, and the audit comes to your inbox once it’s paid."}
       </p>
       <div className="co-grid">
-        <AuditOrderForm price={audit.price} from={PAYMENT_LINK_FROM} within={PAYMENT_LINK_WITHIN} />
+        <AuditOrderForm price={audit.price} from={PAYMENT_LINK_FROM} within={PAYMENT_LINK_WITHIN} card={card} />
         <aside className="offer-card co-summary" aria-label="Your order">
           <div className="offer-tag">Your order</div>
           <div className="offer-name">{audit.name}</div>
@@ -57,11 +65,21 @@ export default function OrderPage() {
             ))}
           </ul>
           <ol className="co-steps" aria-label="How paying works">
-            <li>Send this form. Nothing is charged.</li>
-            <li>
-              Within {PAYMENT_LINK_WITHIN} we email you a secure {PAYMENT_LINK_FROM} payment link. Pay by card or bank transfer, no account needed.
-            </li>
-            <li>Your audit arrives within 24 hours of payment.</li>
+            {card ? (
+              <>
+                <li>Pay by card on Stripe’s secure page.</li>
+                <li>The audit starts the moment the payment goes through.</li>
+                <li>It arrives by email, usually within minutes, always within 24 hours.</li>
+              </>
+            ) : (
+              <>
+                <li>Send this form. Nothing is charged.</li>
+                <li>
+                  Within {PAYMENT_LINK_WITHIN} we email you a secure {PAYMENT_LINK_FROM} payment link. Pay by card or bank transfer, no account needed.
+                </li>
+                <li>Your audit arrives within 24 hours of payment.</li>
+              </>
+            )}
           </ol>
           <p className="co-guarantee">
             <strong>{REFUND_DAYS}-day money-back guarantee.</strong> Ask within {REFUND_DAYS} days of paying and you get the full {audit.price} back, no

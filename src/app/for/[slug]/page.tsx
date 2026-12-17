@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import { searchTitle } from "@/lib/search-title";
 import Link from "next/link";
@@ -176,7 +177,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
         <div className="tr-band-in">
           <div className="tr-head">
             <h2 id="audit-title" className="home-h2">
-              Or see everything at once: the $199 audit
+              Or see everything at once: the {AUDIT_PRICE} audit
             </h2>
             <p className="tr-sub">
               The free scan asks {freeScanAsks()}. The audit asks all four assistants ten questions your customers
@@ -193,7 +194,7 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
           </div>
           <div className="tr-actions">
             <Link href={auditBuyPath(null)} className="btn btn-primary" data-umami-event="trade-buy-audit" data-umami-event-trade={i.slug}>
-              Get the audit, $199
+              Get the audit, {AUDIT_PRICE}
             </Link>
             <Link href="/sample-audit" className="btn btn-secondary" data-umami-event="trade-sample-audit" data-umami-event-trade={i.slug}>
               See a sample audit

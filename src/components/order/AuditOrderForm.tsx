@@ -38,12 +38,17 @@ const cleanDomain = (raw: string) => {
 /**
  * The audit's order form: which website, which email, which competitors.
  *
- * Nothing is paid here. The order goes to /api/leads (`kind: "order"`,
- * `unpaid: true`), which emails the owner the order with a one-click run
- * link and tells the customer a payment link is coming. The owner sends the
- * payment request and presses the link once the money is in.
+ * With card payment off (today), nothing is paid here. The order goes to
+ * /api/leads (`kind: "order"`, `unpaid: true`), which emails the owner the
+ * order with a one-click run link and tells the customer a payment link is
+ * coming. The owner sends the payment request and presses the link once the
+ * money is in.
+ *
+ * With `card` (Stripe switched on, lib/stripe.ts), the same fields go to
+ * /api/checkout and the customer is sent to Stripe's page to pay; Stripe's
+ * confirmation runs the audit by itself.
  */
-export default function AuditOrderForm({ price, from, within }: { price: string; from: string; within: string }) {
+export default function AuditOrderForm({ price, from, within, card = false }: { price: string; from: string; within: string; card?: boolean }) {
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
   const [sent, setSent] = useState<{ domain: string; email: string } | null>(null);
@@ -80,6 +85,23 @@ export default function AuditOrderForm({ price, from, within }: { price: string;
       .slice(0, 5);
     setError("");
     setState("busy");
+    if (card) {
+      try {
+        const res = await fetch("/api/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email, domain, competitors, website }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+        if (!res.ok || !data.url) throw new Error(data.error ?? "Something went wrong. Please try again.");
+        track("checkout-start", { offer: "audit" });
+        window.location.assign(data.url);
+      } catch (err) {
+        setError(err instanceof TypeError ? "We couldn’t reach the server. Check your connection and try again." : err instanceof Error ? err.message : "Something went wrong. Please try again.");
+        setState("error");
+      }
+      return;
+    }
     try {
       const res = await fetch("/api/leads", {
         method: "POST",
@@ -151,7 +173,7 @@ export default function AuditOrderForm({ price, from, within }: { price: string;
         </label>
         <input id="co-email" name="email" type="email" required autoComplete="email" placeholder="you@company.com" style={fieldStyle} aria-describedby="co-email-hint" />
         <p id="co-email-hint" style={hintStyle}>
-          The payment link comes here, and so does the audit.
+          {card ? "Your receipt and the audit come here." : "The payment link comes here, and so does the audit."}
         </p>
       </div>
       <div style={{ marginTop: 18 }}>
@@ -170,11 +192,13 @@ export default function AuditOrderForm({ price, from, within }: { price: string;
         className="btn btn-primary hov-lift-1"
         style={{ borderRadius: 13, padding: "16px 28px", fontSize: 16, marginTop: 24, width: "100%", justifyContent: "center" }}
       >
-        {busy ? "Sending your order…" : `Order the audit: ${price}\u00a0→`}
+        {busy ? (card ? "Opening the secure checkout…" : "Sending your order…") : card ? `Pay ${price} by card\u00a0→` : `Order the audit: ${price}\u00a0→`}
       </button>
       <p style={{ ...hintStyle, textAlign: "center", marginTop: 12 }}>
-        No payment now. Within {within} we email you a secure {from} payment link (card or bank transfer, no account needed), and your audit
-        arrives within 24 hours of payment. By ordering you agree to our{" "}
+        {card
+          ? "You pay on Stripe’s secure page; we never see your card. The audit usually arrives within minutes, always within 24 hours."
+          : `No payment now. Within ${within} we email you a secure ${from} payment link (card or bank transfer, no account needed), and your audit arrives within 24 hours of payment.`}{" "}
+        By ordering you agree to our{" "}
         <Link href="/terms" className="link-quiet" style={{ fontSize: 13 }}>
           terms
         </Link>

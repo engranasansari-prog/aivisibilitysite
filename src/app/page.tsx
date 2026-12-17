@@ -11,6 +11,7 @@ import WhatYouGet from "@/components/home/WhatYouGet";
 import WhoItsFor from "@/components/home/WhoItsFor";
 import PricingPreview from "@/components/home/PricingPreview";
 import HomeCta from "@/components/home/HomeCta";
+import Testimonials from "@/components/Testimonials";
 import FaqList from "@/components/pricing/FaqList";
 import JsonLd from "@/components/JsonLd";
 import Via from "@/components/via/Via";
@@ -90,6 +91,9 @@ export default function Home() {
       <WhatYouGet />
 
       <WhoItsFor />
+
+      {/* Real customer reviews; nothing at all until there is one. */}
+      <Testimonials />
 
       <PricingPreview />
 

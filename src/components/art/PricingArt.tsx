@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import Link from "next/link";
 import Via from "@/components/via/Via";
 
@@ -16,7 +17,7 @@ export default function PricingArt() {
       <div
         className="pr-stack"
         role="img"
-        aria-label="Example pages from the $199 AI Visibility Audit: which websites the assistants read and whether they name you, a fact-check of what each assistant says, and your fixes written out."
+        aria-label={`Example pages from the ${AUDIT_PRICE} AI Visibility Audit: which websites the assistants read and whether they name you, a fact-check of what each assistant says, and your fixes written out.`}
       >
         <div className="pr-doc pr-doc-3" aria-hidden="true">
           <div className="pr-doc-h">
@@ -69,7 +70,7 @@ export default function PricingArt() {
       </div>
 
       <div className="art-chip pr-tag" aria-hidden="true">
-        <b>$199</b>
+        <b>{AUDIT_PRICE}</b>
         <small>one-time audit</small>
       </div>
       <div className="art-chip pr-mail" aria-hidden="true">

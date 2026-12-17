@@ -1,3 +1,4 @@
+import { AUDIT_PRICE, DFY_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import { searchTitle } from "@/lib/search-title";
 import PricingArt from "@/components/art/PricingArt";
@@ -6,16 +7,15 @@ import { breadcrumbLd, faqPageLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
 import Offers from "@/components/pricing/Offers";
+import Testimonials from "@/components/Testimonials";
 import FaqList from "@/components/pricing/FaqList";
-import { OFFERS } from "@/lib/content";
 
-const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
   title: searchTitle(`Pricing: Free Scan and ${AUDIT_PRICE} AI Visibility Audit`),
   description:
-    "Check your AI visibility free. Get the full AI Visibility Audit for $199, once. Or have us fix it from $499 a month. No setup fees.",
+    `Check your AI visibility free. Get the full AI Visibility Audit for ${AUDIT_PRICE}, once. Or have us fix it from ${DFY_PRICE} a month. No setup fees.`,
 };
 
 export default function PricingPage() {
@@ -49,7 +49,7 @@ export default function PricingPage() {
             margin: "20px 0 0",
           }}
         >
-          Check your AI visibility for free. Get the full audit for $199. Or have us fix it for
+          Check your AI visibility for free. Get the full audit for {AUDIT_PRICE}. Or have us fix it for
           you.
         </Reveal>
         <p className="ph-hint">
@@ -61,6 +61,7 @@ export default function PricingPage() {
         </div>
       </div>
       <Offers />
+      <Testimonials />
 
       <div id="faq" style={{ padding: "20px 28px 110px", maxWidth: 820, margin: "0 auto", scrollMarginTop: 100 }}>
         <Reveal

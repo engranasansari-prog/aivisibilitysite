@@ -10,9 +10,10 @@ import { PAYMENT_PROVIDER } from "@/lib/legal";
  * and press the link once the money is in. Done-for-you is agreed on a call
  * and billed the same way.
  *
- * When a card checkout comes back (Stripe, say), it plugs in here: point
- * `auditBuyPath` at it, and have its payment confirmation start the audit
- * with `deliverAudit` (lib/scan/deliver.ts), as the owner's run link does.
+ * Card checkout (Stripe) is built and off: with STRIPE_SECRET_KEY and
+ * STRIPE_WEBHOOK_SECRET set, /order sends the customer to Stripe instead,
+ * and Stripe's payment confirmation runs `deliverAudit` by itself. See
+ * lib/stripe.ts. Buttons keep pointing at /order either way.
  */
 
 /** Who the payment request comes from, as the order page and emails name it. */

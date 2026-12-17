@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import { searchTitle } from "@/lib/search-title";
 import PlatformArt, { PLATFORM_SCORES } from "@/components/art/PlatformArt";
@@ -503,7 +504,7 @@ export default function PlatformPage() {
               <span className="h-line">See your score today.</span>
             </h2>
             <p className="pl-end-sub">
-              The free scan takes about 30 seconds. The $199 audit asks all four assistants and writes your fixes.
+              The free scan takes about 30 seconds. The {AUDIT_PRICE} audit asks all four assistants and writes your fixes.
             </p>
           </div>
           <div className="pl-end-actions">

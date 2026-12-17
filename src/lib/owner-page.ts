@@ -38,6 +38,8 @@ ${rows
 }
 
 /** A form that POSTs the token back: only a deliberate click spends money or sends mail. */
-export const confirmButton = (action: string, token: string, label: string) =>
-  `<form method="post" action="${esc(action)}"><input type="hidden" name="t" value="${esc(token)}">
+export const confirmButton = (action: string, token: string, label: string, extra: Record<string, string> = {}) =>
+  `<form method="post" action="${esc(action)}"><input type="hidden" name="t" value="${esc(token)}">${Object.entries(extra)
+    .map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`)
+    .join("")}
 <button type="submit" style="margin-top:8px;background:#15171c;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">${esc(label)}</button></form>`;

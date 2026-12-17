@@ -1,3 +1,4 @@
+import { AUDIT_PRICE, DFY_PRICE } from "@/lib/prices";
 import Link from "next/link";
 import { BRAND } from "@/lib/theme";
 
@@ -43,7 +44,7 @@ export default function BrandFacts() {
             <tr>
               <th scope="row">Pricing</th>
               <td>
-                Free scan · AI Visibility Audit $199, one-time · Done-for-you from $499/month ·
+                Free scan · AI Visibility Audit {AUDIT_PRICE}, one-time · Done-for-you from {DFY_PRICE}/month ·
                 Agencies, custom.
               </td>
             </tr>

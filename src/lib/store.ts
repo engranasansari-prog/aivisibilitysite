@@ -7,8 +7,9 @@
  * Connect it in Vercel → Storage → Create → Upstash for Redis (free tier),
  * which adds KV_REST_API_URL and KV_REST_API_TOKEN to the project; the
  * UPSTASH_REDIS_REST_* names work too. Leads are then readable in Upstash's
- * Data Browser under `towntalk:leads` and `towntalk:orders` (audit and
- * done-for-you orders, paid or awaiting payment), newest first.
+ * Data Browser under `towntalk:leads`, `towntalk:orders` (audit and
+ * done-for-you orders, paid or awaiting payment) and `towntalk:reviews`
+ * (what customers wrote on /review), newest first.
  *
  * Off when those variables are unset. Never throws: a store that is down
  * must not cost a lead, so every caller carries on without it.
@@ -57,7 +58,7 @@ async function command(...args: Arg[]): Promise<Reply> {
 const KEEP = 10_000;
 
 /** Adds a record to the front of a list. Returns whether it was stored. */
-export async function keep(list: "leads" | "orders", record: Record<string, unknown>): Promise<boolean> {
+export async function keep(list: "leads" | "orders" | "reviews", record: Record<string, unknown>): Promise<boolean> {
   if (!storeOn()) return false;
   const key = `towntalk:${list}`;
   const data = (await send("/pipeline", [

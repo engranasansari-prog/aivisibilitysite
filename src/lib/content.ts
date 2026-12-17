@@ -2,6 +2,10 @@ import { REFUND_DAYS } from "@/lib/legal";
 import { BRAND_SHORT } from "@/lib/theme";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "@/lib/order";
 import type { TradeArtName } from "@/components/art/TradeArt";
+import { AUDIT_PRICE, AUDIT_USD, DFY_PRICE, DFY_USD, MONITOR_PRICE } from "@/lib/prices";
+
+/** One FAQ question, quoted twice (the FAQ list and the home page's pick). */
+const AUDIT_VS_ASKING = `What’s in the ${AUDIT_PRICE} audit that I can’t get by asking ChatGPT myself?`;
 
 export type NavKey = "how" | "who" | "tools" | "pricing" | "learn";
 
@@ -318,8 +322,8 @@ export const OFFERS: Offer[] = [
   {
     id: "audit",
     name: "AI Visibility Audit",
-    price: "$199",
-    priceValue: 199,
+    price: AUDIT_PRICE,
+    priceValue: AUDIT_USD,
     per: "one-time",
     tag: "Delivered in 24 hours",
     pitch: "The full picture — and exactly what to fix.",
@@ -340,8 +344,8 @@ export const OFFERS: Offer[] = [
   {
     id: "done-for-you",
     name: "Done-for-you",
-    price: "$499",
-    priceValue: 499,
+    price: DFY_PRICE,
+    priceValue: DFY_USD,
     per: "per month",
     tag: "We fix it for you",
     pitch: "We make the fixes, then prove they worked.",
@@ -434,7 +438,7 @@ export const PLAN_RESULTS: Record<Offer["id"], { head: string; why: string }> = 
 /** The self-serve subscription. Not built yet, so it takes a waitlist, not money. */
 export const MONITOR_SOON = {
   name: "Monitor",
-  price: "$39",
+  price: MONITOR_PRICE,
   per: "per month",
   pitch:
     "An automatic monthly scan, an emailed report, and an alert when a competitor overtakes you. Join the waitlist and we’ll tell you the day it opens.",
@@ -459,11 +463,11 @@ export const FAQS = [
   },
   {
     q: "Am I signing up for a subscription?",
-    a: "Only if you choose done-for-you. The scan is free and the audit is a single $199 payment — nothing renews. Done-for-you is month to month: cancel anytime, no notice period, no fee.",
+    a: `Only if you choose done-for-you. The scan is free and the audit is a single ${AUDIT_PRICE} payment — nothing renews. Done-for-you is month to month: cancel anytime, no notice period, no fee.`,
   },
   {
     q: "What if the audit isn’t useful to me?",
-    a: `Ask for a refund within ${REFUND_DAYS} days of paying and you get the full $199 back, no questions asked. Just reply to any email from us, or message us through the contact page.`,
+    a: `Ask for a refund within ${REFUND_DAYS} days of paying and you get the full ${AUDIT_PRICE} back, no questions asked. Just reply to any email from us, or message us through the contact page.`,
   },
   {
     q: "How do I pay?",
@@ -471,10 +475,10 @@ export const FAQS = [
   },
   {
     q: "Where should I start?",
-    a: "With the free scan. If you want the full picture — all four assistants, the websites behind their answers, a fact-check of what each one says about you, and your fixes written out ready to paste — get the $199 audit (there’s a complete sample at /sample-audit). If you’d rather we did the fixing, book a call about done-for-you.",
+    a: `With the free scan. If you want the full picture — all four assistants, the websites behind their answers, a fact-check of what each one says about you, and your fixes written out ready to paste — get the ${AUDIT_PRICE} audit (there’s a complete sample at /sample-audit). If you’d rather we did the fixing, book a call about done-for-you.`,
   },
   {
-    q: "What’s in the $199 audit that I can’t get by asking ChatGPT myself?",
+    q: AUDIT_VS_ASKING,
     a: "Three things. Why: we open the websites the assistants read before answering and show which ones name your competitors and not you. What’s wrong: each assistant describes your business and we check every claim against your own site. And the fixes, written: an llms.txt file, JSON-LD and five answers to publish, all from your own website, nothing invented. Thirty days later we re-run it and show what moved.",
   },
   {
@@ -487,14 +491,14 @@ export const FAQS = [
   },
   {
     q: "What does it cost?",
-    a: "The scan is free. The AI Visibility Audit is $199, once. Done-for-you starts at $499 a month. Agencies get wholesale pricing. No setup fees and no minimum term.",
+    a: `The scan is free. The AI Visibility Audit is ${AUDIT_PRICE}, once. Done-for-you starts at ${DFY_PRICE} a month. Agencies get wholesale pricing. No setup fees and no minimum term.`,
   },
 ];
 
 /** The five questions the homepage answers; the pricing page has them all. */
 export const HOME_FAQS = [
   "Can you guarantee I’ll be recommended?",
-  "What’s in the $199 audit that I can’t get by asking ChatGPT myself?",
+  AUDIT_VS_ASKING,
   "Am I signing up for a subscription?",
   "What if the audit isn’t useful to me?",
   "Is my data safe, and do you need access to my site?",

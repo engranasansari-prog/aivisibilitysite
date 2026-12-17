@@ -1,5 +1,6 @@
 "use client";
 
+import { AUDIT_PRICE } from "@/lib/prices";
 import Link from "next/link";
 import CopyButton from "./CopyButton";
 import type { LlmsReport } from "@/lib/tools/run";
@@ -64,7 +65,7 @@ export default function LlmsResult({ r }: { r: LlmsReport }) {
       </ol>
       <div className="tl-next">
         <div>
-          <div className="tl-next-title">The $199 audit writes the rest.</div>
+          <div className="tl-next-title">The {AUDIT_PRICE} audit writes the rest.</div>
           <p>A fuller llms.txt, your business schema and answers to the questions the assistants left you out of, from your whole site.</p>
         </div>
         <Link href="/sample-audit#kit" className="btn btn-secondary" data-umami-event="tool-to-sample">

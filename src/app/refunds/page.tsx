@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
@@ -24,8 +25,8 @@ export default function RefundsPage() {
       </p>
       <ul>
         <li>
-          <strong>AI Visibility Audit ($199, one time):</strong> ask within {REFUND_DAYS} days of
-          paying and we refund the whole $199.
+          <strong>AI Visibility Audit ({AUDIT_PRICE}, one time):</strong> ask within {REFUND_DAYS} days of
+          paying and we refund the whole {AUDIT_PRICE}.
         </li>
         <li>
           <strong>Done-for-you (monthly):</strong> each monthly payment can be refunded if you ask

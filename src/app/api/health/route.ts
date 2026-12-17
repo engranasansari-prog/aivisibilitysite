@@ -6,6 +6,9 @@ import { PAYMENT_LINK_FROM } from "@/lib/order";
 import { storeWorks } from "@/lib/store";
 import { UMAMI_ID } from "@/lib/analytics";
 import { privateAddress } from "@/lib/scan/web";
+import { stripeMode, stripeOn } from "@/lib/stripe";
+import { PAYMENT_PROVIDER } from "@/lib/legal";
+import { TESTIMONIALS } from "@/lib/testimonials";
 
 /**
  * GET /api/health
@@ -90,6 +93,8 @@ export async function GET(req: Request) {
     "KV_REST_API_URL",
     "KV_REST_API_TOKEN",
     "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
+    "STRIPE_SECRET_KEY",
+    "STRIPE_WEBHOOK_SECRET",
   ];
   // Other names the same settings may go by: a database made in the Upstash
   // console hands out UPSTASH_*, and any mail host but Gmail uses SMTP_*.
@@ -136,7 +141,17 @@ export async function GET(req: Request) {
   // Taking orders (lib/order.ts): there is no card checkout. Buy buttons
   // open /order; each order emails the owner the details and a run link, and
   // the owner sends the payment request. So orders depend on email working.
-  const orders = {
+  const card = stripeOn();
+  const orders = card
+    ? {
+        page: "/order",
+        payment: `Card, through Stripe (${stripeMode()} mode)`,
+        working: true,
+        note: `On. Customers pay on Stripe's page and the audit runs by itself.${email.working ? "" : " But email isn't working, so the audit can't be delivered: fix email first."}${
+          (PAYMENT_PROVIDER.name as string) === "Stripe" ? "" : ` The legal pages still name ${PAYMENT_PROVIDER.name}: change LEGAL_NAME, SELLER and PAYMENT_PROVIDER in src/lib/legal.ts.`
+        }`,
+      }
+    : {
     page: "/order",
     payment: `${PAYMENT_LINK_FROM} payment request, sent by you`,
     working: email.working,
@@ -150,9 +165,30 @@ export async function GET(req: Request) {
     ? { on: true, note: "Umami counts visits and the scan, report and order steps (cloud.umami.is)." }
     : { on: false, note: "Off. Set NEXT_PUBLIC_UMAMI_WEBSITE_ID in the hosting settings and redeploy to count visitors." };
 
+  // What still stands between a visitor and a delivered, paid audit, in the
+  // order to fix it. The assistants' own problems show only after a
+  // ?check=assistants run, since finding them costs a real question each.
+  const checked = wantsCheck ? await checkAssistants() : null;
+  const blockers = [
+    ...(email.working ? [] : ["Email: set GMAIL_USER and GMAIL_APP_PASSWORD, so orders reach you and audits reach customers."]),
+    ...(stored ? [] : ["Store: connect Upstash, so no lead or order is lost."]),
+    ...(checked ?? []).filter((a) => !a.ok).map((a) => `${a.name}: ${a.problem ?? "not answering"}`),
+  ];
+  const readyToSell = {
+    ready: blockers.length === 0 && Boolean(checked),
+    blockers,
+    reviews: TESTIMONIALS.length,
+    note: !checked
+      ? "Add ?check=assistants to this URL to include each assistant's own problems."
+      : blockers.length
+        ? `${blockers.length} thing${blockers.length === 1 ? "" : "s"} to fix before a paid audit is complete.`
+        : "Everything a paid audit needs is working.",
+  };
+
   return NextResponse.json(
     {
       status: live.length ? "live" : "not-configured",
+      readyToSell,
       deployment,
       diagnostics: {
         present,
@@ -185,8 +221,8 @@ export async function GET(req: Request) {
         ? `${live.length} of ${measurable.length} assistants connected — scans run live.`
         : "No assistant APIs connected. Scans are queued for email delivery instead of being faked.",
       assistants,
-      ...(wantsCheck
-        ? { assistantsCheck: await checkAssistants() }
+      ...(checked
+        ? { assistantsCheck: checked }
         : { assistantsCheckHint: "Add ?check=assistants to this URL to send each assistant one real question and see exactly why any of them fails." }),
       checkedAt: new Date().toISOString(),
     },
