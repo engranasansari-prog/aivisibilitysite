@@ -7,6 +7,7 @@
  * answer draws on varies by assistant, city and question.
  */
 
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { TradeArtName } from "@/components/art/TradeArt";
 
 export type Industry = {
@@ -191,7 +192,7 @@ export const INDUSTRIES: Industry[] = [
       "Keep Google, Yelp and RealSelf or Healthgrades profiles complete and identical.",
       "Add MedicalClinic, DaySpa or HealthAndBeautyBusiness schema with your address and hours.",
     ],
-    faq: { q: "Can AI say something wrong about our treatments?", a: "Yes, and it happens: an assistant may describe a treatment you don’t offer or a price you don’t charge. The $199 audit checks what each assistant says about you against your own website and lists every mismatch." },
+    faq: { q: "Can AI say something wrong about our treatments?", a: "Yes, and it happens: an assistant may describe a treatment you don’t offer or a price you don’t charge. The " + AUDIT_PRICE + " audit checks what each assistant says about you against your own website and lists every mismatch." },
   },
   {
     slug: "real-estate",
@@ -271,7 +272,7 @@ export function faqsFor(i: Industry): { q: string; a: string }[] {
     },
     {
       q: "How long until it changes?",
-      a: "Changes to your own website and schema can show within weeks; reviews and directory listings take longer. The $199 audit includes a re-check after 30 days, asking the same questions again, so you see what moved. Nobody can promise a placement, and we don’t.",
+      a: "Changes to your own website and schema can show within weeks; reviews and directory listings take longer. The " + AUDIT_PRICE + " audit includes a re-check after 30 days, asking the same questions again, so you see what moved. Nobody can promise a placement, and we don’t.",
     },
   ];
 }

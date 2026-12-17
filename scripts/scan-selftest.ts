@@ -48,6 +48,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { MARK_BUBBLE, MARK_DOT, MARK_STROKE } from "@/lib/brand-mark";
 import { TITLE_SUFFIX, searchTitle, titleWidth } from "@/lib/search-title";
 import { TOOLS } from "@/lib/tools/catalog";
+import { createHmac } from "node:crypto";
+import { auditCheckoutParams, formEncode, verifyStripeSignature } from "@/lib/stripe";
+import { parseReview, readReviewToken, reviewUrl, testimonialEntry } from "@/lib/review";
+import { TESTIMONIALS, averageRating, type Testimonial } from "@/lib/testimonials";
+import { AUDIT_PRICE, AUDIT_USD, DFY_PRICE } from "@/lib/prices";
+import { OFFERS } from "@/lib/content";
 
 /**
  * Real results from the free tools and a real share link, for the browser
@@ -1142,6 +1148,54 @@ console.log("\nsearch titles fit in a Google result");
   const shown = (t: string) => { const r = searchTitle(t); return typeof r === "string" ? r + TITLE_SUFFIX : r.absolute; };
   const wide = [...TOOLS.map((t) => t.title), "AI SEO for Restaurants & Cafés: Get Recommended by ChatGPT"].filter((t) => titleWidth(shown(t)) > 600);
   check("no tool or trade title runs past 600px", wide, []);
+}
+
+
+console.log("\nprices come from one place");
+{
+  check("the audit offer quotes prices.ts", [OFFERS.find((o) => o.id === "audit")?.price, OFFERS.find((o) => o.id === "audit")?.priceValue], [AUDIT_PRICE, AUDIT_USD]);
+  check("done-for-you quotes prices.ts", OFFERS.find((o) => o.id === "done-for-you")?.price, DFY_PRICE);
+  check("the card checkout charges the audit price, in cents", (auditCheckoutParams({ domain: "a.example", email: "x@a.example", competitors: [] }).line_items as { price_data: { unit_amount: number } }[])[0].price_data.unit_amount, AUDIT_USD * 100);
+}
+
+console.log("\nreviews are real customers only");
+{
+  // Each entry is pasted from a review email (lib/testimonials.ts): it has the shape the form produces.
+  check("every published review has stars, a date and real words", TESTIMONIALS.filter((x) => ![1, 2, 3, 4, 5].includes(x.rating) || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || x.quote.length < 20 || !x.name || !x.business), []);
+  const url = reviewUrl({ d: "acme.example", e: "o@acme.example" });
+  const token = url ? decodeURIComponent(url.split("/review/")[1]) : "";
+  check("an audit email's review link opens the form for that website", readReviewToken(token)?.d, "acme.example");
+  check("a free audit's review link says so", readReviewToken(decodeURIComponent((reviewUrl({ d: "a.example", e: "o@a.example", free: true }) ?? "").split("/review/")[1]))?.f, 1);
+  check("a tampered review link is refused", readReviewToken(token.slice(0, -2) + "xx"), null);
+  check("a review needs stars", parseReview({ quote: "x".repeat(40), name: "A", business: "B" }), "Choose from 1 to 5 stars.");
+  check("a review needs a sentence", typeof parseReview({ rating: 4, quote: "ok", name: "A", business: "B" }), "string");
+  const r = parseReview({ rating: "4", quote: "  Found three  things to fix.   Fixed two. ", name: "Sam P.", role: "Owner", business: "Acme Plumbing", publish: true });
+  check("a review keeps their words, whitespace tidied", typeof r === "object" ? [r.rating, r.quote, r.publish] : r, [4, "Found three things to fix. Fixed two.", true]);
+  if (typeof r === "object") {
+    const entry = testimonialEntry(r, { d: "acme.example", e: "o@acme.example", f: 1 }, new Date("2027-01-15T10:00:00Z"));
+    const parsed = JSON.parse(`{${entry.trim().replace(/^\{|\},?$/g, "").replace(/^\s+(\w+):/gm, '"$1":').replace(/,\s*$/, "")}}`) as Testimonial;
+    check("the owner's paste-ready entry is the review as given, marked free", [parsed.quote, parsed.rating, parsed.date, parsed.free, parsed.bought], ["Found three things to fix. Fixed two.", 4, "2027-01-15", true, "audit"]);
+  }
+  const t = (rating: Testimonial["rating"]): Testimonial => ({ quote: "q", name: "n", business: "b", rating, date: "2027-01-01", bought: "audit" });
+  check("no average from fewer than three reviews", averageRating([t(5), t(5)]), null);
+  check("the average counts every review, low ones too", averageRating([t(5), t(4), t(2)]), "3.7");
+}
+
+console.log("\ncard checkout (Stripe) trusts only Stripe");
+{
+  const secret = "whsec_selftest";
+  const body = JSON.stringify({ type: "checkout.session.completed", data: { object: { id: "cs_1", payment_status: "paid" } } });
+  const now = Date.now();
+  const ts = Math.floor(now / 1000);
+  const sig = createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex");
+  check("a correctly signed event is accepted", verifyStripeSignature(body, `t=${ts},v1=${sig}`, secret, now), true);
+  check("one with a changed body is refused", verifyStripeSignature(body.replace("paid", "unpaid"), `t=${ts},v1=${sig}`, secret, now), false);
+  check("one signed with another secret is refused", verifyStripeSignature(body, `t=${ts},v1=${sig}`, "whsec_other", now), false);
+  check("a replay ten minutes later is refused", verifyStripeSignature(body, `t=${ts},v1=${sig}`, secret, now + 600_000), false);
+  check("no header, no entry", verifyStripeSignature(body, null, secret, now), false);
+  check("Stripe's nested form encoding", formEncode({ a: 1, line_items: [{ price_data: { unit_amount: 100 } }], metadata: { d: "x y" } }), ["a=1", "line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=100", "metadata%5Bd%5D=x%20y"]);
+  const p = auditCheckoutParams({ domain: "acme.example", email: "o@acme.example", competitors: ["Rival A", "Rival B"] });
+  check("the checkout carries the whole order in its metadata", p.metadata, { kind: "audit", d: "acme.example", e: "o@acme.example", c: "Rival A\nRival B" });
 }
 
 if (process.env.SELFTEST_FIXTURES) writeFileSync(process.env.SELFTEST_FIXTURES, JSON.stringify(fixtures));

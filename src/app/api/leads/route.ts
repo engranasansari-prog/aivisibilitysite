@@ -6,7 +6,7 @@ import { signToken, verifyReport } from "@/lib/scan/sign";
 import { normalizeDomain, runScan } from "@/lib/scan/engine";
 import { SITE_URL } from "@/lib/site";
 import { keep } from "@/lib/store";
-import { OFFERS } from "@/lib/content";
+import { AUDIT_PRICE } from "@/lib/prices";
 import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 
 /**
@@ -29,7 +29,6 @@ import { isError, isQueued, type ScanReport } from "@/lib/scan/types";
 export const maxDuration = 60;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "$199";
 
 // Best-effort in-memory rate limit (per serverless instance).
 const hits = new Map<string, { n: number; t: number }>();

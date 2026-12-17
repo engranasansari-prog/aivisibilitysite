@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -39,13 +40,13 @@ export default function SampleAuditPage() {
           ]}
         />
         <Eyebrow>A sample audit of a made-up business</Eyebrow>
-        <h1 className="aud-h1">This is what $199 gets you.</h1>
+        <h1 className="aud-h1">This is what {AUDIT_PRICE} gets you.</h1>
         <p className="aud-hero-lede">
           A complete AI Visibility Audit for a coffee roaster we invented: every section a real customer gets within 24 hours of payment, by email, as a PDF and on its own page.
         </p>
         <div className="aud-hero-ctas">
           <a className="btn btn-primary" href={audit.href}>
-            Get your audit — $199
+            Get your audit — {AUDIT_PRICE}
           </a>
           <Link className="btn btn-secondary" href="/#scan">
             Run the free scan first
@@ -87,7 +88,7 @@ export default function SampleAuditPage() {
                 <th scope="col" />
                 <th scope="col">Free scan</th>
                 <th scope="col" className="is-audit">
-                  Audit · $199
+                  Audit · {AUDIT_PRICE}
                 </th>
               </tr>
             </thead>
@@ -106,10 +107,10 @@ export default function SampleAuditPage() {
           <Via pose="celebrate" size={88} />
           <div>
             <h2>Get this for your business.</h2>
-            <p>$199, once. Delivered by email within 24 hours of payment, with the 30-day re-check included.</p>
+            <p>{AUDIT_PRICE}, once. Delivered by email within 24 hours of payment, with the 30-day re-check included.</p>
           </div>
           <a className="btn btn-primary" href={audit.href}>
-            Get your audit — $199
+            Get your audit — {AUDIT_PRICE}
           </a>
         </div>
       </div>

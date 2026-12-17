@@ -1,11 +1,12 @@
 "use client";
 
+import { AUDIT_PRICE } from "@/lib/prices";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 
 /** What to pre-fill when a pricing button sends someone here. */
 const PLAN_MESSAGES: Record<string, string> = {
-  audit: "I'd like the $199 AI Visibility Audit for my website.",
+  audit: `I'd like the ${AUDIT_PRICE} AI Visibility Audit for my website.`,
   "done-for-you": "I'd like to talk about done-for-you AI visibility work.",
   agency: "I run an agency and want to offer AI visibility to our clients.",
 };

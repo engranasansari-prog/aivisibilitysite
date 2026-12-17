@@ -11,6 +11,7 @@
  * Re-check the facts (and the date) before changing a price or a claim here.
  */
 
+import { AUDIT_PRICE, DFY_PRICE } from "@/lib/prices";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 
 export const CHECKED = "10 December 2026";
@@ -47,7 +48,7 @@ export type Rival = {
   faq: { q: string; a: string }[];
 };
 
-const AUDIT_FOUR = "ChatGPT, Gemini, Claude and Grok, in the $199 audit";
+const AUDIT_FOUR = `ChatGPT, Gemini, Claude and Grok, in the ${AUDIT_PRICE} audit`;
 
 export const RIVALS: Rival[] = [
   {
@@ -64,7 +65,7 @@ export const RIVALS: Rival[] = [
     about:
       "HubSpot’s AI Search Grader is a free, one-time check of how ChatGPT, Perplexity and Gemini see your brand. It gives a score out of 100 in five parts: sentiment (40 points), presence quality (20), brand recognition (20), share of voice (10) and market competition (10), with a written interpretation. No account is needed, though a form unlocks the full report. Its paid next step is HubSpot AEO, at $50 a month.",
     rows: [
-      { label: "Cost", them: "Free", us: "Free scan; $199 once for the full audit" },
+      { label: "Cost", them: "Free", us: `Free scan; ${AUDIT_PRICE} once for the full audit` },
       {
         label: "Assistants",
         them: "ChatGPT, Perplexity and Gemini",
@@ -93,7 +94,7 @@ export const RIVALS: Rival[] = [
       {
         label: "Paid next step",
         them: "HubSpot AEO, $50 a month",
-        us: "The $199 audit, once, or done-for-you at $499 a month",
+        us: `The ${AUDIT_PRICE} audit, once, or done-for-you at ${DFY_PRICE} a month`,
       },
     ],
     chooseThem: [
@@ -171,7 +172,7 @@ export const RIVALS: Rival[] = [
       {
         label: "Done for you",
         them: "Not covered on the pages we read",
-        us: "Yes: $499 a month, we make the fixes and re-audit monthly",
+        us: `Yes: ${DFY_PRICE} a month, we make the fixes and re-audit monthly`,
       },
     ],
     chooseThem: [
@@ -209,7 +210,7 @@ export const RIVALS: Rival[] = [
     about:
       "Otterly.AI tracks the prompts you choose across AI search engines, every day. Plans are $29 a month for 16 prompts (Lite), $189 for 120 (Standard) and $489 for 403 (Premium), 15% less paid yearly, with a free trial. ChatGPT, Google AI Overviews, Perplexity and Microsoft Copilot are included; Gemini and Google AI Mode are paid add-ons, and engines such as Claude and Grok use extra credits.",
     rows: [
-      { label: "Price", them: "$29, $189 or $489 a month", us: "Free scan; $199 once for the audit" },
+      { label: "Price", them: "$29, $189 or $489 a month", us: `Free scan; ${AUDIT_PRICE} once for the audit` },
       { label: "Free option", them: "A free trial", us: (f) => `A free scan: ${f.asks}` },
       {
         label: "Assistants",

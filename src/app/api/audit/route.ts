@@ -4,6 +4,7 @@ import { dateOf, deliverAudit, type RunToken } from "@/lib/scan/deliver";
 import { mailMode } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
 import { confirmButton, detailRows, esc, ownerPage, p } from "@/lib/owner-page";
+import { stripeOn } from "@/lib/stripe";
 import { PAYMENT_LINK_FROM } from "@/lib/order";
 
 /**
@@ -73,20 +74,28 @@ ${confirmButton("/api/audit", token!, "Run the re-check →")}`,
   }
   return page(
     "Run this customer’s audit?",
-    `${details(t)}${p(`Check the payment has arrived in ${esc(PAYMENT_LINK_FROM)} first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.`)}
-${confirmButton("/api/audit", token!, "Run the audit and email it →")}`,
+    `${details(t)}${p(`Check the payment has arrived${stripeOn() ? "" : ` in ${esc(PAYMENT_LINK_FROM)}`} first. The audit takes about a minute: ten buyer questions to all four assistants. The customer gets it by email, and you get a copy.`)}
+${confirmButton("/api/audit", token!, "Run the audit and email it →")}
+${p(`<br>Giving it free in return for an honest review? Use this button instead: their review link then says so, and so will their review if it goes on the site.`)}
+${confirmButton("/api/audit", token!, "Run it free, for an honest review →", { free: "1" })}`,
   );
 }
 
 export async function POST(req: Request) {
   let token: string | null = null;
+  let free = false;
   try {
-    token = String((await req.formData()).get("t") ?? "");
+    const form = await req.formData();
+    token = String(form.get("t") ?? "");
+    free = form.get("free") === "1";
   } catch {
     /* fall through to the invalid-token page */
   }
-  const t = verifyToken<RunToken>("audit-run", token);
-  if (!t || !token) return expired();
+  const signed = verifyToken<RunToken>("audit-run", token);
+  if (!signed || !token) return expired();
+  // A free audit in return for a review: only a first audit can be marked so
+  // (a re-check carries the mark from its first audit).
+  const t: RunToken = free && !signed.p ? { ...signed, f: 1 } : signed;
   if (t.nb && Date.now() < t.nb) return tooEarly(t);
 
   const mac = token.split(".")[1];
@@ -102,7 +111,7 @@ export async function POST(req: Request) {
   });
 
   return page(
-    t.p ? "Running the re-check now" : "Running the audit now",
+    t.p ? "Running the re-check now" : t.f ? "Running the free audit now" : "Running the audit now",
     `${details(t)}${p(`It takes about a minute. <strong>${esc(t.e)}</strong> will get it by email, and a copy is coming to your inbox — if anything goes wrong you'll get an email saying so instead, and nothing will have been sent.`)}`,
   );
 }

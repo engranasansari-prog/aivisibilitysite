@@ -5,6 +5,7 @@ import { auditPdfName, renderAuditPdf } from "@/lib/pdf/audit-pdf";
 import { auditEmail } from "@/lib/emails";
 import { leadInbox, sendMail } from "@/lib/mail";
 import { SITE_URL } from "@/lib/site";
+import { reviewUrl } from "@/lib/review";
 
 /**
  * Runs one customer's audit and emails it: to the customer, with a copy to
@@ -13,8 +14,12 @@ import { SITE_URL } from "@/lib/site";
  * added (see lib/order.ts), so every paid order is delivered the same way.
  */
 
-/** What an audit run needs. p: the first audit's numbers (re-check only) · nb: not before (ms since epoch). */
-export type RunToken = { d: string; e: string; c?: string[]; o?: string; p?: { s: number; n: number; a: number; t: string }; nb?: number };
+/**
+ * What an audit run needs. p: the first audit's numbers (re-check only) · nb:
+ * not before (ms since epoch) · f: given free in return for an honest review
+ * (the owner's choice on the run page), so a review from it says so.
+ */
+export type RunToken = { d: string; e: string; c?: string[]; o?: string; p?: { s: number; n: number; a: number; t: string }; nb?: number; f?: 1 };
 
 export const DAY = 24 * 60 * 60 * 1000;
 export const RECHECK_AFTER = 30 * DAY;
@@ -88,7 +93,14 @@ export async function deliverAudit(t: RunToken, opts: { retryUrl?: string | null
       ? null
       : signToken(
           "audit-run",
-          { d: t.d, e: t.e, c: t.c, p: { s: report.score, n: namedAnswers, a: report.answersRead, t: report.generatedAt }, nb: Date.now() + RECHECK_AFTER },
+          {
+            d: t.d,
+            e: t.e,
+            c: t.c,
+            p: { s: report.score, n: namedAnswers, a: report.answersRead, t: report.generatedAt },
+            nb: Date.now() + RECHECK_AFTER,
+            ...(t.f ? { f: 1 } : {}),
+          },
           RECHECK_VALID,
         );
     // Its own web page (the link carries the audit, signed) and a PDF.
@@ -98,6 +110,7 @@ export async function deliverAudit(t: RunToken, opts: { retryUrl?: string | null
       ...(recheck ? { recheckUrl: `${SITE_URL}/api/audit?t=${recheck}`, recheckFrom: dateOf(Date.now() + RECHECK_AFTER) } : {}),
       viewUrl,
       pdf,
+      reviewUrl: reviewUrl({ d: t.d, e: t.e, free: t.f === 1 }),
     });
     const sent = await sendMail({ ...mail, replyTo: owner ?? undefined });
     if (owner) {

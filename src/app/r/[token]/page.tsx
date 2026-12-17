@@ -1,3 +1,4 @@
+import { AUDIT_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Via from "@/components/via/Via";
@@ -101,7 +102,7 @@ export default async function SharedResult({ params }: Props) {
                 <div>
                   <span className="sr-name">{r.name}</span>
                   {tone && <span className={`tone-tag tone-${tone.kind}`}>{tone.text}</span>}
-                  {r.inAudit && <span className="sr-note">Checked in the $199 audit</span>}
+                  {r.inAudit && <span className="sr-note">Checked in the {AUDIT_PRICE} audit</span>}
                   {r.evidence && <q className="sr-quote">{r.evidence}</q>}
                   {!r.inAudit && r.hitRate > 0 && r.hitRate < 1 && <span className="sr-note">Named in {Math.round(r.hitRate * 100)}% of the questions asked</span>}
                 </div>
@@ -140,7 +141,7 @@ export default async function SharedResult({ params }: Props) {
           Scan your own business, free&nbsp;→
         </Link>
         <Link href={auditBuyPath(s.domain)} className="btn btn-secondary" data-umami-event="share-to-audit">
-          Full audit for {s.domain}: $199
+          Full audit for {s.domain}: {AUDIT_PRICE}
         </Link>
       </div>
     </section>
