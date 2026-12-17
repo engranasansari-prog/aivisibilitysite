@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { TITLE_SUFFIX } from "@/lib/search-title";
 import Link from "next/link";
-import localFont from "next/font/local";
 import Hero from "@/components/home/Hero";
 import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
 import { freeScanAsks } from "@/lib/scan/engine";
@@ -20,16 +19,6 @@ import { faqLd } from "@/lib/jsonld";
 import { mailMode } from "@/lib/mail-config";
 import { OG_BASE, SITE_TAGLINE } from "@/lib/site";
 import { BRAND } from "@/lib/theme";
-
-// Handwriting for the notes in the margin (beside the scan box, Via's
-// bubble), and nothing else. Self-hosted (Caveat, OFL, Latin only, 17 KB)
-// and called here, not in the root layout, so only the homepage loads it.
-const hand = localFont({
-  src: "./fonts/caveat-600-latin.woff2",
-  weight: "600",
-  variable: "--font-hand",
-  display: "swap",
-});
 
 const AUDIT_PRICE = OFFERS.find((o) => o.id === "audit")?.price ?? "";
 
@@ -56,7 +45,7 @@ export const metadata: Metadata = {
  */
 export default function Home() {
   return (
-    <div className={`hm ${hand.variable}`}>
+    <div className="hm">
       <JsonLd data={faqLd(HOME_FAQS)} />
       <Hero
         connected={configuredProviders().length}

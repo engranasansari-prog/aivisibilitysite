@@ -71,7 +71,7 @@ function siteVerification(): Metadata["verification"] {
 // The site has one light theme: the browser's own bars and form controls
 // should match the paper ground, not a dark theme it never shows.
 export const viewport: Viewport = {
-  themeColor: "#f7f5f0",
+  themeColor: "#f8fafc",
   colorScheme: "light",
 };
 

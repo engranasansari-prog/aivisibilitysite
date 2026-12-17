@@ -27,14 +27,14 @@ const esc = (v: unknown) =>
   );
 
 const C = {
-  bg: "#f7f5f0",
+  bg: "#f8fafc",
   card: "#ffffff",
-  ink: "#15171c",
+  ink: "#0f172a",
   muted: "#545a66",
   faint: "#646974", // 5.5:1 on white, 4.8:1 on the grey panels (#7c818c was 3.9:1)
   line: "#e6e2d8",
-  lime: "#c8ff4d",
-  limeInk: "#3f6212",
+  lime: "#c4b5fd",
+  limeInk: "#5b21b6",
   limeSoft: "#eefbd3",
   grey: "#f1efea",
 };
@@ -470,7 +470,7 @@ export function noticeEmail(
 <div style="font-size:22px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 18px;">${esc(n.title)}</div>
 ${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">${rows}</table>` : ""}
 ${n.lines.map((l) => `<p style="font-size:15px;line-height:1.6;color:${C.ink};margin:0 0 10px;">${esc(l)}</p>`).join("")}
-${n.code ? `<pre style="font-family:Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;color:${C.ink};background:#f4f2ec;border:1px solid ${C.line};border-radius:10px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;margin:6px 0 16px;">${esc(n.code)}</pre>` : ""}
+${n.code ? `<pre style="font-family:Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;color:${C.ink};background:#f2f5f9;border:1px solid ${C.line};border-radius:10px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;margin:6px 0 16px;">${esc(n.code)}</pre>` : ""}
 ${n.action ? button(n.action.href, n.action.label) : ""}`;
   const text = [n.title, "", ...(n.rows ?? []).map(([k, v]) => `${k}: ${v}`), ...(n.rows?.length ? [""] : []), ...n.lines, ...(n.code ? ["", n.code] : []), ...(n.action ? ["", `${n.action.label} ${n.action.href}`] : [])].join("\n");
   return {

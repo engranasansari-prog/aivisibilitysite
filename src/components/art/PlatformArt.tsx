@@ -95,7 +95,7 @@ export default function PlatformArt() {
           <i style={{ background: "#10a37f" }} />
           <i style={{ background: "linear-gradient(135deg,#4285f4,#9b72cb)" }} />
           <i style={{ background: "#d97757" }} />
-          <i style={{ background: "#15171c" }} />
+          <i style={{ background: "#0f172a" }} />
         </span>
         <span>
           <b>Re-checked monthly</b>

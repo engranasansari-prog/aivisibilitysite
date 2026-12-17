@@ -8,9 +8,9 @@ import type { ReactNode } from "react";
  * Decorative: the trade's name always sits next to the drawing.
  */
 
-const INK = "#15171c";
-const LIME = "#c8ff4d";
-const LIME_SOFT = "#e9ffb0";
+const INK = "#0f172a";
+const LIME = "#c4b5fd";
+const LIME_SOFT = "#ede9fe";
 const WHITE = "#fff";
 
 const ART = {

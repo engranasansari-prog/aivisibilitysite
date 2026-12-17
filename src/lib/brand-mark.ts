@@ -12,7 +12,7 @@ export const MARK_STROKE = 6.5;
 export const MARK_DOT = { cx: 32, cy: 28, r: 5.8 } as const;
 
 /** The drawing alone, ink on transparent, for a tile drawn around it. */
-export function markSvgDocument(size: number, ink = "#15171c"): string {
+export function markSvgDocument(size: number, ink = "#0f172a"): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">` +
     `<path d="${MARK_BUBBLE}" fill="none" stroke="${ink}" stroke-width="${MARK_STROKE}" stroke-linejoin="round"/>` +
