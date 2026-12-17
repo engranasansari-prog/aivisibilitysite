@@ -1121,7 +1121,7 @@ img {
   font-weight: 800;
   font-size: clamp(60px, 13.2vw, 184px);
   line-height: 0.86;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
   color: var(--fg);
   margin: 48px 0 0;
   padding-bottom: 0.1em;
@@ -3269,7 +3269,7 @@ body > * {
   font-weight: 800;
   font-size: clamp(36px, 5vw, 60px);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   margin: 22px 0 0;
   color: var(--fg);
   text-wrap: balance;
@@ -3381,7 +3381,7 @@ body > * {
   font-weight: 800;
   font-size: clamp(40px, 6.2vw, 76px);
   line-height: 0.98;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   margin: 22px 0 0;
   color: var(--fg);
 }
@@ -3614,7 +3614,7 @@ body > * {
   font-weight: 800;
   font-size: 76px;
   line-height: 0.9;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   color: var(--fg);
 }
 .aud-score span {
@@ -5150,7 +5150,7 @@ body > * {
   font-weight: 800;
   font-size: clamp(38px, 5.4vw, 66px);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   margin: 22px 0 0;
   color: var(--fg);
   text-wrap: balance;
@@ -6010,7 +6010,7 @@ body > * {
   font-weight: 800;
   font-size: clamp(36px, 4.6vw, 58px);
   line-height: 1.02;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   margin: 22px 0 0;
   color: var(--fg);
   text-wrap: balance;
@@ -6488,7 +6488,7 @@ body > * {
   font-weight: 800;
   font-size: clamp(44px, 6.8vw, 88px);
   line-height: 0.94;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   color: var(--fg);
 }
 .hx-sub {
@@ -7256,7 +7256,7 @@ body > * {
   font-weight: 800;
   font-size: clamp(38px, 4.8vw, 64px);
   line-height: 0.98;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   color: var(--fg);
 }
 .hm-lede {
@@ -8257,7 +8257,7 @@ body > * {
 }
 .hm-price-amount > span:first-child {
   font: 800 56px/1 var(--font-display);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 .hm-price-per {
   font-size: 15px;
@@ -8413,7 +8413,7 @@ body > * {
 .hm-cta-title {
   margin: 0;
   font: 800 clamp(40px, 5.4vw, 72px) / 0.98 var(--font-display);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
   color: var(--on-primary);
 }
 .hm-cta-sub {
@@ -8607,7 +8607,7 @@ body > * {
 /* ---------- headings ---------- */
 .home-h2 {
   font-weight: 800;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   line-height: 0.99;
 }
 
@@ -8872,7 +8872,7 @@ body > * {
 .pl-end-title {
   margin: 0;
   font: 800 clamp(30px, 4vw, 48px) / 1 var(--font-display);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   color: var(--fg);
 }
 .pl-end-sub {
