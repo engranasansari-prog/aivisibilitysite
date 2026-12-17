@@ -24,9 +24,12 @@ export const organizationLd = {
   url: SITE_URL,
   slogan: SITE_TAGLINE,
   description: SITE_DESCRIPTION,
+  // Google wants a raster logo of at least 112px for the knowledge panel
   logo: {
     "@type": "ImageObject",
-    url: abs("/icon.svg"),
+    url: abs("/icon-512.png"),
+    width: 512,
+    height: 512,
   },
   image: abs("/opengraph-image"),
   contactPoint: [

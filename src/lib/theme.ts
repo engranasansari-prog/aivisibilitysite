@@ -10,6 +10,6 @@ export const BRAND = `${BRAND_SHORT} AI`;
 
 export const ACCENT_DEFAULT = "#C4B5FD";
 
-export const ACCENT_OPTIONS = ["#C4B5FD", "#5EEAD4", "#A78BFA", "#67E8F9"] as const;
+export const ACCENT_OPTIONS = ["#C4B5FD", "#A5B4FC", "#A78BFA", "#C7D2FE"] as const;
 
 export const EASE = "cubic-bezier(0.22,1,0.36,1)";
