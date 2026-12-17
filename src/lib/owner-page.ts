@@ -15,7 +15,7 @@ export function ownerPage(title: string, body: string, status = 200): Response {
 <body style="margin:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
 <main style="max-width:560px;margin:0 auto;padding:56px 20px;">
 <div style="font-size:17px;font-weight:800;margin-bottom:22px;">${esc(BRAND_SHORT)} <span style="background:#c4b5fd;padding:1px 5px;border-radius:4px;">AI</span></div>
-<div style="background:#fff;border:1px solid #e6e2d8;border-radius:16px;padding:28px 26px;">
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 26px;">
 <h1 style="font-size:23px;line-height:1.25;margin:0 0 14px;">${esc(title)}</h1>${body}</div></main></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
@@ -31,7 +31,7 @@ ${rows
   .filter(([, v]) => v)
   .map(
     ([k, v], i) =>
-      `<tr><td style="padding:8px 0;color:#646974;${i === 0 ? "width:120px;" : ""}border-top:1px solid #e6e2d8;">${esc(k)}</td><td style="padding:8px 0;border-top:1px solid #e6e2d8;">${i === 0 ? `<strong>${esc(v)}</strong>` : esc(v)}</td></tr>`,
+      `<tr><td style="padding:8px 0;color:#5b6577;${i === 0 ? "width:120px;" : ""}border-top:1px solid #e2e8f0;">${esc(k)}</td><td style="padding:8px 0;border-top:1px solid #e2e8f0;">${i === 0 ? `<strong>${esc(v)}</strong>` : esc(v)}</td></tr>`,
   )
   .join("\n")}
 </table>`;

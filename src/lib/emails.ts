@@ -30,13 +30,13 @@ const C = {
   bg: "#f8fafc",
   card: "#ffffff",
   ink: "#0f172a",
-  muted: "#545a66",
-  faint: "#646974", // 5.5:1 on white, 4.8:1 on the grey panels (#7c818c was 3.9:1)
-  line: "#e6e2d8",
+  muted: "#4a566b",
+  faint: "#5b6577", // 5.5:1 on white, 4.8:1 on the grey panels (#7b8799 was 3.9:1)
+  line: "#e2e8f0",
   lime: "#c4b5fd",
   limeInk: "#5b21b6",
-  limeSoft: "#eefbd3",
-  grey: "#f1efea",
+  limeSoft: "#ede9fe",
+  grey: "#f1f5f9",
 };
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
@@ -661,7 +661,7 @@ export function auditEmail(
   const sov = a.shareOfVoice
     .map(
       (s) => `<tr><td style="padding:6px 10px 6px 0;font-size:13.5px;color:${C.ink};white-space:nowrap;${s.self ? "font-weight:800;" : ""}">${esc(s.name)}${s.self ? " (you)" : ""}</td>
-<td style="padding:6px 0;width:100%;"><div style="background:${C.grey};border-radius:999px;height:10px;"><div style="width:${Math.max(2, Math.round((s.answers / max) * 100))}%;height:10px;border-radius:999px;background:${s.self ? C.lime : "#9aa0aa"};"></div></div></td>
+<td style="padding:6px 0;width:100%;"><div style="background:${C.grey};border-radius:999px;height:10px;"><div style="width:${Math.max(2, Math.round((s.answers / max) * 100))}%;height:10px;border-radius:999px;background:${s.self ? C.lime : "#94a3b8"};"></div></div></td>
 <td style="padding:6px 0 6px 10px;font-size:12.5px;color:${C.muted};white-space:nowrap;text-align:right;">${s.answers} · ${pct(s.share)}</td></tr>`,
     )
     .join("");

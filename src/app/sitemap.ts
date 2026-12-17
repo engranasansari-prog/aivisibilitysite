@@ -7,13 +7,13 @@ import { TOOLS } from "@/lib/tools/catalog";
 
 /**
  * When the site's pages last changed in a way a reader would notice (the
- * new name, TownTalk AI, on every page, 12 Dec 2026). Google uses lastmod
+ * new look and fonts on every page, 17 Dec 2026). Google uses lastmod
  * only while it stays true, so bump this with any change to the pages'
  * content, and never set it to the build time: an unchanged page that claims
  * a new date every deploy teaches Google to ignore the field. Articles carry
  * their own dates.
  */
-const LAST_MODIFIED = new Date("2026-12-12");
+const LAST_MODIFIED = new Date("2026-12-17");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const page = (
