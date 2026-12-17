@@ -413,7 +413,7 @@ check("an unanswered cell says n/a", am.html.includes(">n/a<"), true);
 check("competitor names are escaped", [am.html.includes("<img src=x>"), am.html.includes("&lt;img src=x&gt;")], [false, true]);
 check("the fix plan goes deeper than the free scan", fixesFor(audit, 5).length > fixesFor(audit).length, true);
 check("the citation gap names the pages that leave you out", am.html.includes("Why the assistants pick your competitors") && am.html.includes(">No<"), true);
-check("…counts only the pages it could read", am.html.includes("<strong style=\"color:#15171c;\">1 of 2</strong> we opened name you"), true);
+check("…counts only the pages it could read", am.html.includes("<strong style=\"color:#0f172a;\">1 of 2</strong> we opened name you"), true);
 check("the fact-check shows what the site says instead", am.html.includes("Your site says: Plans from $9 &lt;script&gt;"), true);
 check("the fixes are in the email and attached", [am.html.includes("# Acme"), am.attachments?.map((x) => x.filename)], [true, ["llms.txt", "structured-data.html"]]);
 check("nothing from a model or a source page is unescaped", ["<b>CRM</b>", "<script>", '"><script>'].some((x) => am.html.includes(x)), false);
