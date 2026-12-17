@@ -35,27 +35,32 @@ npm run test:e2e               # every feature through a real browser (needs `np
 - **One look on every page: "bright and friendly" (Dec 2026).** The homepage
   has its own block (`BRIGHT HOMEPAGE`); every other page wears the same look
   through the `BRIGHT PAGES` block at the very end of `globals.css`, which
-  overrides surfaces only, so each page keeps its layout rules. Sticker cards
-  (white, 2px ink outline, hard ink shadow; a card inside a card stays flat),
-  ink-ruled bands, the homepage's buttons (16px corners, lift on hover),
-  numbers in lime or ink circles in the display face. `.card-hover` only on a
+  overrides surfaces only, so each page keeps its layout rules. Since 17 Dec
+  2026 cards are soft, not stickers: white, a 1px `--line` hairline and a
+  layered `--shadow-*` (a card inside a card stays flat), hairline-ruled
+  bands, the homepage's indigo buttons (16px corners, lift straight up on
+  hover), numbers in violet or ink circles in the display face. Never bring
+  back `2px solid var(--fg)` outlines or hard offset shadows (`6px 6px 0`). `.card-hover` only on a
   card that is itself a link. Because the block comes last, a reduced-motion
   override for anything it adds must come after it too.
 - **Labels are sentence case in the body face.** No spaced-out monospace
-  capitals: the eyebrow is a soft lime chip (`Eyebrow`, a plain server
+  capitals: the eyebrow is a soft violet chip (`Eyebrow`, a plain server
   component now, no motion), form labels are 14px bold ink, article tags go
   through `tagLabel()` ("How-to", not "HOW-TO"). Monospace is for code only
   (llms.txt, JSON-LD, the share link).
 - **Single light theme, chosen for the audience.** The buyers are SMB owners —
   dentists, HVAC firms, shops — not developers, and a dark UI reads as
-  developer/gaming to them. Warm paper ground, ink type, white cards.
-- **The lime is a highlighter, never a surface for text.** `#c8ff4d` on white
-  is ~1.3:1. It marks a word (`.mark-sweep`, `.gradient-text`) or fills a
-  small badge with ink on top. For text or icons use `--accent-ink` (#3f6212);
-  for actions use `--primary` (ink). The single exception is the inverted
-  closing CTA, where the lime finally sits on dark.
+  developer/gaming to them. Cool near-white ground (#f8fafc), slate ink
+  (#0f172a), white cards, indigo for actions (17 Dec 2026, replacing warm
+  paper, black buttons and lime).
+- **The soft violet is a highlighter, never a colour for text on white.**
+  `--accent` (#c4b5fd) on white is ~1.8:1. It marks a word (`.mark-sweep`,
+  `.gradient-text`) or fills a small badge with ink on top. For text or icons
+  use `--accent-ink` (#5b21b6); for actions use `--primary` (indigo #4338ca,
+  hover `--primary-hover`). On dark surfaces (`--deep`, #1e1b4b: the top
+  strip, the featured offer, `.band-ink`) the violet can be text.
 - **Charts are graphite, not green.** `--data-1…4` plus `--data-track`, with
-  `--data-you` (lime) reserved for the one row that is the customer.
+  `--data-you` (indigo) reserved for the one row that is the customer.
 - Pages are **server components** by default. Add `"use client"` only for
   genuine interactivity (forms, toggles, motion).
 - **Blur: write `-webkit-backdrop-filter` first, then `backdrop-filter`.** The
@@ -69,7 +74,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
   string, so it never wraps onto a line alone. `KeepHyphens` keeps words like
   "e-commerce" whole in headings.
 - **Fonts are self-hosted, never `next/font/google`.** `src/app/site-fonts.ts`
-  loads Bricolage Grotesque (headings), Hanken Grotesk (body) and Space Mono
+  loads Plus Jakarta Sans (headings), Inter (body) and Space Mono
   (code) from `src/app/fonts/` (Google Fonts' own woff2 subsets, OFL texts
   beside them). `next/font/google` fetches Google's stylesheet during every
   build, and twice (10 and 11 Dec 2026, once on Vercel, once in CI) that
@@ -144,7 +149,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/app/thanks/` + `src/components/OrderForm.tsx` | After a payment made by link without ordering first (done-for-you, or an audit paid directly): website + competitors, posted as a `kind: "order"` lead that emails the owner a one-click run link. |
 | `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, the plan helper, then the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
 | `src/components/pricing/PlanFinder.tsx` | "Not sure which one fits?" under the offers (the pricing hero links to it): up to three questions (`PLAN_FINDER` in `content.ts`), ending on one offer with its own button and why (`PLAN_RESULTS`; `{asks}` is `freeScanAsks()`). Answers are buttons, nothing is sent; focus follows each step. A new offer needs a path here and a result. |
-| `src/components/home/Hero.tsx` | The first screen: "New" pill → headline ("Be the business AI recommends.") → the free scan card (above the fold on every screen size) on the left, `HeroPhone` on the right. **No entrance animation**: it is server-rendered and visible at first paint (an old one left phones blank for ~3s until JavaScript loaded); the motion lives in the phone. The handwritten "free, 30 seconds" note uses Caveat, self-hosted in `src/app/fonts/` (OFL) and loaded only by the home page. While a scan is on screen (`data-scan="on"`) the headline and phone step aside and the card takes the hero; each time a scan starts, the hero scrolls the card under the nav unless it is already there. |
+| `src/components/home/Hero.tsx` | The first screen: "Sample" pill → headline ("Be the business AI recommends.") → the free scan card (above the fold on every screen size) on the left, `HeroPhone` on the right. **No entrance animation**: it is server-rendered and visible at first paint (an old one left phones blank for ~3s until JavaScript loaded); the motion lives in the phone. The handwritten "free, 30 seconds" note uses Caveat, self-hosted in `src/app/fonts/` (OFL) and loaded only by the home page. While a scan is on screen (`data-scan="on"`) the headline and phone step aside and the card takes the hero; each time a scan starts, the hero scrolls the card under the nav unless it is already there. |
 | `src/components/home/HeroPhone.tsx` | The hero picture: an ink phone on a lime sticker card (the card is the frame's two-layer `box-shadow`) asking an AI assistant for a local business, playing a 14s CSS loop: the question typed, the assistant thinking, the answer naming three others one by one and a red alert that yours is missing (`--danger`, the only red on the page), then after the fix: yours named second, lifted and highlighted, a "Named, after the fix" sticker popping out of the screen's left edge with a burst, and Via switching from `scan` to `celebrate` (two stacked Vias, crossfaded in the loop). The resting state of every part is the answer after the fix, sticker and celebrating Via included. Each loop asks for a different trade (`TRADES` in `src/lib/hero-trades.ts`, shared with the home page's share picture: dentist, family lawyer, place to eat, roofer), switched on the screen's `animationiteration` while it is faded out (an event that comes more than 250ms into the loop, as after a background tab, is ignored, so the words never change in view; the answer's rows are keyed by place, not name, so a new trade never restarts their entrance out of step), so the hero never reads as one trade's site. "Before" / "After the fix" (`aria-pressed`) hold one answer; paused off screen; under reduced motion nothing moves and it rests on the first trade's answer after the fix. Every name is made up and it says so. |
 | `src/app/page.tsx` | Home, in the "bright and friendly" look (Dec 2026): hero → the problem ("Ten links became one answer.", `OneAnswer`, played once when 60% of it is in view: a search page whose search box lights up while its ten links feed into it, a "10 links" sticker that pops to "1 answer", then one assistant's answer card naming three made-up plumbers one by one and a red alert, with a shake, that "Your company" is not in it; the page and the answer share one grid cell so nothing below moves; only uniform transforms and fades, never a squash, which distorts the text; "Play again" rewinds and replays; under reduced motion it rests on the answer) → `HowItWorks` (scan, audit, fix: three real steps, the free scan's reach from `freeScanAsks()`, then the film) → `WhatYouGet` (a sticker card built from `SAMPLE_AUDIT`: score, share of voice, the first fixes) → `WhoItsFor` (seven trades, each with its `TradeArt` drawing, linking to `/for/<trade>`) → `PricingPreview` (three offers from `OFFERS`) → five FAQs (`HOME_FAQS`) → `HomeCta`. Its look is the `BRIGHT HOMEPAGE` block at the end of `globals.css`: `.hm-*` bands with ink rules, white sticker cards with a 2px ink border and a hard ink shadow, Bricolage 800 headings. Copy is `WHO_FOR`, `AUDIT_GETS`, `HOME_FAQS` in `content.ts`. |
 | `src/lib/share-card.tsx` + `src/lib/share-cards.ts` + every `opengraph-image.tsx` | Share pictures: what a link shows in WhatsApp, LinkedIn, X or Slack. Every public page has its own `opengraph-image.tsx` (the root one is the home page's, and the default for pages without one: thanks, a customer's audit). `share-cards.ts` holds each card's words (the page's own heading, prices from `OFFERS`) and its picture: Via in a pose, a trade's drawing, the offers, the three steps, the sample audit, or the home page's example answer (`hero-trades.ts`). `share-card.tsx` draws them all alike at 1200×630 with `ImageResponse`: paper, the site's fonts (read from `src/lib/pdf/fonts`), sticker cards, an ink rule along the bottom. Drawn at build (the `[slug]` ones list their own `generateStaticParams`); only `/r/[token]`'s is drawn on request, so `next.config.ts` traces the fonts for it. Satori draws them: every `div` with more than one child needs `display: flex`, `transform: none` is refused (leave the key out), and the trade drawings go in as SVG data URIs, never with CSS variables. The e2e checks that each page's title and picture are its own. |

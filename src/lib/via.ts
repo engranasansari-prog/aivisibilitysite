@@ -13,8 +13,8 @@
 
 export type ViaPose = "wave" | "scan" | "celebrate" | "think" | "lost" | "avatar";
 
-const INK = "#15171c";
-const LIME = "#c8ff4d";
+const INK = "#0f172a";
+const LIME = "#c4b5fd";
 
 const BODY =
   "M92 52 H150 A46 46 0 0 1 196 98 V124 A46 46 0 0 1 150 170 H114 L74 202 L94 170 H92 A46 46 0 0 1 46 124 V98 A46 46 0 0 1 92 52 Z";

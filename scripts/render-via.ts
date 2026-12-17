@@ -53,7 +53,7 @@ for (const j of jobs) {
   const page = await browser.newPage({ viewport: { width: 32, height: 32 }, deviceScaleFactor: 3 });
   await page.setContent(
     `<!doctype html><html><body style="margin:0;background:transparent"><div id="m" style="position:relative;width:32px;height:32px">` +
-      `<div style="position:absolute;left:0;top:0;box-sizing:border-box;width:30px;height:30px;border-radius:9px;background:#c8ff4d;` +
+      `<div style="position:absolute;left:0;top:0;box-sizing:border-box;width:30px;height:30px;border-radius:9px;background:#c4b5fd;` +
       `border:2px solid #15171c;box-shadow:2px 2px 0 #15171c;display:flex;align-items:center;justify-content:center">` +
       `${markSvgDocument(26)}</div></div></body></html>`,
   );

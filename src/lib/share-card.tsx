@@ -25,13 +25,13 @@ import { viaSvgDocument, type ViaPose } from "@/lib/via";
  * `next.config.ts` traces the fonts for that route.
  */
 
-export const INK = "#15171c";
-export const MUTED = "#5b6069";
-export const PAPER = "#f7f5f0";
-export const LIME = "#c8ff4d";
-export const LIME_SOFT = "#e9ffb0";
+export const INK = "#0f172a";
+export const MUTED = "#475569";
+export const PAPER = "#f8fafc";
+export const LIME = "#c4b5fd";
+export const LIME_SOFT = "#ede9fe";
 const WHITE = "#ffffff";
-const FAINT = "rgba(21,23,28,0.08)";
+const FAINT = "rgba(15, 23, 42,0.08)";
 
 /* ---------- fonts: the site's own, from the files the audit PDF uses ---------- */
 

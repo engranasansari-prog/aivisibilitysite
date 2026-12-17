@@ -54,7 +54,7 @@ export default function Hero({
       <div className="hx-layout">
         <div className="hx-copy">
           <Link href="/sample-audit" className="hx-announce">
-            <span className="hx-new">New</span>
+            <span className="hx-new">Sample</span>
             <span>See why AI picks your competitors</span>
           </Link>
           <h1 id="hero-title" className="hx-title">
@@ -67,17 +67,6 @@ export default function Hero({
         </div>
 
         <div ref={cardRef} id="scan" className="hx-scan">
-          {/* A note in the margin, in handwriting: the one bit of personality
-              the dashboard tools don't have. Says nothing the card doesn't. */}
-          {!scanning && (
-            <span className="hand-note" aria-hidden="true">
-              free, 30 seconds
-              <svg width="38" height="34" viewBox="0 0 54 46" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M50 6C36 6 20 14 14 34" />
-                <path d="M7 26l7 9 9-5" />
-              </svg>
-            </span>
-          )}
           <ScanCard connected={connected} emailOn={emailOn} freeNames={freeNames} onPhase={setPhase} />
         </div>
 

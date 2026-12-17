@@ -12,9 +12,9 @@ export function ownerPage(title: string, body: string, status = 200): Response {
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>${esc(title)} · ${esc(BRAND)}</title></head>
-<body style="margin:0;background:#f7f5f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#15171c;">
+<body style="margin:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
 <main style="max-width:560px;margin:0 auto;padding:56px 20px;">
-<div style="font-size:17px;font-weight:800;margin-bottom:22px;">${esc(BRAND_SHORT)} <span style="background:#c8ff4d;padding:1px 5px;border-radius:4px;">AI</span></div>
+<div style="font-size:17px;font-weight:800;margin-bottom:22px;">${esc(BRAND_SHORT)} <span style="background:#c4b5fd;padding:1px 5px;border-radius:4px;">AI</span></div>
 <div style="background:#fff;border:1px solid #e6e2d8;border-radius:16px;padding:28px 26px;">
 <h1 style="font-size:23px;line-height:1.25;margin:0 0 14px;">${esc(title)}</h1>${body}</div></main></body></html>`,
     { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
@@ -42,4 +42,4 @@ export const confirmButton = (action: string, token: string, label: string, extr
   `<form method="post" action="${esc(action)}"><input type="hidden" name="t" value="${esc(token)}">${Object.entries(extra)
     .map(([k, v]) => `<input type="hidden" name="${esc(k)}" value="${esc(v)}">`)
     .join("")}
-<button type="submit" style="margin-top:8px;background:#15171c;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">${esc(label)}</button></form>`;
+<button type="submit" style="margin-top:8px;background:#0f172a;color:#fff;border:0;border-radius:11px;padding:14px 22px;font-size:15px;font-weight:700;cursor:pointer;">${esc(label)}</button></form>`;

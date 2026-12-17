@@ -25,17 +25,17 @@ import { SITE_URL } from "@/lib/site";
  */
 
 const C = {
-  ink: "#15171c",
-  body: "#3d424b",
+  ink: "#0f172a",
+  body: "#334155",
   muted: "#545a66",
   faint: "#646974",
   line: "#e6e2d8",
-  lime: "#c8ff4d",
-  limeInk: "#3f6212",
+  lime: "#c4b5fd",
+  limeInk: "#5b21b6",
   limeSoft: "#eefbd3",
   grey: "#f1efea",
-  paper: "#f7f5f0",
-  bar: "#767c86",
+  paper: "#f8fafc",
+  bar: "#7b8799",
   badBg: "#fde8e4",
   badInk: "#9f2d1b",
 };
