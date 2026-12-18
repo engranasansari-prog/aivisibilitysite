@@ -8,14 +8,16 @@ import { BRAND } from "@/lib/theme";
  * assistant for a local business (the question flips through a plumber, a
  * lawyer and a roofer before it lands on a dentist), the answer leaves the
  * business out, then the free scan, the audit and the fixes, and the same
- * question answered with the business named. Via tells it; every business in
- * it is made up and the film says so.
+ * question answered with the business named. Via tells it, out loud: a
+ * narrator's voice, with Via's mouth moving to it; every business in it is
+ * made up and the film says so.
  *
  * It never plays by itself, on any screen: the visitor presses play, and only
  * then is the video fetched (`preload="none"`). Until then a still from the
  * film stands in, loaded lazily. play() is called inside the click, so phones
- * allow it with sound. The words are drawn in the film, so it works muted; the
- * music has no words, so there is nothing to caption. Screen readers get the
+ * allow it with sound. The key words are drawn in the film, so it works
+ * muted; the narration has a captions track (`explainer.vtt`, off by
+ * default, made from the voiceover's own timings). Screen readers get the
  * story as text.
  *
  * Made with the animation-studio skill: sources and how to rebuild them are in
@@ -52,6 +54,7 @@ export default function ExplainerFilm({ price }: { price: string }) {
           {/* H.264 first (Chrome, Safari, Edge, Firefox); VP9 for browsers built without it */}
           <source src="/media/explainer.mp4" type="video/mp4" />
           <source src="/media/explainer.webm" type="video/webm" />
+          <track kind="captions" src="/media/explainer.vtt" srcLang="en" label="English" />
         </video>
         {state !== "playing" && (
           <button type="button" className="film-start" onClick={play} disabled={state === "loading"}>
@@ -86,7 +89,7 @@ export default function ExplainerFilm({ price }: { price: string }) {
         )}
       </div>
       <figcaption className="film-cap">
-        An animated example. The words are on screen, so it works with the sound off. Every business in it is made up.
+        An animated example, narrated. The key words are on screen too, so it works with the sound off. Every business in it is made up.
       </figcaption>
       <p id="film-story" className="sr-only">
         Someone asks an AI assistant for the best plumber, lawyer, roofer, then dentist near them. The answer names three
