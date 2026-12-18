@@ -989,6 +989,60 @@ Sitemap: https://${SITE}/sitemap.xml
     }
   }
 
+  {
+    // A site that turns us away (403 to everything), seen three ways:
+    // nothing archived (the finding), an archived copy, and pasted code.
+    const { createRequire, syncBuiltinESMExports } = await import("node:module");
+    const dnsP = createRequire(import.meta.url)("node:dns/promises") as { lookup: (...a: unknown[]) => Promise<unknown> };
+    const realLookup = dnsP.lookup;
+    // archive.org has no DNS in this sandbox: answer with a public test address.
+    dnsP.lookup = async (host: unknown, ...rest: unknown[]) =>
+      /archive\.org$/.test(String(host)) ? [{ address: "198.51.100.7", family: 4 }] : realLookup(host, ...rest);
+    syncBuiltinESMExports();
+    const siteFetch = globalThis.fetch;
+    const homeHtml = pages["/"];
+    let archived = false;
+    const archiveUrls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const u = new URL(String(input));
+      if (u.hostname === "archive.org") {
+        archiveUrls.push(u.toString());
+        return new Response(
+          JSON.stringify({ archived_snapshots: archived ? { closest: { available: true, status: "200", timestamp: "20261102093000", url: "x" } } : {} }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }
+      if (u.hostname === "web.archive.org") {
+        archiveUrls.push(u.toString());
+        return new Response(homeHtml, { headers: { "content-type": "text/html; charset=utf-8" } });
+      }
+      return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
+    }) as typeof fetch;
+
+    const none = await schemaCheck(SITE);
+    check("a site that refuses us, with no public copy, says it was blocked", "error" in none && none.blocked, 403);
+    check("…and says what to do instead", "error" in none && /Paste your page/.test(none.error), true);
+
+    archived = true;
+    const fromCopy = await schemaCheck(SITE);
+    check("…with a public copy, the check runs on the Internet Archive's copy", "error" in fromCopy ? fromCopy.error : fromCopy.source, { kind: "archive", date: "2026-11-02", refused: 403 });
+    check("…asking for the snapshot's original HTML (id_), never the archive's wrapped page", archiveUrls.some((x) => x.includes("/web/20261102093000id_/https://")), true);
+    check("…and the result points at the real site, not the archive", "error" in fromCopy ? "" : fromCopy.url, `https://${SITE}/`);
+    const llmsCopy = await llmsDraft(SITE);
+    check("the llms.txt draft from the copy links to the real site", "error" in llmsCopy ? llmsCopy.error : llmsCopy.draft.includes("web.archive.org"), false);
+    const walledCrawl = await crawlerCheck(SITE);
+    check("the crawler check never reads the copy: it is about the live site", "error" in walledCrawl ? walledCrawl.error : walledCrawl.home.status, null);
+
+    const pastedSchema = await schemaCheck(SITE, homeHtml);
+    check("pasted code is checked like the live page", "error" in pastedSchema ? pastedSchema.error : [pastedSchema.source?.kind, pastedSchema.business?.types], ["pasted", ["Plumber"]]);
+    const notHtml = await llmsDraft(SITE, "hello, this is not a page");
+    check("pasted text that isn't a page's code is refused in plain words", "error" in notHtml && /View page source/.test(notHtml.error), true);
+
+    globalThis.fetch = siteFetch;
+    dnsP.lookup = realLookup;
+    syncBuiltinESMExports();
+  }
+
   const sc = await schemaCheck(SITE);
   fixtures.schema = sc;
   if ("error" in sc) {

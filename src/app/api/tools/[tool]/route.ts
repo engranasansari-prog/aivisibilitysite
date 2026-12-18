@@ -1,18 +1,22 @@
 import { NextResponse } from "next/server";
 import { normalizeDomain } from "@/lib/scan/engine";
 import { cached, refuse } from "@/lib/tools/guard";
-import { crawlerCheck, isToolError, llmsDraft, schemaCheck } from "@/lib/tools/run";
+import { PASTE_MAX, crawlerCheck, isToolError, llmsDraft, schemaCheck } from "@/lib/tools/run";
 
 /**
  * POST /api/tools/{crawlers|llms|schema}  { domain }
  *
  * The free tools. Each reads the visitor's site (robots.txt, the homepage,
  * the pages it links to) and costs nothing: no assistant is asked.
+ *
+ * The llms.txt and schema tools also take `html`: the homepage's code,
+ * pasted by an owner whose site turns our checker away. It is read, never
+ * stored or cached.
  */
 
 export const maxDuration = 30;
 
-const TOOLS: Record<string, (domain: string) => Promise<unknown>> = {
+const TOOLS: Record<string, (domain: string, pasted?: string) => Promise<unknown>> = {
   crawlers: crawlerCheck,
   llms: llmsDraft,
   schema: schemaCheck,
@@ -25,7 +29,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ tool: string }
   const refused = refuse(req);
   if (refused) return refused;
 
-  let body: { domain?: unknown };
+  let body: { domain?: unknown; html?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -34,8 +38,18 @@ export async function POST(req: Request, ctx: { params: Promise<{ tool: string }
   const domain = normalizeDomain(body.domain);
   if (!domain) return NextResponse.json({ error: "Enter a website address, like yourbusiness.com." }, { status: 422 });
 
+  const pasted = typeof body.html === "string" && body.html.trim() ? body.html : null;
+  if (pasted && tool === "crawlers") {
+    return NextResponse.json({ error: "The crawler check has to ask your live site, so it can’t use pasted code." }, { status: 422 });
+  }
+  if (pasted && pasted.length > PASTE_MAX) {
+    return NextResponse.json({ error: "That’s more than a homepage’s worth of code. Paste only the page’s source." }, { status: 413 });
+  }
+
   try {
-    const result = await cached(`${tool}:${domain}`, () => run(domain), (v) => !isToolError(v));
+    const result = pasted
+      ? await run(domain, pasted)
+      : await cached(`${tool}:${domain}`, () => run(domain), (v) => !isToolError(v));
     return NextResponse.json(result, { status: isToolError(result) ? 422 : 200 });
   } catch (err) {
     console.error(`[tools] ${tool} failed for ${domain}`, err);

@@ -668,6 +668,31 @@ async function leadStep(name, fn) {
       const code = await p.locator(".tl-result pre").first().innerText();
       if (!code.includes("application/ld+json")) throw new Error("no ready-to-paste block");
     });
+    await step("tools: a site that blocks us gets the finding, and pasted code still gets a result", async () => {
+      await p.unroute("**/api/tools/schema");
+      let sent = null;
+      await p.route("**/api/tools/schema", async (r) => {
+        const body = r.request().postDataJSON();
+        if (!body.html) return r.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ error: "peak.example turned our checker away (error 403). Paste your page’s code below instead, or see what the block means for AI.", blocked: 403 }) });
+        sent = body;
+        return r.fulfill(json({ ...fx.schema, source: { kind: "pasted" } }));
+      });
+      await p.goto(BASE + "/tools/schema-checker", { waitUntil: "networkidle" });
+      await p.locator(".tl-form input").fill("peak.example");
+      await p.locator(".tl-form button").click();
+      await p.waitForSelector(".tl-blocked", { timeout: 10000 });
+      const finding = await p.locator(".tl-blocked").innerText();
+      if (!/hiding from AI/.test(finding)) throw new Error("no finding: " + finding.slice(0, 80));
+      if (!(await p.locator('.tl-blocked a[href^="/order"]').count())) throw new Error("the finding doesn't lead to the audit");
+      if (!(await p.locator(".tl-paste-box").isVisible())) throw new Error("the paste box didn't open");
+      await p.locator(".tl-paste-box").fill("<html><head><title>Peak</title></head><body>hi</body></html>");
+      await p.locator('.tl-paste button[type="submit"]').click();
+      await p.waitForSelector(".tl-result", { timeout: 10000 });
+      if (!sent || sent.domain !== "peak.example" || !sent.html.includes("<title>Peak")) throw new Error("pasted code not sent");
+      const note = await p.locator(".tl-result-wrap > .tl-callout").innerText();
+      if (!/code you pasted/.test(note)) throw new Error("result doesn't say it came from pasted code");
+      return "finding → audit link → paste → result";
+    });
     await p.unroute("**/api/tools/crawlers");
     await p.unroute("**/api/tools/llms");
     await p.unroute("**/api/tools/schema");
@@ -1053,10 +1078,11 @@ async function leadStep(name, fn) {
   for (const r of results) console.log(`${r.pass ? "  ✓" : "  ✗"} ${r.name}${r.detail ? "  — " + r.detail : ""}`);
   console.log(`\n${pass}/${results.length} passed`);
   // A 404 page is *supposed* to log its own 404 — that one is the test.
-  // So is the 422 the scan and the crawler check answer to "not a domain".
-  const uniqErr = [...new Set(consoleErrors)].filter((x) => !x.startsWith("/nope-nope:") && !/^\/(tools\/ai-crawler-checker)?: Failed to load resource: .*status of 422/.test(x));
+  // So is the 422 the scan and the crawler check answer to "not a domain",
+  // and the schema checker's to a site that turned it away.
+  const uniqErr = [...new Set(consoleErrors)].filter((x) => !x.startsWith("/nope-nope:") && !/^\/(tools\/(ai-crawler-checker|schema-checker))?: Failed to load resource: .*status of 422/.test(x));
   console.log(`console errors: ${uniqErr.length ? "\n    " + uniqErr.slice(0, 12).join("\n    ") : "none"}`);
-  const uniqReq = [...new Set(failedReqs)].filter((x) => !/nope|this-does-not-exist|^422 \/api\/(scan|tools\/crawlers)$/.test(x));
+  const uniqReq = [...new Set(failedReqs)].filter((x) => !/nope|this-does-not-exist|^422 \/api\/(scan|tools\/(crawlers|schema))$/.test(x));
   console.log(`failed requests: ${uniqReq.length ? "\n    " + uniqReq.slice(0, 12).join("\n    ") : "none"}`);
   await b.close();
   process.exit(pass === results.length ? 0 : 1);
