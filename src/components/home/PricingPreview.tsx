@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
+import SpotIcon, { type SpotIconName } from "@/components/art/SpotIcon";
 
 /**
  * The three prices, on the homepage: a visitor shouldn't have to leave it to
@@ -10,6 +11,7 @@ import { REFUND_DAYS } from "@/lib/legal";
  */
 
 const SHOWN = ["scan", "audit", "done-for-you"] as const;
+const ICON: Record<(typeof SHOWN)[number], SpotIconName> = { scan: "gift", audit: "report", "done-for-you": "team" };
 const PER: Record<string, string> = { "one-time": "paid once", "per month": "a month" };
 
 const Tick = () => (
@@ -35,6 +37,7 @@ export default function PricingPreview() {
             <div key={o.id} className={o.featured ? "hm-price hm-price-star" : "hm-price"}>
               {o.featured && <span className="hm-price-flag">Best place to start</span>}
               <div className="hm-price-top">
+                <SpotIcon name={ICON[o.id as (typeof SHOWN)[number]]} size={60} className="hm-price-icon" />
                 <h3>{o.name}</h3>
                 <span className="hm-price-amount">
                   <span>{o.price}</span>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SpotIcon, { type SpotIconName } from "@/components/art/SpotIcon";
 import type { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd, serviceCatalogueLd, serviceLd } from "@/lib/jsonld";
@@ -13,6 +14,15 @@ export const metadata: Metadata = {
   title: "AI SEO Services for Small Businesses",
   description:
     "Built for small businesses: dentists, plumbers, law firms, restaurants and shops. If your customers ask AI who to choose, we make sure you're the answer.",
+};
+
+const SOLUTION_ICON: Record<string, SpotIconName> = {
+  local: "store",
+  practices: "listing",
+  "home-services": "pin",
+  ecommerce: "gift",
+  saas: "schema",
+  agencies: "agency",
 };
 
 export default function SolutionsPage() {
@@ -77,6 +87,7 @@ export default function SolutionsPage() {
               scrollMarginTop: 110,
             }}
           >
+            <SpotIcon name={SOLUTION_ICON[s.slug] ?? "store"} size={64} className="pl-icon" />
             <h2
               style={{
                 fontFamily: "var(--font-display)",

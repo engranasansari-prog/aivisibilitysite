@@ -3,7 +3,7 @@ import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import Eyebrow from "@/components/motion/Eyebrow";
 import Reveal from "@/components/motion/Reveal";
-import ToolIcon from "@/components/tools/ToolIcon";
+import SpotIcon from "@/components/art/SpotIcon";
 import FaqList from "@/components/pricing/FaqList";
 import { HUB_FAQS } from "@/lib/content";
 import { breadcrumbLd, faqLd } from "@/lib/jsonld";
@@ -36,8 +36,8 @@ export default function ToolsIndex() {
         <div className="tl-grid tl-grid-3">
           {TOOLS.map((t) => (
             <Link key={t.id} href={`/tools/${t.slug}`} className="tl-tool-card card-hover">
-              <span className="tl-tool-icon">
-                <ToolIcon id={t.id} />
+              <span className="tl-tool-pic">
+                <SpotIcon name={({ crawlers: "robot", llms: "file", schema: "schema" } as const)[t.id]} size={84} />
               </span>
               <span className="tl-tool-name">{t.name}&nbsp;→</span>
               <span>{t.short}</span>

@@ -10,6 +10,8 @@ import TradeHero from "@/components/industry/TradeHero";
 import Eyebrow from "@/components/motion/Eyebrow";
 import FaqList from "@/components/pricing/FaqList";
 import { AUDIT_GETS } from "@/lib/content";
+import SpotIcon from "@/components/art/SpotIcon";
+import PlayInView from "@/components/motion/PlayInView";
 import { INDUSTRIES, faqsFor, industryBySlug, type Industry } from "@/lib/industries";
 import { faqLd } from "@/lib/jsonld";
 import { mailMode } from "@/lib/mail-config";
@@ -125,10 +127,35 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
             </li>
           ))}
         </ul>
-        <p className="tr-sources">
-          <strong>Where the answers come from.</strong> {i.sources} Every assistant, city and question differs, which
-          is why we measure rather than guess.
-        </p>
+        <div className="tr-src">
+          <PlayInView className="tr-src-art">
+            <ul className="tr-src-list" aria-hidden="true">
+              {i.cites.map((c, n) => (
+                <li key={c} style={{ animationDelay: `${150 + n * 110}ms` }}>
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <svg className="tr-src-wires" viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true">
+              {i.cites.map((c, n) => (
+                <path key={c} d={`M0 ${20 + n * 40} C 30 ${20 + n * 40}, 30 100, 60 100`} pathLength={1} style={{ animationDelay: `${500 + n * 90}ms` }} />
+              ))}
+            </svg>
+            <div className="tr-src-answer" aria-hidden="true">
+              <span className="tr-src-ai">
+                <SpotIcon name="sparkle" size={34} disc={false} />
+                One AI answer
+              </span>
+              <span className="tr-src-line" />
+              <span className="tr-src-line tr-src-short" />
+              <span className="tr-src-you">Your business?</span>
+            </div>
+          </PlayInView>
+          <p className="tr-sources">
+            <strong>Where the answers come from.</strong> {i.sources} Every assistant, city and question differs, which
+            is why we measure rather than guess.
+          </p>
+        </div>
       </section>
 
       <section className="tr-section" aria-labelledby="why-title">
@@ -143,7 +170,8 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
         </div>
         <div className="tl-grid tl-grid-3">
           {i.why.map((w) => (
-            <div key={w.title} className="tl-check-card">
+            <div key={w.title} className="tl-check-card tl-icon-card">
+              <SpotIcon name={w.icon} size={64} />
               <h3>{w.title}</h3>
               <p>{w.body}</p>
             </div>
@@ -186,7 +214,8 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
           </div>
           <div className="tl-grid tl-grid-3">
             {AUDIT_GETS.map((g) => (
-              <div key={g.title} className="tl-check-card">
+              <div key={g.title} className="tl-check-card tl-icon-card tl-icon-row">
+                <SpotIcon name={g.icon} size={52} />
                 <h3>{g.title}</h3>
                 <p>{g.body}</p>
               </div>
