@@ -16,6 +16,9 @@ Key facts:
   name); a fact-check across all four; fixes written out (llms.txt, JSON-LD,
   five FAQ answers); share of voice against up to five competitors; a 30-day
   re-check.
+- Monitor ($39/month, paid month by month): the same ten questions to all
+  four assistants every month, a report on what moved, an alert when a
+  competitor overtakes the business, and what to fix next.
 - Done-for-you ($499/month, month to month): the fixes made for you, with a
   monthly re-audit.
 - Agencies: white-label audits and fixes, custom pricing.
@@ -28,6 +31,7 @@ Key facts:
 - [Platform](/platform): what we measure, the fixes, and how an engagement runs
 - [Solutions](/solutions): by type of business
 - [Pricing](/pricing): free scan, the $199 audit, done-for-you, agencies
+- [Monitor](/monitor): the $39-a-month plan, the audit's questions asked again every month
 - [Sample audit](/sample-audit): a complete example of the $199 audit
 - [Compare](/compare): TownTalk AI beside HubSpot's AI Search Grader, BrightLocal and Otterly.AI, with sources
 - [Company](/company): who we are, brand facts and what we do not claim

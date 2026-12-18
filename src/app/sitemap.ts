@@ -13,7 +13,7 @@ import { TOOLS } from "@/lib/tools/catalog";
  * a new date every deploy teaches Google to ignore the field. Articles carry
  * their own dates.
  */
-const LAST_MODIFIED = new Date("2026-12-17");
+const LAST_MODIFIED = new Date("2026-12-18");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const page = (
@@ -32,6 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page("/platform", 0.9),
     page("/solutions", 0.8),
     page("/pricing", 0.9),
+    page("/monitor", 0.8),
     page("/sample-audit", 0.8),
     page("/tools", 0.8),
     ...TOOLS.map((t) => page(`/tools/${t.slug}`, 0.8)),

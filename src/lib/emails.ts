@@ -7,6 +7,7 @@ import { SITE_URL } from "./site";
 import { BRAND, BRAND_SHORT } from "./theme";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "./order";
 import type { Mail } from "./mail";
+import type { MonthEntry } from "./monitor/plans";
 
 /**
  * The two emails the site sends: a visitor's report, and a lead notification
@@ -444,6 +445,37 @@ export function orderConfirmationEmail(
 }
 
 /**
+ * A short note to a customer: Monitor's sign-up, pause and cancel messages.
+ * Paragraphs are trusted HTML: escape anything from a visitor first.
+ */
+export function customerNoteEmail(
+  to: string,
+  n: { subject: string; eyebrow: string; title: string; paragraphs: string[]; action?: { href: string; label: string } },
+): Mail {
+  const body = `${eyebrow(n.eyebrow)}
+<div style="font-size:24px;font-weight:800;letter-spacing:-0.01em;color:${C.ink};margin:0 0 14px;">${esc(n.title)}</div>
+${n.paragraphs.map((t) => `<p style="font-size:15.5px;line-height:1.65;color:${C.ink};margin:0 0 12px;">${t}</p>`).join("\n")}
+${n.action ? button(n.action.href, n.action.label) : ""}`;
+  const strip = (h: string) => h.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const text = [n.title, "", ...n.paragraphs.map(strip), ...(n.action ? ["", `${n.action.label} ${n.action.href}`] : [])].join("\n\n");
+  return { to, subject: n.subject, html: shell(n.subject, body, "Questions? Just reply to this email — it reaches a person."), text };
+}
+
+/** What a customer gets the moment they sign up for Monitor: the payment link is coming. */
+export function monitorSignupEmail(to: string, domain: string, price: string): Mail {
+  return customerNoteEmail(to, {
+    subject: `Monitor for ${domain}: payment link on its way`,
+    eyebrow: "Monitor",
+    title: "Thank you. You’re signed up.",
+    paragraphs: [
+      `We’ve got your Monitor sign-up for <strong>${esc(domain)}</strong>: every month, ten real buyer questions put to ChatGPT, Google Gemini, Claude and Grok, and a report on what moved and who passed you.`,
+      `Within ${PAYMENT_LINK_WITHIN} we’ll email you a secure ${esc(PAYMENT_LINK_FROM)} payment link for the first month (${esc(price)}). Pay by card or bank transfer, no account needed. Your first report arrives within 24 hours of payment.`,
+      `After that we send a payment link each month, a few days before your next report. Nothing renews by itself, and you can stop any time.`,
+    ],
+  });
+}
+
+/**
  * A short note to the owner about something that needs a person, such as the
  * scan alerts in lib/alerts.ts. Plain rows and sentences, one optional button.
  */
@@ -500,16 +532,16 @@ const pill = (label: string, tone: "good" | "bad" | "plain") =>
   }">${esc(label)}</span>`;
 
 /** Then vs now, on a 30-day re-check. */
-function progressHtml(a: AuditReport, namedAnswers: number): string {
+function progressHtml(a: AuditReport, namedAnswers: number, monthly = false): string {
   const p = a.previous;
   if (!p) return "";
   const diff = a.score - p.score;
   const sign = diff > 0 ? `+${diff}` : String(diff);
-  return `${heading("30 days on: what moved")}
+  return `${heading(monthly ? "Since last month" : "30 days on: what moved")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding:8px 0;border-bottom:1px solid ${C.line};font-size:14px;color:${C.muted};">Score</td><td align="right" style="padding:8px 0;border-bottom:1px solid ${C.line};font-size:15px;font-weight:800;">${p.score} → ${a.score} <span style="color:${diff >= 0 ? C.limeInk : "#9f2d1b"};">(${sign})</span></td></tr>
 <tr><td style="padding:8px 0;font-size:14px;color:${C.muted};">Answers that named you</td><td align="right" style="padding:8px 0;font-size:15px;font-weight:800;">${p.namedAnswers} of ${p.answersRead} → ${namedAnswers} of ${a.answersRead}</td></tr>
-</table>${small(`First audit: ${esc(new Date(p.at).toUTCString().slice(5, 16))}. Same questions, same assistants.`, "margin-top:8px;")}`;
+</table>${small(`${monthly ? "Last report" : "First audit"}: ${esc(new Date(p.at).toUTCString().slice(5, 16))}. Same questions, same assistants.`, "margin-top:8px;")}`;
 }
 
 /** The citation gap: the pages behind the answers, and who they name. */
@@ -595,6 +627,55 @@ ${k.missingFacts.length ? `<div style="font-size:14.5px;font-weight:700;color:${
 }
 
 /** The paid audit, as the customer receives it. */
+/** What a Monitor month adds to the audit email. */
+export type MonitorMonth = {
+  /** The plan's first report: the starting point, nothing to compare yet. */
+  first: boolean;
+  /** Competitors who passed the customer this month (lib/monitor/run.ts). */
+  overtaken: string[];
+  /** Every month so far, this one last. */
+  history: MonthEntry[];
+  /** "18 January 2027" */
+  nextReport: string;
+  /** The customer's plan page: history and cancel. */
+  dashboardUrl: string | null;
+};
+
+function monitorTopHtml(a: AuditReport, m: MonitorMonth): string {
+  const alert = m.overtaken.length
+    ? `<div style="margin:22px 0 0;padding:14px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;">
+<div style="font-size:15px;font-weight:800;color:#9f2d1b;margin:0 0 4px;">${esc(m.overtaken.join(", "))} overtook you this month</div>
+<div style="font-size:14px;line-height:1.55;color:${C.ink};">${m.overtaken.length === 1 ? "It was" : "They were"} named in more of the answers than ${esc(a.brand)} this month, and ${m.overtaken.length === 1 ? "wasn’t" : "weren’t"} last month. The fix plan below shows what to change.</div></div>`
+    : "";
+  const intro = m.first
+    ? small(
+        `Welcome to Monitor. This first report is your starting point. On <strong style="color:${C.ink};">${esc(m.nextReport)}</strong> we ask the same ten questions again and show you what moved, and so on every month.`,
+        "margin-top:16px;",
+      )
+    : "";
+  return alert + intro;
+}
+
+function historyHtml(history: MonthEntry[]): string {
+  if (history.length < 2) return "";
+  const rows = history
+    .slice(-6)
+    .map((h, i, all) => {
+      const last = i === all.length - 1;
+      return `<tr><td style="padding:7px 0;border-bottom:1px solid ${C.line};font-size:13.5px;color:${C.muted};">${esc(new Date(h.at).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }))}</td>
+<td style="padding:7px 0;border-bottom:1px solid ${C.line};width:100%;padding-left:12px;"><div style="background:${C.grey};border-radius:999px;height:8px;"><div style="width:${Math.max(2, h.score)}%;height:8px;border-radius:999px;background:${last ? C.limeInk : "#94a3b8"};"></div></div></td>
+<td align="right" style="padding:7px 0 7px 12px;border-bottom:1px solid ${C.line};font-size:13.5px;white-space:nowrap;${last ? "font-weight:800;" : ""}color:${C.ink};">${h.score}/100</td></tr>`;
+    })
+    .join("");
+  return `${heading("Month by month")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>`;
+}
+
+function monitorPlanHtml(m: MonitorMonth): string {
+  return `${heading("Your Monitor plan")}${small(
+    `Your next report comes on <strong style="color:${C.ink};">${esc(m.nextReport)}</strong>.${m.dashboardUrl ? " Every month so far is on your plan page, and you can cancel there at any time." : " Reply to this email to cancel at any time."}`,
+  )}${m.dashboardUrl ? `<a href="${esc(m.dashboardUrl)}" style="font-size:14.5px;font-weight:700;color:${C.ink};">Open your plan page →</a>` : ""}`;
+}
+
 export function auditEmail(
   a: AuditReport,
   to: string,
@@ -607,10 +688,16 @@ export function auditEmail(
     pdf?: { filename: string; content: Buffer } | null;
     /** The customer's own review link (lib/review.ts). */
     reviewUrl?: string | null;
+    /** A Monitor month (lib/monitor/run.ts): the same audit, framed as this month's report. */
+    monitor?: MonitorMonth;
   } = {},
 ): Mail {
   const verdict = verdictFor(a);
-  const subject = `Your AI Visibility Audit: ${a.domain} scored ${a.score}/100`;
+  const m = opts.monitor;
+  const month = new Date(a.generatedAt).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const subject = m
+    ? `${m.overtaken.length ? `${m.overtaken[0]} overtook you · ` : ""}${m.first ? "Your first Monitor report" : `Your ${month} AI visibility report`}: ${a.domain} scored ${a.score}/100`
+    : `Your AI Visibility Audit: ${a.domain} scored ${a.score}/100`;
   const namedAnswers = a.grid.flat().filter((c) => c?.named).length;
   const preheader = `${a.brand} was named in ${namedAnswers} of ${a.answersRead} AI answers. ${verdict}`;
   const date = new Date(a.generatedAt).toUTCString().slice(5, 16);
@@ -684,7 +771,7 @@ export function auditEmail(
     )
     .join("");
 
-  const body = `${eyebrow("AI Visibility Audit")}
+  const body = `${eyebrow(m ? `Monitor · ${month}` : "AI Visibility Audit")}
 <div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;color:${C.ink};margin:0;">${esc(a.domain)}</div>
 <div style="font-size:14px;color:${C.faint};margin:4px 0 22px;">${esc(a.brand)}${hasCategory(a.category) ? ` · ${esc(a.category)}` : ""}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -706,7 +793,9 @@ ${opts.viewUrl ? button(opts.viewUrl, "Open your audit online →") : ""}${
         )
       : ""
   }
-${progressHtml(a, namedAnswers)}
+${m ? monitorTopHtml(a, m) : ""}
+${progressHtml(a, namedAnswers, Boolean(m))}
+${m ? historyHtml(m.history) : ""}
 ${heading("How each assistant answered")}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table>
 ${toneSummary ? small(toneSummary, "margin-top:12px;") : ""}
@@ -729,8 +818,9 @@ ${
       )}<a href="${esc(opts.recheckUrl)}" style="font-size:14.5px;font-weight:700;color:${C.ink};">Run my 30-day re-check →</a>`
     : ""
 }
+${m ? monitorPlanHtml(m) : ""}
 ${button(dfy, "Want us to make these fixes? →")}
-<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or reply to this email with any question about your audit.</div>
+<div style="font-size:13.5px;color:${C.faint};margin-top:10px;">Or reply to this email with any question about your ${m ? "report" : "audit"}.</div>
 ${
   opts.reviewUrl
     ? `${heading("How did we do?")}${small(
@@ -739,12 +829,16 @@ ${
     : ""
 }`;
 
-  const footer = `Audit run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. Answers change as the models update${a.previous ? "." : " — that is what the 30-day re-check is for."}`;
+  const footer = m
+    ? `Report run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. You get this because you subscribe to ${esc(BRAND)} Monitor.${m.dashboardUrl ? ` <a href="${esc(m.dashboardUrl)}" style="color:${C.faint};">Manage or cancel your plan</a>.` : " Reply to cancel."}`
+    : `Audit run ${esc(date)} across ${esc(a.results.filter((r) => r.status !== "unavailable").map((r) => r.name).join(", "))}. Answers change as the models update${a.previous ? "." : " — that is what the 30-day re-check is for."}`;
 
   const text = [
-    `AI Visibility Audit: ${a.domain}`,
+    m ? `${BRAND} Monitor, ${month}: ${a.domain}` : `AI Visibility Audit: ${a.domain}`,
     `Score: ${a.score}/100 (${a.grade})`,
     `${a.brand} was named in ${namedAnswers} of ${a.answersRead} answers. ${verdict}`,
+    ...(m?.overtaken.length ? ["", `ALERT: ${m.overtaken.join(", ")} ${m.overtaken.length === 1 ? "was" : "were"} named in more answers than you this month, and ${m.overtaken.length === 1 ? "wasn't" : "weren't"} last month.`] : []),
+    ...(m?.first ? ["", `This is your starting point. Next report: ${m.nextReport}, same questions, same assistants.`] : []),
     ...(opts.viewUrl ? ["", `Open your audit online: ${opts.viewUrl}`] : []),
     ...(opts.pdf ? [`The full audit is attached as a PDF (${opts.pdf.filename}).`] : []),
     "",
@@ -766,8 +860,11 @@ ${
     "SHARE OF VOICE",
     ...a.shareOfVoice.map((s) => `- ${s.name}${s.self ? " (you)" : ""}: ${s.answers} answers (${pct(s.share)})`),
     ...(a.quotes.length ? ["", "WHERE YOU WERE NAMED", ...a.quotes.map((q) => `- ${q.assistant}: "${q.text}"`)] : []),
+    ...(m && m.history.length > 1
+      ? ["", "MONTH BY MONTH", ...m.history.slice(-6).map((h) => `- ${new Date(h.at).toUTCString().slice(8, 16)}: ${h.score}/100, named in ${h.named} of ${h.read}`)]
+      : []),
     ...(a.previous
-      ? ["", "30 DAYS ON", `- Score: ${a.previous.score} → ${a.score}`, `- Answers naming you: ${a.previous.namedAnswers} of ${a.previous.answersRead} → ${namedAnswers} of ${a.answersRead}`]
+      ? ["", m ? "SINCE LAST MONTH" : "30 DAYS ON", `- Score: ${a.previous.score} → ${a.score}`, `- Answers naming you: ${a.previous.namedAnswers} of ${a.previous.answersRead} → ${namedAnswers} of ${a.answersRead}`]
       : []),
     ...(a.sources.length
       ? [
@@ -805,6 +902,7 @@ ${
     ...(opts.recheckUrl ? ["", `YOUR 30-DAY RE-CHECK opens on ${opts.recheckFrom ?? ""}: ${opts.recheckUrl}`] : []),
     "",
     `Want us to make these fixes? ${dfy}`,
+    ...(m ? ["", `Next report: ${m.nextReport}.${m.dashboardUrl ? ` Your history, and cancel any time: ${m.dashboardUrl}` : " Reply to cancel any time."}`] : []),
     ...(opts.reviewUrl ? ["", `HOW DID WE DO? Review your audit in two minutes: ${opts.reviewUrl}`] : []),
   ].join("\n");
 

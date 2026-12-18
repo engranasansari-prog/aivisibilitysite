@@ -1,7 +1,7 @@
 import type { TradeArtName } from "@/components/art/TradeArt";
 import type { Rival } from "@/lib/compare";
 import { RIVALS } from "@/lib/compare";
-import { OFFERS } from "@/lib/content";
+import { MONITOR, OFFERS } from "@/lib/content";
 import type { Industry } from "@/lib/industries";
 import { REFUND_DAYS } from "@/lib/legal";
 import { BRAND } from "@/lib/theme";
@@ -123,6 +123,12 @@ export const PAGE_CARDS = {
     title: "Let’s make you the answer.",
     line: "Tell us where AI leaves you out, and we’ll show you what to fix.",
     art: { kind: "via", pose: "wave" },
+  },
+  "/monitor": {
+    kicker: `Monitor · ${MONITOR.price} a month`,
+    title: "Know the month AI stops naming you.",
+    line: "The same buyer questions to four AI assistants every month, and what moved, emailed to you.",
+    art: { kind: "via", pose: "scan" },
   },
   "/order": {
     kicker: "Order",

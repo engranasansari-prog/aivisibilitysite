@@ -12,7 +12,7 @@ import BrandMark from "./BrandMark";
  * audit from its hero, the sample audit is where it points, and the order
  * and thank-you pages shouldn't pull a buyer anywhere else.
  */
-const NO_STRIP = /^\/($|sample-audit|audit\/|order|thanks)/;
+const NO_STRIP = /^\/($|sample-audit|audit\/|order|thanks|monitor)/;
 
 export default function Nav() {
   const pathname = usePathname();

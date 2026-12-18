@@ -1,10 +1,9 @@
 import Link from "next/link";
 import Stagger from "@/components/motion/Stagger";
-import { MONITOR_SOON, OFFERS } from "@/lib/content";
+import { MONITOR, OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
 import { freeScanAsks } from "@/lib/scan/engine";
 import PlanFinder from "./PlanFinder";
-import WaitlistForm from "./WaitlistForm";
 
 const CheckIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none", marginTop: 2, opacity: 0.8 }} aria-hidden="true">
@@ -19,7 +18,7 @@ const RISK = [
   "Done-for-you is month to month",
 ];
 
-/** The four things you can buy today, a helper to pick one, then the one that's coming. */
+/** The four offers, a helper to pick one, then Monitor, the monthly plan. */
 export default function Offers() {
   return (
     <>
@@ -81,20 +80,35 @@ export default function Offers() {
 
       <PlanFinder asks={freeScanAsks()} />
 
-      <div className="monitor-soon">
+      <div className="monitor-band" id="monitor">
         <div>
-          <div className="offer-tag">Coming soon</div>
+          <div className="offer-tag">{MONITOR.tag}</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap", margin: "8px 0 6px" }}>
-            <span className="offer-name" style={{ margin: 0 }}>
-              {MONITOR_SOON.name}
+            <h2 className="offer-name" style={{ margin: 0 }}>
+              {MONITOR.name}
+            </h2>
+            <span className="offer-price" style={{ fontSize: 30 }}>
+              {MONITOR.price}
             </span>
-            <span style={{ color: "var(--muted)", fontSize: 15 }}>
-              {MONITOR_SOON.price} {MONITOR_SOON.per}
+            <span className="offer-card-per" style={{ fontSize: 15 }}>
+              {MONITOR.per}
             </span>
           </div>
-          <p style={{ color: "var(--muted)", fontSize: 15, lineHeight: 1.6, margin: 0, maxWidth: "52ch" }}>{MONITOR_SOON.pitch}</p>
+          <p className="offer-pitch" style={{ margin: "0 0 18px", maxWidth: "52ch" }}>
+            {MONITOR.pitch}
+          </p>
+          <Link href={MONITOR.href} className="btn btn-primary" data-umami-event="pricing-monitor" style={{ borderRadius: 12, padding: "13px 20px" }}>
+            {MONITOR.cta}&nbsp;→
+          </Link>
         </div>
-        <WaitlistForm />
+        <ul className="offer-features">
+          {MONITOR.features.map((f) => (
+            <li key={f}>
+              <CheckIcon />
+              {f}
+            </li>
+          ))}
+        </ul>
       </div>
     </>
   );

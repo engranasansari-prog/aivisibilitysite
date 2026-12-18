@@ -435,14 +435,51 @@ export const PLAN_RESULTS: Record<Offer["id"], { head: string; why: string }> = 
   },
 };
 
-/** The self-serve subscription. Not built yet, so it takes a waitlist, not money. */
-export const MONITOR_SOON = {
+/**
+ * Monitor, the monthly plan (lib/monitor). Paid by a payment link each month,
+ * like everything else (lib/order.ts), so nothing renews by itself.
+ */
+export const MONITOR = {
   name: "Monitor",
   price: MONITOR_PRICE,
   per: "per month",
-  pitch:
-    "An automatic monthly scan, an emailed report, and an alert when a competitor overtakes you. Join the waitlist and we’ll tell you the day it opens.",
+  tag: "Watch it every month",
+  pitch: "Every month we ask the assistants again and email you what moved, and who passed you.",
+  cta: "Start Monitor",
+  href: "/monitor",
+  features: [
+    "The same 10 buyer questions to ChatGPT, Gemini, Claude and Grok, every month",
+    "Your score, share of voice and every answer, month by month",
+    "An alert at the top when a competitor overtakes you",
+    "What to fix next, from that month’s answers",
+    "By email, as a PDF and on your own plan page",
+    "Paid month by month by payment link: nothing renews by itself",
+  ],
 };
+
+/** /monitor's questions. */
+export const MONITOR_FAQS = [
+  {
+    q: "How is Monitor different from the audit?",
+    a: `The audit is one deep look, once. Monitor runs the same ten questions every month, so you see the trend: whether your fixes are working, and the month a competitor starts getting named instead of you. Each monthly report has the audit’s grid, share of voice and fix plan in it.`,
+  },
+  {
+    q: "How do I pay?",
+    a: `By a secure payment link we email you each month, a few days before your report (card or bank transfer, no account needed). Nothing renews by itself: if you don’t pay a month, Monitor pauses and nothing more is charged.`,
+  },
+  {
+    q: "How do I cancel?",
+    a: "Every report links to your plan page, with a cancel button. Or just reply to any report. Cancelling stops the next report at once, and your earlier reports stay on the page.",
+  },
+  {
+    q: "Why monthly, not daily?",
+    a: "AI answers move with model updates and with what gets published about you, which takes weeks, not hours. A monthly look at forty real answers shows the trend without daily noise, and keeps the price small.",
+  },
+  {
+    q: "When does the first report come?",
+    a: "Within 24 hours of your first payment. It is your starting point; from the next month on, every report shows what moved since the one before.",
+  },
+];
 
 export const FAQS = [
   {
@@ -551,7 +588,7 @@ export const HUB_FAQS: Record<"tools" | "trades" | "compare", { q: string; a: st
   compare: [
     {
       q: "Which tool should a small business start with?",
-      a: "A free one. Our scan, HubSpot’s AI Search Grader and BrightLocal’s free checker all show whether assistants mention you. Pay only when you need more than that: an audit if you want every answer, the sources behind them and the fixes written for you, or a monitoring tool if you want to track the same questions every day.",
+      a: "A free one. Our scan, HubSpot’s AI Search Grader and BrightLocal’s free checker all show whether assistants mention you. Pay only when you need more than that: an audit if you want every answer, the sources behind them and the fixes written for you, or Monitor if you want the same questions asked every month and the trend emailed to you.",
     },
     {
       q: "How do you check the facts about other tools?",

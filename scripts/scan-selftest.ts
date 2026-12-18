@@ -54,6 +54,9 @@ import { parseReview, readReviewToken, reviewUrl, testimonialEntry } from "@/lib
 import { TESTIMONIALS, averageRating, type Testimonial } from "@/lib/testimonials";
 import { AUDIT_PRICE, AUDIT_USD, DFY_PRICE } from "@/lib/prices";
 import { OFFERS } from "@/lib/content";
+import { allPlans, applyPayment, getPlan, isDue, needsReminder, newPlan, nextMonth, savePlan, shouldLapse, DAY as MON_DAY } from "@/lib/monitor/plans";
+import { entryFrom, overtakers, runMonthly } from "@/lib/monitor/run";
+import { readAdmin, readView, viewToken } from "@/lib/monitor/links";
 
 /**
  * Real results from the free tools and a real share link, for the browser
@@ -1196,6 +1199,127 @@ console.log("\ncard checkout (Stripe) trusts only Stripe");
   check("Stripe's nested form encoding", formEncode({ a: 1, line_items: [{ price_data: { unit_amount: 100 } }], metadata: { d: "x y" } }), ["a=1", "line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=100", "metadata%5Bd%5D=x%20y"]);
   const p = auditCheckoutParams({ domain: "acme.example", email: "o@acme.example", competitors: ["Rival A", "Rival B"] });
   check("the checkout carries the whole order in its metadata", p.metadata, { kind: "audit", d: "acme.example", e: "o@acme.example", c: "Rival A\nRival B" });
+}
+
+
+console.log("\nMonitor: the monthly plan");
+{
+  check("the 31st of January runs again on the last day of February", new Date(nextMonth(Date.parse("2027-01-31T09:00:00Z"))).toISOString(), "2027-02-28T09:00:00.000Z");
+  check("an ordinary day keeps its date", new Date(nextMonth(Date.parse("2027-03-18T02:00:00Z"))).toISOString(), "2027-04-18T02:00:00.000Z");
+  check("December rolls into the next year", new Date(nextMonth(Date.parse("2026-12-18T02:00:00Z"))).toISOString(), "2027-01-18T02:00:00.000Z");
+
+  const now = Date.parse("2027-01-10T00:00:00Z");
+  const plan = newPlan("acme.example", "o@acme.example", ["Rival A"]);
+  check("a new sign-up waits for its first payment", [plan.status, plan.credits, isDue(plan, now)], ["pending", 0, false]);
+  check("the first payment starts it, due at once", [applyPayment(plan, "m1", now), plan.status, plan.credits, isDue(plan, now)], [true, "active", 1, true]);
+  check("the same payment link pressed twice counts once", [applyPayment(plan, "m1", now), plan.credits], [false, 1]);
+  // After the first report: credit spent, next one a month on.
+  plan.credits = 0;
+  plan.nextRunAt = new Date(nextMonth(now)).toISOString();
+  check("an unpaid month isn't run", isDue(plan, Date.parse(plan.nextRunAt) + 1), false);
+  check("the owner is reminded five days before, not earlier", [needsReminder(plan, Date.parse(plan.nextRunAt) - 6 * MON_DAY), needsReminder(plan, Date.parse(plan.nextRunAt) - 4 * MON_DAY)], [false, true]);
+  plan.remindedFor = plan.nextRunAt;
+  check("…and only once for the same report", needsReminder(plan, Date.parse(plan.nextRunAt) - 1 * MON_DAY), false);
+  check("unpaid ten days past its date, it pauses", [shouldLapse(plan, Date.parse(plan.nextRunAt) + 9 * MON_DAY), shouldLapse(plan, Date.parse(plan.nextRunAt) + 11 * MON_DAY)], [false, true]);
+  const due = plan.nextRunAt;
+  check("a renewal pays for the report on its own date", [applyPayment(plan, "m2", Date.parse(due) - 2 * MON_DAY), plan.nextRunAt, isDue(plan, Date.parse(due))], [true, due, true]);
+  plan.status = "lapsed";
+  plan.credits = 0;
+  const later = Date.parse(due) + 20 * MON_DAY;
+  applyPayment(plan, "m3", later);
+  check("paying a paused plan restarts it, due now", [plan.status, plan.nextRunAt, isDue(plan, later)], ["active", new Date(later).toISOString(), true]);
+  plan.status = "cancelled";
+  check("a cancelled plan takes no payment", applyPayment(plan, "m4", later), false);
+
+  // Overtakes: a rival named in more answers than you this month, who wasn't last month.
+  const m = (self: number, rivals: Record<string, number>) => ({ at: "x", score: 0, named: self, read: 40, sov: [{ name: "Acme", answers: self, self: true as const }, ...Object.entries(rivals).map(([name, answers]) => ({ name, answers }))] });
+  check("a rival passing you is an overtake", overtakers(m(8, { "Rival A Ltd": 12, "Rival B": 3 }), m(10, { "Rival A": 6, "Rival B": 2 })), ["Rival A Ltd"]);
+  check("one already ahead last month isn't news", overtakers(m(8, { "Rival A": 12 }), m(10, { "Rival A": 14 })), []);
+  check("no overtake on the first report", overtakers(m(8, { "Rival A": 12 }), undefined), []);
+  const e = entryFrom(SAMPLE_AUDIT);
+  check("a month keeps the score, the named count and your share-of-voice row", [e.score, e.named, e.sov.some((x) => x.self)], [SAMPLE_AUDIT.score, SAMPLE_AUDIT.grid.flat().filter((c) => c?.named).length, true]);
+
+  // The monthly email: the audit, framed as the month's report.
+  const mail = auditEmail(SAMPLE_AUDIT, "o@acme.example", {
+    monitor: { first: false, overtaken: ["Rival A"], history: [{ ...e, at: "2026-11-18T00:00:00Z", score: e.score - 9 }, e], nextReport: "18 January 2027", dashboardUrl: "https://example.test/monitor/t" },
+  });
+  check("its subject leads with the overtake", mail.subject.startsWith("Rival A overtook you · "), true);
+  check("it shows the month by month trend, the plan page and no 30-day re-check", [mail.html.includes("Month by month"), mail.html.includes("Open your plan page"), mail.html.includes("30-day re-check")], [true, true, false]);
+  check("its text version carries the alert and the next date", [mail.text.includes("ALERT: Rival A"), mail.text.includes("18 January 2027")], [true, true]);
+  const firstMail = auditEmail(SAMPLE_AUDIT, "o@acme.example", { monitor: { first: true, overtaken: [], history: [e], nextReport: "18 January 2027", dashboardUrl: null } });
+  check("the first report says it's the starting point", [firstMail.subject.startsWith("Your first Monitor report"), firstMail.html.includes("starting point")], [true, true]);
+
+  // Links: signed, and one kind can't stand in for the other.
+  const savedSecret = process.env.REPORT_SIGNING_SECRET;
+  process.env.REPORT_SIGNING_SECRET = "selftest-monitor";
+  const vt = viewToken("abc123def");
+  check("the plan page link opens its plan", readView(vt)?.i, "abc123def");
+  check("…and isn't an owner link", readAdmin(vt), null);
+  if (savedSecret === undefined) delete process.env.REPORT_SIGNING_SECRET;
+  else process.env.REPORT_SIGNING_SECRET = savedSecret;
+
+  // Plans in the store: an in-memory stand-in for Upstash's REST API.
+  const saved = { u: process.env.KV_REST_API_URL, t: process.env.KV_REST_API_TOKEN };
+  process.env.KV_REST_API_URL = "https://example-store.upstash.io";
+  process.env.KV_REST_API_TOKEN = "test-token";
+  const kv = new Map<string, string>();
+  const sets = new Map<string, Set<string>>();
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const [cmd, key, val] = JSON.parse(String(init?.body)) as string[];
+    let result: unknown = null;
+    if (cmd === "SET") { const nx = (JSON.parse(String(init?.body)) as string[]).includes("NX"); if (nx && kv.has(key)) result = null; else { kv.set(key, val); result = "OK"; } }
+    else if (cmd === "GET") result = kv.get(key) ?? null;
+    else if (cmd === "SADD") { sets.set(key, (sets.get(key) ?? new Set()).add(val)); result = 1; }
+    else if (cmd === "SMEMBERS") result = Array.from(sets.get(key) ?? []);
+    return new Response(JSON.stringify({ result }), { status: 200 });
+  }) as typeof fetch;
+  const stored = newPlan("shop.example", "x@shop.example", []);
+  stored.history = Array.from({ length: 30 }, (_, i) => ({ at: `2027-01-${String((i % 28) + 1).padStart(2, "0")}`, score: i, named: 1, read: 40, sov: [], url: "https://example.test/audit/x" }));
+  check("a plan is saved and read back", [await savePlan(stored), (await getPlan(stored.id))?.domain], [true, "shop.example"]);
+  const back = await getPlan(stored.id);
+  check("it keeps two years of months, and links for the last six", [back?.history.length, back?.history.filter((h) => h.url).length], [24, 6]);
+  check("every plan is listed", (await allPlans())?.map((p) => p.id), [stored.id]);
+  check("an id that isn't one is refused without asking the store", await getPlan("../../etc"), null);
+
+  // A whole month, end to end: ChatGPT (simulated) answers, the plan's own
+  // questions are asked, the paid credit is spent and the next date set.
+  const savedOpenAi = process.env.OPENAI_API_KEY;
+  const savedOthers = { g: process.env.GOOGLE_AI_API_KEY, a: process.env.ANTHROPIC_API_KEY, x: process.env.XAI_API_KEY };
+  process.env.OPENAI_API_KEY = "sk-test";
+  delete process.env.GOOGLE_AI_API_KEY;
+  delete process.env.ANTHROPIC_API_KEY;
+  delete process.env.XAI_API_KEY;
+  const asked: string[] = [];
+  const kvFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url.startsWith("https://api.openai.com")) {
+      const body = JSON.parse(String(init?.body)) as { messages: { role: string; content: string }[] };
+      const q = body.messages.at(-1)!.content;
+      asked.push(q);
+      return answer(`For that, try Rival A, then Shop Example, then Rival B.`);
+    }
+    return kvFetch(input, init);
+  }) as typeof fetch;
+  const month = newPlan("shop.example", "x@shop.example", ["Rival A"]);
+  month.profile = { brand: "Shop Example", category: "a shop", location: null, questions: ["best shop near me?", "where to buy things?"] };
+  applyPayment(month, "first", Date.now() - 1000);
+  await savePlan(month);
+  const outcome = await runMonthly(month);
+  const after1 = await getPlan(month.id);
+  check("a paid month runs on the plan's own questions", [outcome, asked.filter((q) => q.includes("best shop near me?") || q.includes("where to buy things?")).length >= 2], ["unsent", true]);
+  check("…spends the credit, keeps the month and sets the next date a month on", [after1?.credits, after1?.history.length, after1 ? Math.round((Date.parse(after1.nextRunAt!) - Date.now()) / MON_DAY) : null], [0, 1, Math.round((nextMonth(Date.now()) - Date.now()) / MON_DAY)]);
+  check("…and the month has a score and who got named", [typeof after1?.history[0].score, after1?.history[0].sov.some((x) => x.name.includes("Rival A"))], ["number", true]);
+  check("an unpaid plan isn't due, so the clock won't run it again", isDue(after1!, Date.now()), false);
+  globalThis.fetch = kvFetch;
+  if (savedOpenAi === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = savedOpenAi;
+  for (const [k, v] of [["GOOGLE_AI_API_KEY", savedOthers.g], ["ANTHROPIC_API_KEY", savedOthers.a], ["XAI_API_KEY", savedOthers.x]] as const) {
+    if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+  globalThis.fetch = realFetch;
+  if (saved.u === undefined) delete process.env.KV_REST_API_URL; else process.env.KV_REST_API_URL = saved.u;
+  if (saved.t === undefined) delete process.env.KV_REST_API_TOKEN; else process.env.KV_REST_API_TOKEN = saved.t;
 }
 
 if (process.env.SELFTEST_FIXTURES) writeFileSync(process.env.SELFTEST_FIXTURES, JSON.stringify(fixtures));
