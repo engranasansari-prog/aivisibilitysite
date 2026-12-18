@@ -373,9 +373,17 @@ async function analyzeWithGemini(brand: string, answers: RawAnswer[], budgetMs =
     timeoutMs: Math.min(18_000, budgetMs),
     budgetMs: Math.min(22_000, budgetMs),
   });
-  if (!r.ok) return null;
+  // Logged: without it a scan that fell back to name-matching (no ranks, no
+  // competitors) looks like a working one, and nothing says why.
+  if (!r.ok) {
+    console.warn("TOWNTALK_ANALYSIS_FAILED", JSON.stringify({ brand, answers: answers.length, note: r.note }));
+    return null;
+  }
   const findings = parseJsonObject(r.text)?.findings;
-  if (!Array.isArray(findings) || !findings.length) return null;
+  if (!Array.isArray(findings) || !findings.length) {
+    console.warn("TOWNTALK_ANALYSIS_FAILED", JSON.stringify({ brand, answers: answers.length, model: r.model, note: "no findings in the reply", reply: r.text.slice(0, 300) }));
+    return null;
+  }
   return mapFindings(brand, answers, findings as Finding[]);
 }
 

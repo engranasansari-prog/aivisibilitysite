@@ -393,6 +393,16 @@ export async function runScan(
   });
 
   const results = foldResults(providers, asked, analyses, { freeScan: true });
+  console.log(
+    "TOWNTALK_SCAN",
+    JSON.stringify({
+      domain,
+      ms: Date.now() - started,
+      answered: answers.length,
+      asked: asked.length,
+      failures: asked.filter((a) => !a.result.ok).map((a) => (a.result as { note?: string }).note?.slice(0, 160)),
+    }),
+  );
   const checked = results.filter((r) => r.status !== "unavailable");
 
   // Every assistant failed (spent quota, bad key, outage). Reporting a 0/100
