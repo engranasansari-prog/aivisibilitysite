@@ -624,6 +624,13 @@ console.log("\nGemini: thinking kept to a minimum, refused setting dropped, slow
   await g.ask("best plumber?", { search: false });
   check("…and is skipped for a few minutes instead of being waited on again", calls.every((c) => !c.url.includes("gemini-flash-latest:")), true);
 
+  // Flash is cooling down from the timeout above; Flash-Lite is busy once.
+  let busy = 1;
+  mockFetch((c) => (c.url.includes("flash-lite") && busy-- > 0 ? reply(503, { error: { message: "high demand" } }) : gemReply("Second try worked.")));
+  gr = await g.ask("best plumber?", { search: false, budgetMs: 20_000 });
+  check("a busy model (503) gets one more try after a short pause", gr.ok && gr.text === "Second try worked.", true);
+  check("…on the model that was sitting out a cooldown", calls.length === 2 && calls[1].url.includes("gemini-flash-latest:"), true);
+
   if (savedG === undefined) delete process.env.GOOGLE_AI_API_KEY;
   else process.env.GOOGLE_AI_API_KEY = savedG;
 }
