@@ -7232,7 +7232,7 @@ body > * {
 
 /* ---------- sections ---------- */
 .hm-band {
-  padding: clamp(64px, 9vw, 112px) 0;
+  padding: clamp(56px, 7.5vw, 92px) 0;
 }
 .hm-band-white,
 .hm-band-sunk {
@@ -10370,90 +10370,6 @@ body > * {
   }
 }
 
-/* ---------- before and after (BeforeAfter.tsx) ---------- */
-.ba-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 22px;
-}
-.ba-col {
-  height: 100%;
-  padding: clamp(22px, 3vw, 34px);
-  border-radius: 28px;
-  border: 1px solid var(--line);
-}
-.ba-before {
-  background: var(--bg-alt);
-}
-.ba-after {
-  background: var(--surface-1);
-  border-color: rgba(67, 56, 202, 0.35);
-  box-shadow: var(--shadow-accent);
-}
-.ba-title {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 0 0 18px;
-  font: 800 clamp(28px, 3vw, 36px) / 1 var(--font-display);
-  letter-spacing: -0.03em;
-}
-.ba-pill {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font: 700 13.5px var(--font-body);
-  letter-spacing: 0;
-}
-.ba-pill-before {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-.ba-pill-after {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-}
-.ba-col ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 14px;
-}
-.ba-col li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--fg);
-}
-.ba-before .spot {
-  filter: grayscale(1);
-  opacity: 0.85;
-}
-.ba-arrow {
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #fff;
-  box-shadow: var(--shadow-accent);
-}
-@media (max-width: 860px) {
-  .ba-grid {
-    grid-template-columns: 1fr;
-  }
-  .ba-arrow {
-    justify-self: center;
-    transform: rotate(90deg);
-  }
-}
-
 /* ---------- icons on the audit's list and the price cards ---------- */
 .hm-gets li {
   flex-direction: row;
@@ -11147,12 +11063,6 @@ body > * {
     radial-gradient(520px 360px at 100% 90%, var(--wash-sky), transparent 70%),
     var(--bg-alt);
 }
-.ba {
-  background:
-    radial-gradient(560px 360px at 0% 50%, var(--wash-pink), transparent 70%),
-    radial-gradient(560px 360px at 100% 50%, var(--wash-mint), transparent 70%),
-    var(--surface-1);
-}
 section[aria-labelledby="who-title"] {
   background:
     radial-gradient(600px 380px at 100% 0%, var(--wash-amber), transparent 70%),
@@ -11262,14 +11172,6 @@ section[aria-labelledby="pp-title"] {
     radial-gradient(560px 360px at 0% 0%, var(--wash-mint), transparent 70%),
     var(--bg);
 }
-/* "Knowing": the side you want to be on gets the gradient frame */
-
-.ba-after {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
-    var(--grad-words) border-box;
-}
 /* every other page: the same washes along the top, behind its hero */
 main#main,
 main {
@@ -11295,4 +11197,99 @@ main::before {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* ---------- "I RUN A…" (TradePicker, 18 Dec 2026) ----------
+   Under the hero's line: one tap and the phone and the calculator speak to
+   that trade. One scrolling row on phones, so the scan box stays in view. */
+.tp {
+  margin-top: 20px;
+}
+.tp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tp-label {
+  flex: 0 0 auto;
+  margin-right: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.tp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    background-color 0.2s var(--ease);
+}
+.tp-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.tp-chip[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-accent);
+}
+.tp-chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .tp {
+    margin-top: 14px;
+  }
+  .tp-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -18px;
+    padding: 4px 18px 8px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent);
+  }
+  .tp-row::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-chip {
+    transition: none;
+  }
+  .tp-chip:hover {
+    transform: none;
+  }
+}
+@media (min-width: 701px) {
+  .tp-row {
+    gap: 5px;
+  }
+  .tp-chip {
+    padding-right: 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (min-width: 1200px) {
+  .tp-row {
+    flex-wrap: nowrap;
+  }
 }

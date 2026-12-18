@@ -5,6 +5,9 @@ import Link from "next/link";
 import { prefersReducedMotion } from "@/components/motion/util";
 import ScanCard, { type ScanPhase } from "./ScanCard";
 import HeroPhone from "./HeroPhone";
+import TradePicker from "./TradePicker";
+import { TRADE_PHONES } from "@/lib/hero-trades";
+import { useTradeChoice } from "@/lib/trade-choice";
 
 /**
  * The first screen. Left: what we do in one line, and the free scan itself,
@@ -32,6 +35,7 @@ export default function Hero({
 }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<ScanPhase>("idle");
+  const trade = useTradeChoice();
 
   const scanning = phase !== "idle";
   // True from the moment a scan starts until it answers. Keyed on this, not
@@ -64,13 +68,16 @@ export default function Hero({
             People now ask ChatGPT, Gemini, Claude and Grok who to call. We show you whether they name you, and how to
             fix it if they don’t.
           </p>
+          {!scanning && <TradePicker />}
         </div>
 
         <div ref={cardRef} id="scan" className="hx-scan">
           <ScanCard connected={connected} emailOn={emailOn} freeNames={freeNames} onPhase={setPhase} />
         </div>
 
-        <div className="hx-stage">{!scanning && <HeroPhone />}</div>
+        <div className="hx-stage">
+          {!scanning && <HeroPhone key={trade ?? "all"} trades={trade ? [TRADE_PHONES[trade]] : undefined} />}
+        </div>
       </div>
     </section>
   );

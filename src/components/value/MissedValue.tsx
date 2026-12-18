@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import TradeArt, { type TradeArtName } from "@/components/art/TradeArt";
 import { AUDIT_PRICE, AUDIT_USD } from "@/lib/prices";
 import { MISSED_MAX, MISSED_ORDER, MISSED_TRADES } from "@/lib/missed-value";
+import { setTradeChoice, useTradeChoice } from "@/lib/trade-choice";
 
 /**
  * "What is one missed customer worth?": two sliders (what one new customer
@@ -110,6 +111,14 @@ export default function MissedValue({
     setMissed(MISSED_TRADES[s].missed);
   };
 
+  // On the home page, follow the trade the visitor picked at the top ("I run a…").
+  const chosen = useTradeChoice();
+  const [followed, setFollowed] = useState<TradeArtName | null>(null);
+  if (!fixed && chosen && chosen !== followed) {
+    setFollowed(chosen);
+    if (chosen !== slug) pick(chosen);
+  }
+
   const month = value * missed;
   const shownYear = useCountTo(month * 12);
   const year = month * 12;
@@ -121,7 +130,10 @@ export default function MissedValue({
       {!fixed && (
         <div className="mv-trades" role="group" aria-label="Your kind of business">
           {MISSED_ORDER.map((s) => (
-            <button key={s} type="button" className="mv-trade" aria-pressed={s === slug} onClick={() => pick(s)}>
+            <button key={s} type="button" className="mv-trade" aria-pressed={s === slug} onClick={() => {
+                pick(s);
+                setTradeChoice(s);
+              }}>
               <TradeArt name={s} size={34} />
               {MISSED_TRADES[s].label}
             </button>
