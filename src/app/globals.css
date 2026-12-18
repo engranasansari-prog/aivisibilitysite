@@ -10674,3 +10674,296 @@ body > * {
     transform: none;
   }
 }
+
+/* ---------- WHAT ONE MISSED CUSTOMER IS WORTH (MissedValue, 18 Dec 2026) ----------
+   Two sliders, people walking away, the year's total and a bar beside the
+   audit's price. Used on the home page (with trade chips) and on every
+   trade page, beside that trade's phone (.tr-cost). */
+.mv {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  box-shadow: var(--shadow-lg);
+  padding: 28px;
+  display: grid;
+  gap: 24px;
+}
+.mv-trades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mv-trade {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    background-color 0.2s var(--ease);
+}
+.mv-trade:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.mv-trade[aria-pressed="true"] {
+  background: var(--deep);
+  border-color: var(--deep);
+  color: #fff;
+}
+.mv-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  align-items: center;
+}
+.mv-inputs {
+  display: grid;
+  gap: 22px;
+}
+.mv-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 10px 16px;
+}
+.mv-field label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.35;
+}
+.mv-val {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 24px;
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mv-field input[type="range"] {
+  grid-column: 1 / -1;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--primary) var(--fill, 50%), var(--data-track) var(--fill, 50%));
+  cursor: pointer;
+}
+.mv-field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--primary);
+  box-shadow: var(--shadow-md);
+  transition: transform 0.2s var(--ease);
+}
+.mv-field input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--primary);
+  box-shadow: var(--shadow-md);
+}
+.mv-field input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+.mv-field input[type="range"]:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+.mv-people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 3px;
+  min-height: 34px;
+}
+.mv-person {
+  fill: var(--data-3);
+  animation: mv-walk 0.5s var(--ease) both;
+  animation-delay: calc(var(--i) * 25ms);
+}
+.mv-away {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.mv-note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.mv-out {
+  background: var(--deep);
+  color: #fff;
+  border-radius: 22px;
+  padding: 26px;
+  display: grid;
+  gap: 10px;
+}
+.mv-out p {
+  margin: 0;
+}
+.mv-out-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.mv-big {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(40px, 5vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.mv-month {
+  font-size: 15px;
+  color: #e0e7ff;
+}
+.mv-bars {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+.mv-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e0e7ff;
+}
+.mv-bar-name {
+  grid-column: 1 / -1;
+}
+.mv-bar:first-child .mv-track {
+  grid-column: 1 / -1;
+}
+.mv-track {
+  display: block;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.mv-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.5s var(--ease);
+}
+.mv-fill-lost {
+  background: #fff;
+}
+.mv-fill-audit {
+  background: var(--accent);
+  min-width: 8px;
+}
+.mv-bar b {
+  color: #fff;
+  font-size: 15px;
+}
+.mv-pays {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+}
+.mv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.mv-actions .hm-btn {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.mv-actions .hm-btn-ink {
+  background: #fff;
+  color: var(--deep);
+}
+.mv-actions .hm-btn-ink:hover {
+  color: var(--deep);
+}
+.mv-actions .hm-btn-line {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.mv-actions .hm-btn-line:hover {
+  color: #fff;
+}
+@keyframes mv-walk {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+/* trade pages: the phone beside the calculator, whose two halves stack */
+.tr-cost-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  gap: 48px;
+  align-items: center;
+  justify-items: center;
+}
+.tr-cost-grid .mv {
+  width: 100%;
+}
+.tr-cost-grid .mv-grid {
+  grid-template-columns: 1fr;
+}
+@media (min-width: 1180px) {
+  .tr-cost-grid .mv-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 960px) {
+  .mv-grid,
+  .tr-cost-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .mv {
+    padding: 18px;
+    border-radius: 22px;
+  }
+  .mv-out {
+    padding: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-person {
+    animation: none;
+  }
+  .mv-fill,
+  .mv-trade {
+    transition: none;
+  }
+  .mv-trade:hover {
+    transform: none;
+  }
+}
