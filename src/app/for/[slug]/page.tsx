@@ -12,6 +12,9 @@ import FaqList from "@/components/pricing/FaqList";
 import { AUDIT_GETS } from "@/lib/content";
 import SpotIcon from "@/components/art/SpotIcon";
 import PlayInView from "@/components/motion/PlayInView";
+import HeroPhone from "@/components/home/HeroPhone";
+import MissedValue from "@/components/value/MissedValue";
+import { TRADE_PHONES } from "@/lib/hero-trades";
 import { INDUSTRIES, faqsFor, industryBySlug, type Industry } from "@/lib/industries";
 import { faqLd } from "@/lib/jsonld";
 import { mailMode } from "@/lib/mail-config";
@@ -105,6 +108,22 @@ export default async function IndustryPage({ params }: { params: Promise<{ slug:
           </>
         }
       />
+
+      {/* The picture of the problem (this trade's question, answered without you) beside what it costs. */}
+      <section className="tr-section tr-cost" aria-labelledby="cost-title">
+        <div className="tr-head">
+          <h2 id="cost-title" className="home-h2">
+            When AI names someone else, it costs you
+          </h2>
+          <p className="tr-sub">
+            The customer asks, the answer names three {i.name}, and they call one of them. Here’s what that adds up to.
+          </p>
+        </div>
+        <div className="tr-cost-grid">
+          <HeroPhone trades={[TRADE_PHONES[i.slug]]} />
+          <MissedValue trade={i.slug} scanHref="#scan" auditHref={auditBuyPath(null)} where={i.slug} />
+        </div>
+      </section>
 
       <section className="tr-section" aria-labelledby="asks-title">
         <div className="tr-head">

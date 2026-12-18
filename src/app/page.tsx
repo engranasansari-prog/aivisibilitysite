@@ -12,6 +12,8 @@ import WhatYouGet from "@/components/home/WhatYouGet";
 import WhoItsFor from "@/components/home/WhoItsFor";
 import PricingPreview from "@/components/home/PricingPreview";
 import HomeCta from "@/components/home/HomeCta";
+import MissedValue from "@/components/value/MissedValue";
+import { auditBuyPath } from "@/lib/order";
 import Testimonials from "@/components/Testimonials";
 import FaqList from "@/components/pricing/FaqList";
 import JsonLd from "@/components/JsonLd";
@@ -89,6 +91,21 @@ export default function Home() {
 
       {/* Real customer reviews; nothing at all until there is one. */}
       <Testimonials />
+
+      {/* What one missed customer adds up to, in the visitor's own numbers; ends on the free scan. */}
+      <section className="hm-band mv-band" aria-labelledby="mv-title">
+        <div className="hm-wrap">
+          <div className="hm-head">
+            <h2 id="mv-title" className="hm-h2">
+              What is one missed customer worth?
+            </h2>
+            <p className="hm-lede">
+              When AI names someone else, that customer never calls you. Pick your trade and see what it adds up to.
+            </p>
+          </div>
+          <MissedValue scanHref="#scan" auditHref={auditBuyPath()} where="home" />
+        </div>
+      </section>
 
       <PricingPreview />
 
