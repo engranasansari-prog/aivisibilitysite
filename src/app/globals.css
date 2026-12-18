@@ -10785,27 +10785,6 @@ body > * {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
-.mv-people {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 4px 3px;
-  min-height: 34px;
-}
-.mv-person {
-  fill: var(--data-3);
-  animation: mv-walk 0.5s var(--ease) both;
-  animation-delay: calc(var(--i) * 25ms);
-}
-.mv-away {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 6px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-}
 .mv-note {
   margin: 0;
   font-size: 13.5px;
@@ -10915,11 +10894,158 @@ body > * {
 .mv-actions .hm-btn-line:hover {
   color: #fff;
 }
-@keyframes mv-walk {
-  from {
+/* livelier (18 Dec 2026, "this looks dull"): a colour band, two shops with
+   customers walking past yours to the AI's pick, a glowing total */
+.mv {
+  --mv-pink: #db2777;
+  --mv-teal: #0f766e;
+  --mv-amber: #b45309;
+}
+.mv-band {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(520px 320px at 8% 0%, rgba(196, 181, 253, 0.55), transparent 70%),
+    radial-gradient(480px 300px at 100% 100%, rgba(251, 207, 232, 0.6), transparent 70%),
+    radial-gradient(420px 260px at 85% 10%, rgba(253, 230, 138, 0.45), transparent 70%),
+    var(--bg);
+}
+.mv-scene {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  gap: 6px;
+  padding: 14px 14px 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #eef2ff 0%, #f5f3ff 70%, #ede9fe 70%, #ede9fe 100%);
+  border: 1px solid var(--line);
+}
+.mv-shop {
+  display: block;
+  margin-bottom: -1px;
+}
+.mv-shop-you {
+  opacity: 0.85;
+}
+.mv-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mv-twinkle 1.8s ease-in-out infinite;
+}
+.mv-path {
+  position: relative;
+  container-type: inline-size;
+  height: 40px;
+  align-self: end;
+  margin-bottom: 4px;
+}
+.mv-walker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  fill: var(--c);
+  opacity: 0;
+  animation: mv-cross 4.8s linear infinite;
+  animation-delay: calc(var(--i) * 4.8s / var(--n));
+}
+.mv-bob {
+  display: block;
+  animation: mv-bob 0.4s ease-in-out infinite alternate;
+}
+@keyframes mv-cross {
+  0% {
+    transform: translateX(-8px);
     opacity: 0;
-    transform: translateX(-26px);
   }
+  10%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(100cqw - 14px));
+    opacity: 0;
+  }
+}
+@keyframes mv-bob {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes mv-twinkle {
+  50% {
+    transform: rotate(14deg) scale(1.15);
+  }
+}
+.mv-trade:not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.9);
+}
+.mv-trade[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-accent);
+}
+.mv-out {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(140deg, var(--primary) 0%, var(--accent-ink) 55%, #9d174d 120%);
+  box-shadow: var(--shadow-accent);
+}
+.mv-out::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 260px;
+  height: 260px;
+  right: -80px;
+  top: -90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28), transparent 65%);
+  animation: mv-glow 5s ease-in-out infinite alternate;
+}
+@keyframes mv-glow {
+  to {
+    transform: translate(-40px, 30px) scale(1.2);
+  }
+}
+.mv-out-label {
+  color: #fde68a;
+}
+.mv-big {
+  font-size: clamp(46px, 6vw, 68px);
+  text-shadow: 0 6px 24px rgba(15, 23, 42, 0.25);
+}
+.mv-track {
+  background: rgba(255, 255, 255, 0.18);
+}
+.mv-fill-audit {
+  background: #fde68a;
+}
+.mv-actions .hm-btn-ink {
+  color: var(--primary);
+}
+.mv-actions .hm-btn-ink:hover {
+  color: var(--primary);
+  box-shadow: 0 12px 28px -10px rgba(15, 23, 42, 0.5);
+}
+.mv-field input[type="range"] {
+  height: 12px;
+  background: linear-gradient(to right, var(--primary), var(--accent-ink) var(--fill, 50%), var(--data-track) var(--fill, 50%));
+}
+/* trade pages: the same colour behind the phone and the calculator */
+.tr-cost {
+  position: relative;
+  isolation: isolate;
+}
+.tr-cost::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+  background:
+    radial-gradient(520px 340px at 12% 30%, rgba(196, 181, 253, 0.5), transparent 70%),
+    radial-gradient(480px 300px at 95% 90%, rgba(251, 207, 232, 0.55), transparent 70%),
+    radial-gradient(400px 260px at 80% 5%, rgba(253, 230, 138, 0.4), transparent 70%);
 }
 /* trade pages: the phone beside the calculator, whose two halves stack */
 .tr-cost-grid {
@@ -10956,7 +11082,10 @@ body > * {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mv-person {
+  .mv-walker,
+  .mv-bob,
+  .mv-star,
+  .mv-out::before {
     animation: none;
   }
   .mv-fill,
@@ -10966,4 +11095,204 @@ body > * {
   .mv-trade:hover {
     transform: none;
   }
+}
+
+/* ---------- COLOUR PASS (18 Dec 2026, "make it more visually appealing") ----------
+   The look stays: ink text, white cards, indigo actions. What changes is the
+   ground: soft colour washes behind the hero and every home band, a pastel
+   per trade and per step, a gradient on the words that matter. Backgrounds
+   and decoration only; every text colour still passes on white. */
+:root {
+  --tint-violet: #ede9fe;
+  --tint-pink: #fce7f3;
+  --tint-amber: #fef3c7;
+  --tint-mint: #d1fae5;
+  --tint-sky: #e0f2fe;
+  --wash-violet: rgba(196, 181, 253, 0.5);
+  --wash-pink: rgba(251, 207, 232, 0.55);
+  --wash-amber: rgba(253, 230, 138, 0.42);
+  --wash-mint: rgba(167, 243, 208, 0.45);
+  --wash-sky: rgba(186, 230, 253, 0.5);
+  --grad-words: linear-gradient(100deg, var(--primary) 0%, var(--accent-ink) 50%, #be185d 100%);
+}
+/* the hero: colour washes behind the copy and the phone */
+.hx,
+.tr-hero,
+.ph {
+  background:
+    radial-gradient(640px 420px at 4% 8%, var(--wash-violet), transparent 70%),
+    radial-gradient(560px 380px at 96% 30%, var(--wash-pink), transparent 70%),
+    radial-gradient(520px 340px at 60% 100%, var(--wash-amber), transparent 70%),
+    var(--bg);
+}
+.hx-title .h-line:last-child,
+.mv-band .hm-h2 {
+  background: var(--grad-words);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* each home band its own wash, so scrolling reads as moving through rooms */
+#how {
+  background:
+    radial-gradient(600px 380px at 100% 0%, var(--wash-sky), transparent 70%),
+    radial-gradient(520px 340px at 0% 100%, var(--wash-violet), transparent 70%),
+    var(--bg);
+}
+.af {
+  background:
+    radial-gradient(620px 400px at 0% 10%, var(--wash-violet), transparent 70%),
+    radial-gradient(520px 360px at 100% 90%, var(--wash-sky), transparent 70%),
+    var(--bg-alt);
+}
+.ba {
+  background:
+    radial-gradient(560px 360px at 0% 50%, var(--wash-pink), transparent 70%),
+    radial-gradient(560px 360px at 100% 50%, var(--wash-mint), transparent 70%),
+    var(--surface-1);
+}
+section[aria-labelledby="who-title"] {
+  background:
+    radial-gradient(600px 380px at 100% 0%, var(--wash-amber), transparent 70%),
+    radial-gradient(560px 360px at 0% 100%, var(--wash-pink), transparent 70%),
+    var(--bg);
+}
+section[aria-labelledby="wyg-title"] {
+  background:
+    radial-gradient(600px 400px at 100% 20%, var(--wash-violet), transparent 70%),
+    radial-gradient(500px 320px at 0% 90%, var(--wash-mint), transparent 70%),
+    var(--bg-alt);
+}
+/* a pastel per trade card, behind its drawing */
+.hm-trade {
+  background: linear-gradient(180deg, var(--t, var(--tint-violet)) 0, var(--t, var(--tint-violet)) 108px, var(--surface-1) 108px);
+}
+.hm-trade:nth-child(5n + 1) {
+  --t: var(--tint-violet);
+}
+.hm-trade:nth-child(5n + 2) {
+  --t: var(--tint-sky);
+}
+.hm-trade:nth-child(5n + 3) {
+  --t: var(--tint-amber);
+}
+.hm-trade:nth-child(5n + 4) {
+  --t: var(--tint-pink);
+}
+.hm-trade:nth-child(5n) {
+  --t: var(--tint-mint);
+}
+/* the three steps: a colour each, on the number and the picture's ground */
+.hm-step:nth-child(1) {
+  --t: var(--tint-sky);
+  --tn: #0369a1;
+}
+.hm-step:nth-child(2) {
+  --t: var(--tint-violet);
+  --tn: var(--accent-ink);
+}
+.hm-step:nth-child(3) {
+  --t: var(--tint-mint);
+  --tn: #047857;
+}
+.hm-step {
+  border-top: 5px solid var(--tn, var(--primary));
+}
+.hm-step .hm-step-n {
+  background: var(--tn, var(--primary));
+  color: #fff;
+  border-color: var(--tn, var(--primary));
+}
+.hm-step .sa {
+  background: var(--t, var(--tint-violet));
+}
+/* the four facts: a pastel tile each */
+.af-facts li:nth-child(1) {
+  background: var(--tint-violet);
+}
+.af-facts li:nth-child(2) {
+  background: var(--tint-sky);
+}
+.af-facts li:nth-child(3) {
+  background: var(--tint-amber);
+}
+.af-facts li:nth-child(4) {
+  background: var(--tint-mint);
+}
+.af-facts li b {
+  background: var(--grad-words);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* the offer to start with: a gradient frame and a glow */
+.hm-price-star {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
+    var(--grad-words) border-box;
+  box-shadow: var(--shadow-accent), var(--shadow-xl);
+}
+.hm-price-flag {
+  background: var(--grad-words);
+  color: #fff;
+}
+/* the closing call: a gradient, not a flat block */
+.hm-cta-card {
+  background-image:
+    radial-gradient(420px 300px at 90% 10%, rgba(244, 114, 182, 0.45), transparent 70%),
+    radial-gradient(420px 300px at 0% 100%, rgba(56, 189, 248, 0.3), transparent 70%);
+}
+.hm-problem {
+  background:
+    radial-gradient(560px 360px at 100% 10%, var(--wash-pink), transparent 70%),
+    radial-gradient(520px 340px at 0% 90%, var(--wash-sky), transparent 70%),
+    var(--surface-1);
+}
+section[aria-labelledby="pp-title"] {
+  background:
+    radial-gradient(640px 420px at 50% 0%, var(--wash-violet), transparent 70%),
+    radial-gradient(520px 340px at 100% 100%, var(--wash-amber), transparent 70%),
+    var(--surface-1);
+}
+.hm-faq {
+  background:
+    radial-gradient(560px 360px at 0% 0%, var(--wash-mint), transparent 70%),
+    var(--bg);
+}
+/* "Knowing": the side you want to be on gets the gradient frame */
+
+.ba-after {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface-1), var(--surface-1)) padding-box,
+    var(--grad-words) border-box;
+}
+/* every other page: the same washes along the top, behind its hero */
+main#main,
+main {
+  position: relative;
+  isolation: isolate;
+}
+main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto 0;
+  height: 820px;
+  pointer-events: none;
+  background:
+    radial-gradient(640px 420px at 6% 10%, var(--wash-violet), transparent 70%),
+    radial-gradient(560px 380px at 96% 24%, var(--wash-pink), transparent 70%),
+    radial-gradient(520px 340px at 55% 92%, var(--wash-amber), transparent 70%);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.ph h1 .h-line:last-child {
+  background: var(--grad-words);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

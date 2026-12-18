@@ -93,7 +93,7 @@ export default function Home() {
       <Testimonials />
 
       {/* What one missed customer adds up to, in the visitor's own numbers; ends on the free scan. */}
-      <section className="hm-band hm-band-sunk" aria-labelledby="mv-title">
+      <section className="hm-band mv-band" aria-labelledby="mv-title">
         <div className="hm-wrap">
           <div className="hm-head">
             <h2 id="mv-title" className="hm-h2">

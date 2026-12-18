@@ -39,7 +39,10 @@ npm run test:e2e               # every feature through a real browser (needs `np
   2026 cards are soft, not stickers: white, a 1px `--line` hairline and a
   layered `--shadow-*` (a card inside a card stays flat), hairline-ruled
   bands, the homepage's indigo buttons (16px corners, lift straight up on
-  hover), numbers in violet or ink circles in the display face. Never bring
+  hover), numbers in violet or ink circles in the display face. Since 18 Dec 2026 a colour pass (`COLOUR PASS` block, last in
+  `globals.css`) adds soft washes behind every hero and home band, a pastel
+  per trade card, step and fact, and `--grad-words` (indigo to violet to
+  rose) on the words that matter: backgrounds only, text stays ink. Never bring
   back `2px solid var(--fg)` outlines or hard offset shadows (`6px 6px 0`). `.card-hover` only on a
   card that is itself a link. Because the block comes last, a reduced-motion
   override for anything it adds must come after it too.
@@ -118,7 +121,7 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/components/motion/` | `Reveal`, `Stagger`, `Bar`, `CountUp`, `Mark`, `Rule` — all share ONE IntersectionObserver in `observer.ts`. `Eyebrow` lives here too but no longer moves: it is the static label chip over a heading. |
 | `src/components/TableOfContents.tsx` | Sticky article rail; built from the article's own H2 blocks, so it cannot drift. |
 | `src/components/Breadcrumbs.tsx` | The trail on pages one level down (a trade, a tool, a comparison, an article, the glossary, the sample audit), under the menu, and from the same list the page's `BreadcrumbList` structured data, so the two can't differ. Names follow the menu ("Who it’s for", "Learn"). Top-level pages have none: the menu marks where they are. `ArticleShell` takes a `crumbs` list, `TradeHero` a `crumbs` slot above both columns. |
-| `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in five assistants' answers. |
+| `src/components/company/AnswerMosaic.tsx` | Company-page hero visual: the brand marked in the four assistants' answers. |
 | `src/content/` | The nine long-form articles, as typed `Block[]` — not MDX, not HTML. Inline `[label](/href)` links work in their text. Each article's `next` lists where it leads on the site (a free tool, a trade page, an offer), shown as "Put it to work" after its FAQs: the guides are how search engines reach the pages that sell. |
 | `src/app/api/scan/` | The real scan: `src/lib/scan/` queries each assistant, reads the answers, scores. With no keys, the day's allowance spent, or no assistant answering (`reason`: `not-configured` / `budget` / `busy`) it returns a `queued` state that asks for an email — never a number, never a dead-end error. |
 | `src/app/api/health/` | Which assistants this deployment can query. Public, no auth, no key values. Open it in a browser to see whether the product works. `deployment` names the host and platform that answered; `diagnostics.visitorIp` says whether visitor addresses arrive, which the per-visitor limits need. |

@@ -10,7 +10,7 @@ import { EASE, prefersReducedMotion } from "@/components/motion/util";
  * It replaces an empty "drop a photo here" box, which is the worst thing a
  * live page can show: it tells a visitor the site is unfinished. Rather than
  * dress the page in stock photography of people who do not work here, it
- * shows the goal of the work - five assistants, five answers, the customer's
+ * shows the goal of the work - the four assistants, four answers, the customer's
  * brand named in each one. It is labelled as an illustration and the brand is
  * "Your Brand": showing assistants recommending TownTalk AI itself would read
  * as a measured result, which it is not.
@@ -41,7 +41,6 @@ const ANSWERS = [
     lead: "I’d start with",
     tail: " — they publish their method openly.",
   },
-  { assistant: "Grok", lead: "People keep recommending", tail: ". Worth a look." },
 ];
 
 export default function AnswerMosaic() {
@@ -79,7 +78,7 @@ export default function AnswerMosaic() {
     <div ref={ref} className="mosaic">
       <div className="mosaic-head">
         <span className="mosaic-q">“Who should I use for this?”</span>
-        <span className="mosaic-note">Asked five ways. An illustration of the goal, not a measured result.</span>
+        <span className="mosaic-note">Asked four assistants. An illustration of the goal, not a measured result.</span>
       </div>
       <div className="mosaic-rows">
         {ANSWERS.map((a) => (
