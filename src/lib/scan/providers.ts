@@ -532,7 +532,9 @@ async function geminiCall(
       // 404 = model retired, 429/500/503 = this model is busy or out of
       // free quota for now. All mean "try another model".
       const retryable = [404, 429, 500, 503].includes(res.status);
-      const thinkingRefused = lowThinking && res.status === 400 && /thinking/i.test(body);
+      // Any 400 while the thinking setting was sent: ask once more without it.
+      // (A model may refuse it, or the value, in words we can't predict.)
+      const thinkingRefused = lowThinking && res.status === 400;
       return { ok: false, retryable, thinkingRefused, note: redact(`Gemini ${model}: HTTP ${res.status} ${body.slice(0, 160)}`) };
     }
     const data = (await res.json()) as {
