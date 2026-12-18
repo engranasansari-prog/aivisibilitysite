@@ -2,6 +2,7 @@ import { REFUND_DAYS } from "@/lib/legal";
 import { BRAND_SHORT } from "@/lib/theme";
 import { PAYMENT_LINK_FROM, PAYMENT_LINK_WITHIN, auditBuyPath } from "@/lib/order";
 import type { TradeArtName } from "@/components/art/TradeArt";
+import type { SpotIconName } from "@/components/art/SpotIcon";
 import { AUDIT_PRICE, AUDIT_USD, DFY_PRICE, DFY_USD, MONITOR_PRICE } from "@/lib/prices";
 
 /** One FAQ question, quoted twice (the FAQ list and the home page's pick). */
@@ -254,13 +255,13 @@ export const WHO_FOR: { slug: TradeArtName; name: string; ask: string }[] = [
 ];
 
 /** The homepage's "Here's what you get": what the $199 audit contains, in the owner's words. */
-export const AUDIT_GETS: { title: string; body: string }[] = [
-  { title: "Four assistants, 40 answers", body: "ChatGPT, Gemini, Claude and Grok, each asked ten questions your buyers really ask, and how each one talks about you." },
-  { title: "Who gets named instead", body: "Your share of voice against the rivals that come up, and up to five you choose." },
-  { title: "Why they win", body: "The pages the assistants read before answering, each opened and checked for your name." },
-  { title: "What AI gets wrong about you", body: "Every claim each assistant makes about your business, checked against your own website." },
-  { title: "Your fixes, written", body: "An llms.txt file, schema markup and five answers to publish, ready to paste." },
-  { title: "A 30-day re-check", body: "The same questions again a month later, so you can see what moved." },
+export const AUDIT_GETS: { title: string; body: string; icon: SpotIconName }[] = [
+  { title: "Four assistants, 40 answers", body: "ChatGPT, Gemini, Claude and Grok, each asked ten questions your buyers really ask, and how each one talks about you.", icon: "assistants" },
+  { title: "Who gets named instead", body: "Your share of voice against the rivals that come up, and up to five you choose.", icon: "rivals" },
+  { title: "Why they win", body: "The pages the assistants read before answering, each opened and checked for your name.", icon: "sources" },
+  { title: "What AI gets wrong about you", body: "Every claim each assistant makes about your business, checked against your own website.", icon: "factcheck" },
+  { title: "Your fixes, written", body: "An llms.txt file, schema markup and five answers to publish, ready to paste.", icon: "fixes" },
+  { title: "A 30-day re-check", body: "The same questions again a month later, so you can see what moved.", icon: "recheck" },
 ];
 
 export const VALUES = [

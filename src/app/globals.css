@@ -5547,7 +5547,8 @@ body > * {
     grid-template-rows: subgrid;
     row-gap: 8px;
   }
-  .tl-grid > .tl-tool-card:has(> .tl-tool-icon) {
+  .tl-grid > .tl-tool-card:has(> .tl-tool-icon),
+  .tl-grid > .tl-tool-card:has(> .tl-tool-pic) {
     grid-row: span 3;
   }
 }
@@ -9725,5 +9726,951 @@ body > * {
   }
   .mon-bar-sub {
     display: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   VISUAL LAYER (18 Dec 2026)
+   More pictures, fewer paragraphs: spot icons on cards (`SpotIcon`), the
+   "one question, four assistants" flow on the home page (`AskFour`), the
+   animated step pictures in "How it works", before and after, the sources
+   diagram on trade pages. Loops run only on screen (`PlayInView` sets
+   data-play) and rest on the finished picture; the reduced-motion block at
+   the end of this layer switches every one of them off.
+   ═══════════════════════════════════════════════════════════════════════ */
+[data-play="off"],
+[data-play="off"] * {
+  animation-play-state: paused !important;
+}
+.spot {
+  flex: none;
+  display: block;
+}
+
+/* ---------- one question, four assistants (AskFour.tsx) ---------- */
+.af-head .hm-h2 .h-line {
+  display: block;
+}
+.af-stage {
+  margin: 0 auto;
+}
+.af-flow {
+  position: relative;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(40px, 0.55fr) minmax(0, 1fr) minmax(40px, 0.55fr) auto;
+  align-items: center;
+  padding: clamp(22px, 3vw, 40px);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(196, 181, 253, 0.35), transparent 42%),
+    radial-gradient(circle at 92% 80%, rgba(67, 56, 202, 0.12), transparent 40%),
+    var(--bg);
+  border: 1px solid var(--line);
+}
+.af-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+.af-ask-who {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.af-ask-q {
+  position: relative;
+  padding: 16px 20px;
+  border-radius: 22px 22px 22px 6px;
+  background: var(--deep);
+  color: #fff;
+  font: 700 clamp(17px, 1.6vw, 21px) / 1.3 var(--font-display);
+  box-shadow: var(--shadow-lg);
+}
+.af-wires {
+  width: 100%;
+  height: 268px;
+  overflow: visible;
+}
+.af-wire {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0.55;
+}
+.af-bots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.af-bot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 14px 10px 16px;
+  border-radius: 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+.af-bot-name {
+  font: 800 16px var(--font-display);
+}
+.af-dots {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  display: flex;
+  gap: 4px;
+  margin-top: -3px;
+  opacity: 0;
+}
+.af-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: af-typing 900ms var(--ease) infinite;
+}
+.af-dots i:nth-child(2) {
+  animation-delay: 150ms;
+}
+.af-dots i:nth-child(3) {
+  animation-delay: 300ms;
+}
+.af-res {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.af-yes {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.af-no {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.af-score {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 18px 14px;
+  border-radius: 24px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+}
+.af-score svg {
+  display: block;
+}
+.af-score-num {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  font: 800 36px var(--font-display);
+  letter-spacing: -0.03em;
+}
+.af-score-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.af-note {
+  grid-column: 1 / -1;
+  margin-top: 18px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.af-facts {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.af-facts li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.af-facts span {
+  display: flex;
+  flex-direction: column;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--body-muted);
+}
+.af-facts b {
+  font: 800 30px/1 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+
+/* The story, once each time it comes into view (PlayInView restarts it). */
+.af-ask {
+  animation: vl-rise 700ms var(--ease) both;
+}
+.af-wire {
+  animation: af-draw 650ms var(--ease) both;
+}
+.af-wire-0 { animation-delay: 550ms; }
+.af-wire-1 { animation-delay: 620ms; }
+.af-wire-2 { animation-delay: 690ms; }
+.af-wire-3 { animation-delay: 760ms; }
+.af-bot {
+  animation: vl-rise 600ms var(--ease) both;
+}
+.af-bot-0 { animation-delay: 900ms; }
+.af-bot-1 { animation-delay: 1000ms; }
+.af-bot-2 { animation-delay: 1100ms; }
+.af-bot-3 { animation-delay: 1200ms; }
+.af-dots {
+  animation: af-think 1000ms linear both;
+}
+.af-res {
+  animation: vl-pop 420ms var(--ease) both;
+}
+.af-bot-0 .af-dots { animation-delay: 1200ms; }
+.af-bot-1 .af-dots { animation-delay: 1500ms; }
+.af-bot-2 .af-dots { animation-delay: 1800ms; }
+.af-bot-3 .af-dots { animation-delay: 2100ms; }
+.af-bot-0 .af-res { animation-delay: 2200ms; }
+.af-bot-1 .af-res { animation-delay: 2500ms; }
+.af-bot-2 .af-res { animation-delay: 2800ms; }
+.af-bot-3 .af-res { animation-delay: 3100ms; }
+.af-win-0, .af-win-1, .af-win-2, .af-win-3 { animation-delay: 3400ms; }
+.af-score {
+  animation: vl-rise 600ms var(--ease) 3600ms both;
+}
+.af-ring {
+  animation: af-ring 1100ms var(--ease) 3900ms both;
+}
+.af-score-num {
+  animation: vl-fade 500ms var(--ease) 4300ms both;
+}
+
+@keyframes vl-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes vl-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes vl-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes vl-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes af-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.55;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+}
+@keyframes af-typing {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes af-think {
+  0%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes af-ring {
+  from {
+    stroke-dashoffset: 107;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.af-ring {
+  stroke-dashoffset: 0;
+}
+/* The result chip waits, hidden, while the dots think. */
+.af-bot .af-res {
+  animation-fill-mode: both;
+}
+
+@media (max-width: 980px) {
+  .af-flow {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+    gap: 18px;
+  }
+  .af-wires {
+    display: none;
+  }
+  .af-ask {
+    align-items: center;
+    text-align: center;
+  }
+  .af-bots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .af-score {
+    justify-self: center;
+  }
+  .af-note {
+    margin-top: 0;
+    text-align: center;
+  }
+  .af-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .af-bots {
+    grid-template-columns: 1fr;
+  }
+  .af-facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .af-facts li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px;
+  }
+  .af-facts .spot {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ---------- step pictures in "How it works" (StepArt.tsx) ---------- */
+.sa {
+  position: relative;
+  height: 150px;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--accent-soft), var(--bg) 70%);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.sa-field {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 5px 0 12px;
+  border-radius: 12px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sa-url {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 9.6em;
+  animation: sa-type 1000ms steps(16, end) 200ms both;
+}
+.sa-caret {
+  width: 2px;
+  height: 18px;
+  background: var(--primary);
+  animation: sa-caret 1400ms steps(1) both;
+  opacity: 0;
+}
+.sa-go {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  animation: sa-press 360ms var(--ease) 1300ms both;
+}
+.sa-scan-out {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+.sa-scan-out svg {
+  flex: none;
+  animation: vl-pop 500ms var(--ease) 1600ms both;
+}
+.sa-ring {
+  animation: sa-ring 900ms var(--ease) 1700ms both;
+}
+.sa-ring-num {
+  font: 800 17px var(--font-display);
+  fill: var(--fg);
+}
+.sa-quotes {
+  display: grid;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--body-muted);
+}
+.sa-q {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: vl-rise 500ms var(--ease) both;
+}
+.sa-q-0 { animation-delay: 1900ms; }
+.sa-q-1 { animation-delay: 2100ms; }
+.sa-q-2 { animation-delay: 2300ms; }
+.sa-tick,
+.sa-cross {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--data-you);
+}
+.sa-cross {
+  background: var(--danger);
+}
+
+.sa-audit {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+}
+.sa-row {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.sa-bot {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--body-muted);
+}
+.sa-dots {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+}
+.sa-dot {
+  aspect-ratio: 1;
+  max-width: 18px;
+  border-radius: 6px;
+  background: var(--surface-1);
+  border: 1.5px solid var(--line-strong);
+  animation: vl-pop 380ms var(--ease) both;
+}
+.sa-on {
+  background: var(--data-you);
+  border-color: var(--data-you);
+}
+.sa-badge {
+  justify-self: end;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--deep);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  animation: vl-pop 450ms var(--ease) 1900ms both;
+}
+
+.sa-fix {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sa-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  min-width: 0;
+}
+.sa-li {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 10px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  animation: vl-rise 500ms var(--ease) both;
+}
+.sa-box {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+}
+.sa-box svg {
+  animation: vl-pop 360ms var(--ease) both;
+}
+.sa-li-0 { animation-delay: 200ms; }
+.sa-li-1 { animation-delay: 450ms; }
+.sa-li-2 { animation-delay: 700ms; }
+.sa-li-0 .sa-box svg { animation-delay: 900ms; }
+.sa-li-1 .sa-box svg { animation-delay: 1150ms; }
+.sa-li-2 .sa-box svg { animation-delay: 1400ms; }
+.sa-spark {
+  flex: none;
+  overflow: visible;
+}
+.sa-spark-line {
+  fill: none;
+  stroke: var(--data-you);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: af-draw-full 900ms var(--ease) 1500ms both;
+}
+.sa-spark-dot {
+  fill: var(--accent);
+  stroke: var(--data-you);
+  stroke-width: 3;
+  animation: vl-pop 420ms var(--ease) 2300ms both;
+}
+@keyframes af-draw-full {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes sa-type {
+  from {
+    max-width: 0;
+  }
+  to {
+    max-width: 9.6em;
+  }
+}
+@keyframes sa-caret {
+  0%,
+  20%,
+  40%,
+  60%,
+  80% {
+    opacity: 1;
+  }
+  10%,
+  30%,
+  50%,
+  70%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sa-press {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(0.92);
+  }
+}
+@keyframes sa-ring {
+  from {
+    stroke-dashoffset: 101;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 380px) {
+  .sa-spark {
+    width: 84px;
+  }
+}
+
+/* ---------- before and after (BeforeAfter.tsx) ---------- */
+.ba-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+}
+.ba-col {
+  height: 100%;
+  padding: clamp(22px, 3vw, 34px);
+  border-radius: 28px;
+  border: 1px solid var(--line);
+}
+.ba-before {
+  background: var(--bg-alt);
+}
+.ba-after {
+  background: var(--surface-1);
+  border-color: rgba(67, 56, 202, 0.35);
+  box-shadow: var(--shadow-accent);
+}
+.ba-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 18px;
+  font: 800 clamp(28px, 3vw, 36px) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.ba-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: 700 13.5px var(--font-body);
+  letter-spacing: 0;
+}
+.ba-pill-before {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.ba-pill-after {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.ba-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.ba-col li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fg);
+}
+.ba-before .spot {
+  filter: grayscale(1);
+  opacity: 0.85;
+}
+.ba-arrow {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow-accent);
+}
+@media (max-width: 860px) {
+  .ba-grid {
+    grid-template-columns: 1fr;
+  }
+  .ba-arrow {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}
+
+/* ---------- icons on the audit's list and the price cards ---------- */
+.hm-gets li {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+}
+.hm-gets .hm-gets-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hm-gets .hm-gets-txt span {
+  font-size: 15px;
+}
+.hm-price-icon {
+  margin-bottom: 10px;
+}
+
+/* ---------- trade pages: icon cards and the sources diagram ---------- */
+.tl-icon-card .spot {
+  margin-bottom: 14px;
+}
+.tl-icon-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  column-gap: 14px;
+  align-items: start;
+}
+.tl-icon-row .spot {
+  grid-row: 1 / 3;
+  margin: 0;
+}
+.tl-icon-row p {
+  margin-top: 4px;
+}
+.tr-src {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  margin-top: 22px;
+}
+.tr-src .tr-sources {
+  margin: 0;
+}
+.tr-src-art {
+  display: grid;
+  grid-template-columns: auto minmax(30px, 70px) minmax(0, 1fr);
+  align-items: center;
+  padding: 22px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 85% 30%, rgba(196, 181, 253, 0.4), transparent 50%), var(--surface-1);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+}
+.tr-src-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-rows: 32px;
+  row-gap: 8px;
+}
+.tr-src-list li {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bg-alt);
+  border: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  animation: vl-rise 500ms var(--ease) both;
+}
+.tr-src-wires {
+  width: 100%;
+  height: 192px;
+  overflow: visible;
+}
+.tr-src-wires path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  opacity: 0.55;
+  animation: af-draw 600ms var(--ease) both;
+}
+.tr-src-answer {
+  display: grid;
+  gap: 9px;
+  padding: 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-lg);
+  animation: vl-rise 600ms var(--ease) 1000ms both;
+}
+.tr-src-ai {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 15px var(--font-display);
+}
+.tr-src-line {
+  height: 9px;
+  border-radius: 5px;
+  background: var(--data-track);
+}
+.tr-src-short {
+  width: 64%;
+}
+.tr-src-you {
+  justify-self: start;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13.5px;
+  font-weight: 800;
+  animation: vl-pop 450ms var(--ease) 1500ms both;
+}
+@media (max-width: 900px) {
+  .tr-src {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .tr-src-art {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .tr-src-list {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: auto;
+    gap: 8px;
+  }
+  .tr-src-list li {
+    min-height: 32px;
+    white-space: normal;
+  }
+  .tr-src-wires {
+    display: none;
+  }
+}
+
+/* ---------- platform: card icons and the engagement's steps ---------- */
+.pl-icon {
+  margin-bottom: 16px;
+}
+.pl-step {
+  position: relative;
+}
+.pl-step-pic {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+.pl-step-n {
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font: 800 14px var(--font-display);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+/* A dashed path from each step's picture to the next, on wide screens. */
+@media (min-width: 1100px) {
+  .pl-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 36px;
+    left: 88px;
+    right: -16px;
+    border-top: 2.5px dashed rgba(67, 56, 202, 0.35);
+  }
+}
+
+/* ---------- tools hub pictures and the offer icons ---------- */
+.tl-tool-pic {
+  display: grid;
+  place-items: center;
+  height: 132px;
+  margin: -6px -6px 10px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 120%, rgba(196, 181, 253, 0.55), transparent 65%), var(--bg-alt);
+}
+.tl-tool-pic .spot {
+  transition: transform 0.5s var(--ease);
+}
+.tl-tool-card:hover .tl-tool-pic .spot {
+  transform: translateY(-4px) rotate(-3deg);
+}
+.offer-icon {
+  margin-bottom: 12px;
+}
+
+/* ---------- the visual layer under reduced motion ----------
+   Nothing moves: every picture shows its finished state, which is each
+   element's own resting style (the dots hidden, the results shown, the
+   wires drawn, the rings full). */
+@media (prefers-reduced-motion: reduce) {
+  .af-flow *,
+  .sa,
+  .sa *,
+  .tr-src-art,
+  .tr-src-art * {
+    animation: none !important;
+  }
+  .tl-tool-card:hover .tl-tool-pic .spot {
+    transform: none;
   }
 }

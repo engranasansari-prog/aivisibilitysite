@@ -5,6 +5,8 @@ import Hero from "@/components/home/Hero";
 import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
 import { freeScanAsks } from "@/lib/scan/engine";
 import OneAnswer from "@/components/home/OneAnswer";
+import AskFour from "@/components/home/AskFour";
+import BeforeAfter from "@/components/home/BeforeAfter";
 import HowItWorks from "@/components/home/HowItWorks";
 import WhatYouGet from "@/components/home/WhatYouGet";
 import WhoItsFor from "@/components/home/WhoItsFor";
@@ -75,7 +77,11 @@ export default function Home() {
         </div>
       </section>
 
+      <AskFour />
+
       <HowItWorks asks={freeScanAsks()} />
+
+      <BeforeAfter />
 
       <WhatYouGet />
 

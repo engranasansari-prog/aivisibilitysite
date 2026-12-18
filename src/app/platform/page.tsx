@@ -1,4 +1,5 @@
 import { AUDIT_PRICE } from "@/lib/prices";
+import SpotIcon, { type SpotIconName } from "@/components/art/SpotIcon";
 import type { Metadata } from "next";
 import { searchTitle } from "@/lib/search-title";
 import PlatformArt, { PLATFORM_SCORES } from "@/components/art/PlatformArt";
@@ -24,11 +25,30 @@ export const metadata: Metadata = {
     `How ${BRAND} measures and fixes your AI visibility: tracking, competitor benchmarking, AEO, GEO and local, and how an engagement runs, step by step.`,
 };
 
+// A drawing for each card, so each reads before its words do.
+const CAP_ICON: Record<string, SpotIconName> = {
+  TRACK: "chart",
+  BENCHMARK: "compare",
+  AEO: "target",
+  GEO: "assistants",
+  LOCAL: "pin",
+  REPORT: "report",
+};
+const DISC_ICON: Record<string, SpotIconName> = { "AI SEO": "robot", AEO: "named", GEO: "sparkle", Local: "listing" };
+const STEP_ICON: Record<string, SpotIconName> = {
+  Baseline: "search",
+  Diagnose: "sources",
+  Optimize: "fixes",
+  Amplify: "megaphone",
+  Measure: "recheck",
+};
+
 const dashCardStyle: CSSProperties = {
   background: "var(--surface-1)",
-  border: "1.5px solid var(--fg)",
+  border: "1px solid var(--line)",
   borderRadius: 18,
   padding: 26,
+  boxShadow: "var(--shadow-sm)",
 };
 
 const dashLabelStyle: CSSProperties = {
@@ -133,12 +153,12 @@ export default function PlatformPage() {
             maxWidth: 1200,
             margin: "0 auto",
             background: "var(--surface-2)",
-            border: "2px solid var(--fg)",
+            border: "1px solid var(--line)",
             borderRadius: 28,
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))",
             gap: 16,
-            boxShadow: "7px 7px 0 var(--fg)",
+            boxShadow: "var(--shadow-lg)",
           }}
         >
           <div
@@ -227,7 +247,7 @@ export default function PlatformPage() {
                           background: "var(--accent)",
                           color: "var(--on-accent)",
                           borderRadius: 10,
-                          border: "1.5px solid var(--fg)",
+                          border: "1px solid var(--line)",
                           fontWeight: 700,
                           fontSize: 14,
                         }
@@ -287,6 +307,7 @@ export default function PlatformPage() {
             className="card"
             style={{ scrollMarginTop: 110 }}
           >
+            <SpotIcon name={CAP_ICON[c.tag] ?? "chart"} size={64} className="pl-icon" />
             <h2
               style={{
                 fontFamily: "var(--font-display)",
@@ -349,6 +370,7 @@ export default function PlatformPage() {
           >
             {DISCIPLINES.map((d) => (
               <div key={d.abbr} className="card" style={{ padding: 32 }}>
+                <SpotIcon name={DISC_ICON[d.abbr] ?? "target"} size={64} className="pl-icon" />
                 <div
                   style={{
                     display: "inline-block",
@@ -358,7 +380,6 @@ export default function PlatformPage() {
                     color: "var(--on-accent)",
                     padding: "5px 11px",
                     borderRadius: 999,
-                    border: "1.5px solid var(--fg)",
                   }}
                 >
                   {d.abbr}
@@ -413,25 +434,11 @@ export default function PlatformPage() {
           }}
         >
           {PROCESS_STEPS.map((pr) => (
-            <div key={pr.num} style={{ borderTop: "2px solid var(--fg)", paddingTop: 18 }}>
-              <div
-                aria-hidden="true"
-                style={{
-                  display: "inline-grid",
-                  placeItems: "center",
-                  width: 34,
-                  height: 34,
-                  borderRadius: "50%",
-                  background: "var(--accent)",
-                  border: "2px solid var(--fg)",
-                  fontFamily: "var(--font-display)",
-                  fontWeight: 800,
-                  fontSize: 15,
-                  color: "var(--on-accent)",
-                }}
-              >
-                {Number(pr.num)}
-              </div>
+            <div key={pr.num} className="pl-step">
+              <span className="pl-step-pic" aria-hidden="true">
+                <SpotIcon name={STEP_ICON[pr.title] ?? "chart"} size={72} />
+                <span className="pl-step-n">{Number(pr.num)}</span>
+              </span>
               <h3
                 style={{
                   fontFamily: "var(--font-display)",

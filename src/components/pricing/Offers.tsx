@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SpotIcon, { type SpotIconName } from "@/components/art/SpotIcon";
 import Stagger from "@/components/motion/Stagger";
 import { MONITOR, OFFERS } from "@/lib/content";
 import { REFUND_DAYS } from "@/lib/legal";
@@ -19,6 +20,9 @@ const RISK = [
 ];
 
 /** The four offers, a helper to pick one, then Monitor, the monthly plan. */
+// A drawing per offer, so the four read apart at a glance.
+const OFFER_ICON: Record<string, SpotIconName> = { scan: "gift", audit: "report", "done-for-you": "team", agency: "agency" };
+
 export default function Offers() {
   return (
     <>
@@ -40,6 +44,7 @@ export default function Offers() {
           return (
             <div key={o.id} id={o.id} className={`offer-card${o.featured ? " offer-card-featured" : ""}`}>
               {o.featured && <span className="offer-flag">Best place to start</span>}
+              <SpotIcon name={OFFER_ICON[o.id] ?? "report"} size={56} className="offer-icon" />
               <div className="offer-tag">{o.tag}</div>
               <h2 className="offer-name">{o.name}</h2>
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>

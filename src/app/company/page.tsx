@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SpotIcon, { type SpotIconName } from "@/components/art/SpotIcon";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbLd } from "@/lib/jsonld";
 import Eyebrow from "@/components/motion/Eyebrow";
@@ -15,6 +16,12 @@ export const metadata: Metadata = {
   title: "About Us and Brand Facts",
   description:
     "We help businesses stay findable in the age of AI answers: what we do, how we measure it, and what we do not claim.",
+};
+
+const VALUE_ICON: Record<string, SpotIconName> = {
+  "Answers over rankings": "named",
+  "Open about price and method": "sources",
+  "Move at model speed": "recheck",
 };
 
 export default function CompanyPage() {
@@ -66,11 +73,11 @@ export default function CompanyPage() {
           className="today-note"
           style={{
             position: "relative",
-            border: "2px solid var(--fg)",
+            border: "1px solid var(--line)",
             borderRadius: 22,
             padding: 38,
             background: "var(--surface-1)",
-            boxShadow: "5px 5px 0 var(--fg)",
+            boxShadow: "var(--shadow-lg)",
           }}
         >
           <Via pose="think" size={112} className="today-via" />
@@ -129,6 +136,7 @@ export default function CompanyPage() {
       >
         {VALUES.map((v) => (
           <div key={v.title} className="card">
+            <SpotIcon name={VALUE_ICON[v.title] ?? "named"} size={60} className="pl-icon" />
             <h2
               style={{
                 fontFamily: "var(--font-display)",

@@ -4,6 +4,7 @@ import { REFUND_DAYS } from "@/lib/legal";
 import { SAMPLE_AUDIT } from "@/lib/sample-audit";
 import { fixesFor } from "@/lib/scan/fixes";
 import { numberWord } from "@/lib/scan/engine";
+import SpotIcon from "@/components/art/SpotIcon";
 
 /**
  * "What the $199 audit gives you": the first page of a real-looking audit
@@ -25,12 +26,6 @@ const ahead = numberWord(rivalsAhead);
 const aheadWords = `${ahead.charAt(0).toUpperCase()}${ahead.slice(1)} ${rivalsAhead === 1 ? "rival comes" : "rivals come"} up more often.`;
 const RING = 2 * Math.PI * 50;
 const SHADES = ["var(--data-1)", "var(--data-2)", "var(--data-3)", "var(--data-4)"];
-
-const Tick = () => (
-  <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3.5 8.5l3 3 6-6.5" />
-  </svg>
-);
 
 export default function WhatYouGet() {
   return (
@@ -109,11 +104,11 @@ export default function WhatYouGet() {
           <ul className="hm-gets">
             {AUDIT_GETS.map((g) => (
               <li key={g.title}>
-                <b>
-                  <Tick />
-                  {g.title}
-                </b>
-                <span>{g.body}</span>
+                <SpotIcon name={g.icon} size={56} />
+                <span className="hm-gets-txt">
+                  <b>{g.title}</b>
+                  <span>{g.body}</span>
+                </span>
               </li>
             ))}
           </ul>

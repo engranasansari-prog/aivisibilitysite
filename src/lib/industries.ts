@@ -9,6 +9,7 @@
 
 import { AUDIT_PRICE } from "@/lib/prices";
 import type { TradeArtName } from "@/components/art/TradeArt";
+import type { SpotIconName } from "@/components/art/SpotIcon";
 
 export type Industry = {
   /** Also names the trade's drawing (`TradeArt`). */
@@ -23,7 +24,9 @@ export type Industry = {
   description: string;
   asks: string[];
   sources: string;
-  why: { title: string; body: string }[];
+  /** The sites named in `sources`, drawn as the inputs to one answer. */
+  cites: string[];
+  why: { title: string; body: string; icon: SpotIconName }[];
   fixes: string[];
   faq: { q: string; a: string };
 };
@@ -47,10 +50,11 @@ export const INDUSTRIES: Industry[] = [
       "Pediatric dentist accepting new patients near me",
     ],
     sources: "Answers about dentists tend to lean on Google reviews and health directories such as Healthgrades, Zocdoc and Yelp, as well as the practice’s own website.",
+    cites: ["Google reviews", "Healthgrades", "Zocdoc", "Yelp", "Your website"],
     why: [
-      { title: "Their insurance and treatments are spelled out", body: "Patients ask about a specific plan or treatment. Practices whose sites list the insurers they take, and give each treatment its own page, match those questions." },
-      { title: "They’re on the directories answers quote", body: "Complete Healthgrades, Zocdoc, Yelp and Google profiles with recent reviews give assistants something to cite." },
-      { title: "Their details agree everywhere", body: "The same name, address, hours and phone on Google, the directories and the website. When hours conflict, an assistant has a reason to name someone else." },
+      { title: "Their insurance and treatments are spelled out", body: "Patients ask about a specific plan or treatment. Practices whose sites list the insurers they take, and give each treatment its own page, match those questions.", icon: "file" },
+      { title: "They’re on the directories answers quote", body: "Complete Healthgrades, Zocdoc, Yelp and Google profiles with recent reviews give assistants something to cite.", icon: "listing" },
+      { title: "Their details agree everywhere", body: "The same name, address, hours and phone on Google, the directories and the website. When hours conflict, an assistant has a reason to name someone else.", icon: "sync" },
     ],
     fixes: [
       "Give each treatment its own page (crowns, implants, Invisalign, emergency care) saying who it’s for, how pricing works and how soon you can see someone.",
@@ -80,10 +84,11 @@ export const INDUSTRIES: Industry[] = [
       "Reliable same-day furnace repair",
     ],
     sources: "Answers about trades tend to draw on Google reviews, Yelp, Angi, the BBB and neighbourhood recommendations, as well as the company’s own service pages.",
+    cites: ["Google reviews", "Yelp", "Angi", "BBB", "Your service pages"],
     why: [
-      { title: "Their service area is clear", body: "Questions name a town. Companies that list every town and neighbourhood they cover match those questions; “serving the greater area” doesn’t." },
-      { title: "They say when they work", body: "24/7 emergency, same-day, weekends: spelled out in text, so an assistant can answer “open now”." },
-      { title: "Their reviews name the job", body: "“Fixed our AC in an hour” tells an assistant what you’re good at in a way a star rating can’t." },
+      { title: "Their service area is clear", body: "Questions name a town. Companies that list every town and neighbourhood they cover match those questions; “serving the greater area” doesn’t.", icon: "pin" },
+      { title: "They say when they work", body: "24/7 emergency, same-day, weekends: spelled out in text, so an assistant can answer “open now”.", icon: "stopwatch" },
+      { title: "Their reviews name the job", body: "“Fixed our AC in an hour” tells an assistant what you’re good at in a way a star rating can’t.", icon: "named" },
     ],
     fixes: [
       "Give each service its own page (water heaters, drain cleaning, AC repair, panel upgrades) and name the areas you cover on it.",
@@ -113,10 +118,11 @@ export const INDUSTRIES: Industry[] = [
       "Employment lawyer for wrongful termination",
     ],
     sources: "Legal answers often draw on Avvo, Justia, FindLaw, Super Lawyers, Martindale-Hubbell and Google reviews, as well as the firm’s practice-area pages.",
+    cites: ["Avvo", "Justia", "FindLaw", "Super Lawyers", "Google reviews"],
     why: [
-      { title: "A page for each practice area and city", body: "“Car accident lawyer in Houston” matches a page about car accidents that says Houston, not a list of twelve practice areas." },
-      { title: "Complete directory profiles", body: "Avvo, Justia and Google profiles with practice areas, languages and reviews give assistants facts they can repeat." },
-      { title: "Plain answers to first questions", body: "Fees, free consultations, how long a case takes: firms that answer these in plain words get quoted." },
+      { title: "A page for each practice area and city", body: "“Car accident lawyer in Houston” matches a page about car accidents that says Houston, not a list of twelve practice areas.", icon: "file" },
+      { title: "Complete directory profiles", body: "Avvo, Justia and Google profiles with practice areas, languages and reviews give assistants facts they can repeat.", icon: "listing" },
+      { title: "Plain answers to first questions", body: "Fees, free consultations, how long a case takes: firms that answer these in plain words get quoted.", icon: "question" },
     ],
     fixes: [
       "Give each practice area its own page, and a page for each city you serve, written for clients rather than lawyers.",
@@ -146,10 +152,11 @@ export const INDUSTRIES: Industry[] = [
       "Restaurant with outdoor seating for a birthday dinner",
     ],
     sources: "Food answers tend to draw on Google reviews, Yelp, Tripadvisor, OpenTable and local food guides and “best of” lists.",
+    cites: ["Google reviews", "Yelp", "Tripadvisor", "OpenTable", "Local food guides"],
     why: [
-      { title: "Their menu can be read", body: "A menu as text, not a PDF or a photo, lets an assistant match “vegan”, “gluten-free” or “late-night”." },
-      { title: "They’re on the lists", body: "Local food guides and “best of” lists are what answers about where to eat often quote." },
-      { title: "They say what they’re good for", body: "Brunch, groups, kids, dates, outdoor seating, Wi-Fi: written down, so an assistant can match the question." },
+      { title: "Their menu can be read", body: "A menu as text, not a PDF or a photo, lets an assistant match “vegan”, “gluten-free” or “late-night”.", icon: "file" },
+      { title: "They’re on the lists", body: "Local food guides and “best of” lists are what answers about where to eat often quote.", icon: "listing" },
+      { title: "They say what they’re good for", body: "Brunch, groups, kids, dates, outdoor seating, Wi-Fi: written down, so an assistant can match the question.", icon: "named" },
     ],
     fixes: [
       "Put your menu on a web page as text, with dietary labels such as vegan and gluten-free.",
@@ -179,10 +186,11 @@ export const INDUSTRIES: Industry[] = [
       "How much does lip filler cost in Miami?",
     ],
     sources: "Health and beauty answers often draw on Google reviews, Yelp, RealSelf, Healthgrades and booking sites, as well as the clinic’s treatment pages.",
+    cites: ["Google reviews", "Yelp", "RealSelf", "Healthgrades", "Your treatment pages"],
     why: [
-      { title: "Each treatment has its own page", body: "A page per treatment, saying who it suits and what to expect, matches the way people ask." },
-      { title: "Credentials are visible", body: "Who performs each treatment and their qualifications, in text: the detail careful buyers and assistants look for." },
-      { title: "Booking is clear", body: "Walk-ins, online booking, hours and starting prices, written down, so an assistant can answer “can I get in this week?”." },
+      { title: "Each treatment has its own page", body: "A page per treatment, saying who it suits and what to expect, matches the way people ask.", icon: "file" },
+      { title: "Credentials are visible", body: "Who performs each treatment and their qualifications, in text: the detail careful buyers and assistants look for.", icon: "shield" },
+      { title: "Booking is clear", body: "Walk-ins, online booking, hours and starting prices, written down, so an assistant can answer “can I get in this week?”.", icon: "recheck" },
     ],
     fixes: [
       "Give each treatment its own page, with who performs it and their qualifications.",
@@ -212,10 +220,11 @@ export const INDUSTRIES: Industry[] = [
       "Should I sell my house now or wait, in Denver?",
     ],
     sources: "Answers about agents often draw on Zillow, Realtor.com, Google reviews and local news, as well as the agent’s own site and listings.",
+    cites: ["Zillow", "Realtor.com", "Google reviews", "Local news", "Your website"],
     why: [
-      { title: "They own a neighbourhood", body: "Agents with a page per area they know, saying what they know about it, match “agent in [neighbourhood]” questions." },
-      { title: "Their reviews are where answers look", body: "Recent reviews on Zillow, Realtor.com and Google, in the clients’ own words." },
-      { title: "They’re specific", body: "Who they help (first-time buyers, sellers, relocations), the languages they speak, the homes they’ve sold." },
+      { title: "They own a neighbourhood", body: "Agents with a page per area they know, saying what they know about it, match “agent in [neighbourhood]” questions.", icon: "pin" },
+      { title: "Their reviews are where answers look", body: "Recent reviews on Zillow, Realtor.com and Google, in the clients’ own words.", icon: "listing" },
+      { title: "They’re specific", body: "Who they help (first-time buyers, sellers, relocations), the languages they speak, the homes they’ve sold.", icon: "target" },
     ],
     fixes: [
       "Give each neighbourhood or town you work a page, with what you know about it.",
@@ -245,10 +254,11 @@ export const INDUSTRIES: Industry[] = [
       "Emergency roof leak repair, open now",
     ],
     sources: "Roofing answers tend to draw on Google reviews, the BBB, Angi and manufacturer directories such as GAF’s and Owens Corning’s contractor finders.",
+    cites: ["Google reviews", "BBB", "Angi", "GAF finder", "Owens Corning finder"],
     why: [
-      { title: "Certifications are visible", body: "Manufacturer certifications and warranties, in text and in the manufacturer’s own directory, are facts an assistant can repeat." },
-      { title: "Insurance work is explained", body: "Homeowners ask who handles the claim. Roofers who explain how they work with insurers match that question." },
-      { title: "Proof from the area", body: "Project photos and reviews that name the town and the roof type." },
+      { title: "Certifications are visible", body: "Manufacturer certifications and warranties, in text and in the manufacturer’s own directory, are facts an assistant can repeat.", icon: "shield" },
+      { title: "Insurance work is explained", body: "Homeowners ask who handles the claim. Roofers who explain how they work with insurers match that question.", icon: "question" },
+      { title: "Proof from the area", body: "Project photos and reviews that name the town and the roof type.", icon: "pin" },
     ],
     fixes: [
       "Give each service its own page (replacement, repair, storm damage, metal, flat roofs) with the areas you cover.",
