@@ -1002,13 +1002,20 @@ Sitemap: https://${SITE}/sitemap.xml
     const siteFetch = globalThis.fetch;
     const homeHtml = pages["/"];
     let archived = false;
+    let redirectBare = false;
     const archiveUrls: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const u = new URL(String(input));
       if (u.hostname === "archive.org") {
         archiveUrls.push(u.toString());
         return new Response(
-          JSON.stringify({ archived_snapshots: archived ? { closest: { available: true, status: "200", timestamp: "20261102093000", url: "x" } } : {} }),
+          JSON.stringify({
+            archived_snapshots: !archived
+              ? {}
+              : redirectBare && !(u.searchParams.get("url") ?? "").startsWith("www.")
+                ? { closest: { available: true, status: "301", timestamp: "20261201080000", url: "x" } }
+                : { closest: { available: true, status: "200", timestamp: redirectBare ? "20261001080000" : "20261102093000", url: "x" } },
+          }),
           { headers: { "content-type": "application/json" } },
         );
       }
@@ -1030,6 +1037,12 @@ Sitemap: https://${SITE}/sitemap.xml
     check("…and the result points at the real site, not the archive", "error" in fromCopy ? "" : fromCopy.url, `https://${SITE}/`);
     const llmsCopy = await llmsDraft(SITE);
     check("the llms.txt draft from the copy links to the real site", "error" in llmsCopy ? llmsCopy.error : llmsCopy.draft.includes("web.archive.org"), false);
+    // Most bare domains redirect to www, so their newest capture is a 301.
+    redirectBare = true;
+    const viaWww = await schemaCheck(SITE);
+    check("…when the bare address's capture is a redirect, the www address's page capture is read", "error" in viaWww ? viaWww.error : viaWww.source, { kind: "archive", date: "2026-10-01", refused: 403 });
+    check("…asking for the www capture by its own address", archiveUrls.some((x) => x.includes(`/web/20261001080000id_/https://www.${SITE}/`)), true);
+    redirectBare = false;
     const walledCrawl = await crawlerCheck(SITE);
     check("the crawler check never reads the copy: it is about the live site", "error" in walledCrawl ? walledCrawl.error : walledCrawl.home.status, null);
 

@@ -74,27 +74,54 @@ export function pastedHome(domain: string, html: string): Home | ToolError {
  * live site, never at the archive.
  */
 async function archivedHome(domain: string): Promise<(Home & { date: string }) | null> {
-  const lookup = await fetchResource(`https://archive.org/wayback/available?url=${encodeURIComponent(`${domain}/`)}`, {
+  // A bare domain usually redirects to www (or a country path), so its newest
+  // capture is often a 301: the www address is asked too, and a redirect
+  // capture is fine, since the archive's own redirect leads to the page it saved.
+  const names = domain.startsWith("www.") ? [domain] : [domain, `www.${domain}`];
+  const found = await Promise.all(names.map((name) => newestCapture(name)));
+  const best = found
+    .filter((c): c is Capture => c !== null)
+    .sort((a, b) => Number(b.ok) - Number(a.ok) || b.stamp.localeCompare(a.stamp))[0];
+  if (!best) {
+    console.warn("TOWNTALK_ARCHIVE", JSON.stringify({ domain, result: "no capture" }));
+    return null;
+  }
+  const url = `https://${domain}/`;
+  const snap = await fetchResource(`https://web.archive.org/web/${best.stamp}id_/${best.url}`, {
+    accept: /html|xhtml/i,
+    maxBytes: 700_000,
+    timeoutMs: 12_000,
+  });
+  if (!snap || snap.status >= 400 || !snap.body) {
+    console.warn("TOWNTALK_ARCHIVE", JSON.stringify({ domain, result: "snapshot failed", status: snap?.status ?? null }));
+    return null;
+  }
+  const date = `${best.stamp.slice(0, 4)}-${best.stamp.slice(4, 6)}-${best.stamp.slice(6, 8)}`;
+  const res: Resource = { url, status: 200, contentType: "text/html", body: snap.body, robotsTag: "" };
+  return { res, facts: readFacts(snap.body, url), date };
+}
+
+type Capture = { stamp: string; url: string; ok: boolean };
+
+/** The archive's newest usable capture of one address (2xx, or a redirect it can follow). */
+async function newestCapture(name: string): Promise<Capture | null> {
+  const lookup = await fetchResource(`https://archive.org/wayback/available?url=${encodeURIComponent(`${name}/`)}`, {
     accept: /json/i,
-    timeoutMs: 6_000,
+    timeoutMs: 10_000,
     maxBytes: 20_000,
   });
-  if (!lookup || lookup.status >= 400 || !lookup.body) return null;
-  let stamp = "";
+  if (!lookup || lookup.status >= 400 || !lookup.body) {
+    console.warn("TOWNTALK_ARCHIVE", JSON.stringify({ name, result: "lookup failed", status: lookup?.status ?? null }));
+    return null;
+  }
   try {
     const closest = (JSON.parse(lookup.body) as { archived_snapshots?: { closest?: { available?: boolean; status?: string; timestamp?: string } } })
       .archived_snapshots?.closest;
-    if (closest?.available && /^2\d\d$/.test(closest.status ?? "") && /^\d{14}$/.test(closest.timestamp ?? "")) stamp = closest.timestamp!;
+    if (!closest?.available || !/^[23]\d\d$/.test(closest.status ?? "") || !/^\d{14}$/.test(closest.timestamp ?? "")) return null;
+    return { stamp: closest.timestamp!, url: `https://${name}/`, ok: closest.status!.startsWith("2") };
   } catch {
     return null;
   }
-  if (!stamp) return null;
-  const url = `https://${domain}/`;
-  const snap = await fetchResource(`https://web.archive.org/web/${stamp}id_/${url}`, { accept: /html|xhtml/i, maxBytes: 700_000, timeoutMs: 9_000 });
-  if (!snap || snap.status >= 400 || !snap.body) return null;
-  const date = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`;
-  const res: Resource = { url, status: 200, contentType: "text/html", body: snap.body, robotsTag: "" };
-  return { res, facts: readFacts(snap.body, url), date };
 }
 
 /* ───────────────────────────── AI crawler check ───────────────────────────── */
