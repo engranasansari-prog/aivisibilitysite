@@ -5210,6 +5210,94 @@ body > * {
   font-size: 14px;
   margin: 12px 0 0;
 }
+/* A site that turned our checker away: the finding, then the paste box. */
+.tl-blocked {
+  margin: 14px 0 0;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+.tl-blocked p {
+  margin: 6px 0 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--fg);
+  max-width: 62ch;
+}
+.tl-blocked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.tl-blocked .btn,
+.tl-paste .btn {
+  border-radius: 16px;
+  padding: 12px 18px;
+  font-size: 15px;
+  white-space: normal;
+  text-align: center;
+}
+.tl-paste {
+  margin: 14px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.tl-paste summary {
+  cursor: pointer;
+  padding: 12px 16px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.tl-paste form {
+  padding: 0 16px 16px;
+}
+.tl-paste-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--body-muted);
+}
+.tl-paste-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 6px;
+}
+.tl-paste-box {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 120px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: 13px/1.5 var(--font-mono);
+  color: var(--fg);
+  background: var(--bg);
+  resize: vertical;
+}
+.tl-paste-box:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.tl-paste-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.tl-paste-row .tl-fine {
+  margin: 0;
+}
+.tl-result-wrap > .tl-callout {
+  margin-bottom: 14px;
+}
 .tl-wait {
   display: flex;
   align-items: center;

@@ -12,22 +12,89 @@ import { buildLlmsTxt, pickPages, shortTitle, type KeyPage } from "./llms";
  * act on — never a stack trace.
  */
 
-export type ToolError = { error: string };
+export type ToolError = {
+  error: string;
+  /** The site answered with this refusal (403, 429…): the visitor gets the "blocked" finding and the paste box. */
+  blocked?: number;
+};
 export const isToolError = (v: unknown): v is ToolError => Boolean(v && typeof v === "object" && "error" in v);
 
-type Home = { res: Resource; facts: SiteFacts };
+/**
+ * Where the page a report was built from came from, when it wasn't the live
+ * site: the Internet Archive's public copy (the site turned us away), or the
+ * HTML the owner pasted in. Shown above the result, so nobody mistakes a
+ * months-old copy for their page today.
+ */
+export type PageSource = { kind: "archive"; date: string; refused: number } | { kind: "pasted" };
 
-/** The homepage as HTML, https first, then www. */
-export async function loadHome(domain: string): Promise<Home | ToolError> {
+type Home = { res: Resource; facts: SiteFacts; source?: PageSource };
+
+/** Pasted HTML: the most a visitor may send (a big homepage is ~300 KB). */
+export const PASTE_MAX = 700_000;
+
+/** The homepage as HTML, https first, then www; the Internet Archive's copy if the site refuses us. */
+export async function loadHome(domain: string, opts: { archive?: boolean } = {}): Promise<Home | ToolError> {
   let refused: number | null = null;
   for (const host of [domain, `www.${domain}`]) {
     const res = await fetchResource(`https://${host}/`, { accept: /html|xhtml/i, maxBytes: 700_000, timeoutMs: 7_000 });
     if (res && res.status < 400 && res.body) return { res, facts: readFacts(res.body, res.url) };
     if (res && res.status >= 400) refused = res.status;
   }
-  return refused
-    ? { error: `${domain} answered our request with an error (${refused}). If your site blocks unfamiliar visitors, it may be blocking AI crawlers too: try the AI crawler check.` }
-    : { error: `We couldn’t reach ${domain}. Check the address, or try again in a minute.` };
+  if (refused && opts.archive === false) {
+    return { error: `${domain} turned our checker away (error ${refused}). Sites that block unfamiliar visitors often block AI crawlers too.`, blocked: refused };
+  }
+  if (refused) {
+    // We never pose as a browser to get past a site's bot protection. A
+    // public copy, made by an archive the site let in, is fair to read.
+    const copy = await archivedHome(domain);
+    if (copy) return { ...copy, source: { kind: "archive", date: copy.date, refused } };
+    return {
+      error: `${domain} turned our checker away (error ${refused}). Paste your page’s code below instead, or see what the block means for AI.`,
+      blocked: refused,
+    };
+  }
+  return { error: `We couldn’t reach ${domain}. Check the address, or try again in a minute.` };
+}
+
+/** A home built from HTML the owner pasted in, read as if it came from their own address. */
+export function pastedHome(domain: string, html: string): Home | ToolError {
+  const body = html.slice(0, PASTE_MAX);
+  if (!/<(html|head|body|meta|title)\b/i.test(body)) {
+    return { error: "That doesn’t look like a web page’s code. Open your homepage, choose View page source, copy all of it and paste it here." };
+  }
+  const url = `https://${domain}/`;
+  const res: Resource = { url, status: 200, contentType: "text/html", body, robotsTag: "" };
+  return { res, facts: readFacts(body, url), source: { kind: "pasted" } };
+}
+
+/**
+ * The Internet Archive's newest copy of the homepage (archive.org's public
+ * availability API, then the snapshot's original HTML via the `id_` form).
+ * Its links are read against the real address, so the drafts point at the
+ * live site, never at the archive.
+ */
+async function archivedHome(domain: string): Promise<(Home & { date: string }) | null> {
+  const lookup = await fetchResource(`https://archive.org/wayback/available?url=${encodeURIComponent(`${domain}/`)}`, {
+    accept: /json/i,
+    timeoutMs: 6_000,
+    maxBytes: 20_000,
+  });
+  if (!lookup || lookup.status >= 400 || !lookup.body) return null;
+  let stamp = "";
+  try {
+    const closest = (JSON.parse(lookup.body) as { archived_snapshots?: { closest?: { available?: boolean; status?: string; timestamp?: string } } })
+      .archived_snapshots?.closest;
+    if (closest?.available && /^2\d\d$/.test(closest.status ?? "") && /^\d{14}$/.test(closest.timestamp ?? "")) stamp = closest.timestamp!;
+  } catch {
+    return null;
+  }
+  if (!stamp) return null;
+  const url = `https://${domain}/`;
+  const snap = await fetchResource(`https://web.archive.org/web/${stamp}id_/${url}`, { accept: /html|xhtml/i, maxBytes: 700_000, timeoutMs: 9_000 });
+  if (!snap || snap.status >= 400 || !snap.body) return null;
+  const date = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}`;
+  const res: Resource = { url, status: 200, contentType: "text/html", body: snap.body, robotsTag: "" };
+  return { res, facts: readFacts(snap.body, url), date };
 }
 
 /* ───────────────────────────── AI crawler check ───────────────────────────── */
@@ -122,7 +189,8 @@ export function assistantAccess(r: Pick<CrawlerReport, "answerBots" | "firewall"
 }
 
 export async function crawlerCheck(domain: string): Promise<CrawlerReport | ToolError> {
-  const home = await loadHome(domain);
+  // The live site only: an archived copy would say nothing about who it lets in today.
+  const home = await loadHome(domain, { archive: false });
   const origin = "error" in home ? `https://${domain}` : new URL(home.res.url).origin;
 
   const probeUa = (t: string) => `Mozilla/5.0 (compatible; ${t}/1.0; TownTalk crawler check; +${SITE_URL}/tools/ai-crawler-checker)`;
@@ -180,10 +248,12 @@ export async function crawlerCheck(domain: string): Promise<CrawlerReport | Tool
 
 /* ────────────────────────────── Schema check ─────────────────────────────── */
 
-export async function schemaCheck(domain: string): Promise<SchemaReport | ToolError> {
-  const home = await loadHome(domain);
+export type SchemaResult = SchemaReport & { source?: PageSource };
+
+export async function schemaCheck(domain: string, pasted?: string): Promise<SchemaResult | ToolError> {
+  const home = pasted ? pastedHome(domain, pasted) : await loadHome(domain);
   if ("error" in home) return home;
-  return checkSchema(home.facts);
+  return { ...checkSchema(home.facts), ...(home.source ? { source: home.source } : {}) };
 }
 
 /* ──────────────────────────── llms.txt generator ─────────────────────────── */
@@ -195,10 +265,11 @@ export type LlmsReport = {
   pages: number;
   existing: { found: boolean; url: string; lines: number };
   missing: string[];
+  source?: PageSource;
 };
 
-export async function llmsDraft(domain: string): Promise<LlmsReport | ToolError> {
-  const home = await loadHome(domain);
+export async function llmsDraft(domain: string, pasted?: string): Promise<LlmsReport | ToolError> {
+  const home = pasted ? pastedHome(domain, pasted) : await loadHome(domain);
   if ("error" in home) return home;
   const { facts } = home;
   const picked = pickPages(facts, 10);
@@ -228,5 +299,6 @@ export async function llmsDraft(domain: string): Promise<LlmsReport | ToolError>
     pages: keyPages.length,
     existing: { found, url: existing?.url ?? `${facts.origin}/llms.txt`, lines: found ? existing!.body.trim().split(/\n/).length : 0 },
     missing,
+    ...(home.source ? { source: home.source } : {}),
   };
 }
