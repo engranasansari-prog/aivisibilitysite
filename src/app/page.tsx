@@ -6,7 +6,6 @@ import { configuredProviders, freeScanProviders } from "@/lib/scan/providers";
 import { freeScanAsks } from "@/lib/scan/engine";
 import OneAnswer from "@/components/home/OneAnswer";
 import AskFour from "@/components/home/AskFour";
-import BeforeAfter from "@/components/home/BeforeAfter";
 import HowItWorks from "@/components/home/HowItWorks";
 import WhatYouGet from "@/components/home/WhatYouGet";
 import WhoItsFor from "@/components/home/WhoItsFor";
@@ -79,19 +78,6 @@ export default function Home() {
         </div>
       </section>
 
-      <AskFour />
-
-      <HowItWorks asks={freeScanAsks()} />
-
-      <BeforeAfter />
-
-      <WhatYouGet />
-
-      <WhoItsFor />
-
-      {/* Real customer reviews; nothing at all until there is one. */}
-      <Testimonials />
-
       {/* What one missed customer adds up to, in the visitor's own numbers; ends on the free scan. */}
       <section className="hm-band mv-band" aria-labelledby="mv-title">
         <div className="hm-wrap">
@@ -106,6 +92,17 @@ export default function Home() {
           <MissedValue scanHref="#scan" auditHref={auditBuyPath()} where="home" />
         </div>
       </section>
+
+      <AskFour />
+
+      <HowItWorks asks={freeScanAsks()} />
+
+      <WhatYouGet />
+
+      <WhoItsFor />
+
+      {/* Real customer reviews; nothing at all until there is one. */}
+      <Testimonials />
 
       <PricingPreview />
 
