@@ -468,6 +468,19 @@ export async function geminiGenerate(req: GeminiRequest): Promise<AskResult> {
     last = attempt;
     if (!attempt.retryable) break;
   }
+  // "High demand" (503/500) passes in seconds, and a model skipped above for
+  // an earlier timeout or quota may be fine again. On 18 Dec 2026 the reading
+  // step failed on one Flash-Lite 503 while Flash sat out a cooldown, and the
+  // scan lost its ranks and competitor names. So before giving up: a short
+  // pause, then one more try, the skipped models first.
+  if (!last.ok && / (500|503) |timed out/.test(last.note) && deadline - Date.now() > 6_000) {
+    await new Promise((r) => setTimeout(r, 1_500));
+    const again = [...all.filter((m) => !candidates.includes(m)), ...candidates][0];
+    const left = deadline - Date.now();
+    const retry = await geminiOnce(again, { ...req, timeoutMs: Math.min(req.timeoutMs ?? TIMEOUT_MS, left) });
+    if (retry.ok) return retry;
+    last = retry;
+  }
   // Search grounding has its own (smaller) free quota and isn't on every
   // model. If it is what failed, answer without it rather than not at all.
   if (req.search && !last.ok && / 429 /.test(last.note)) groundingOffUntil = Date.now() + 60 * 60_000;
