@@ -9,7 +9,7 @@ import { prefersReducedMotion } from "./motion/util";
  * Pages where the bar would pull a buyer away (order, thanks) or that are a
  * customer's own report (audit, shared result).
  */
-const HIDE = /^\/(order|thanks|audit\/|r\/)/;
+const HIDE = /^\/(order|thanks|monitor|audit\/|r\/)/;
 
 /**
  * The page's own scan box: `#scan` when it holds the website field (the home

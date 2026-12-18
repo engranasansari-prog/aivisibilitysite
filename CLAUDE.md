@@ -147,7 +147,8 @@ npm run test:e2e               # every feature through a real browser (needs `np
 | `src/lib/scan/audit-link.ts` + `src/app/audit/[token]/` | The customer's audit as a web page: `/audit/<token>`, and `/audit/<token>/pdf`. No database: the link carries the audit, deflated and signed (`audit-view`, a year), like shared scans. Kept under 9,000 characters: an audit too big first loses the ready-to-paste fixes (attached to the email anyway, and the page says so), then extra quotes, claims and sources; one that still won't fit gets no link. `noindex`, no top strip. |
 | `src/lib/pdf/audit-pdf.ts` + `src/lib/pdf/fonts/` | The audit as a PDF (`@react-pdf/renderer`): attached to every audit email, drawn on request for audit links and once at build for `/sample-audit/pdf`. The site's own fonts as TTF (OFL texts beside them), read from disk, so `next.config.ts` `outputFileTracingIncludes` names them for the routes that draw PDFs. Written with `createElement`, not JSX, so the self-test renders it with plain Node. **Never put `lineHeight` on the Page or a View** (react-pdf 4.9): on the page it stops the footer's page numbers drawing, on a View it is read against the wrong size; `text()` sets it per block. Model and customer text goes through `clean()` (the fonts have no emoji). `name.ts` names the file without loading the renderer. |
 | `src/app/thanks/` + `src/components/OrderForm.tsx` | After a payment made by link without ordering first (done-for-you, or an audit paid directly): website + competitors, posted as a `kind: "order"` lead that emails the owner a one-click run link. |
-| `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, the plan helper, then the Monitor waitlist (`WaitlistForm.tsx`). Offers live in `OFFERS` in `content.ts`. |
+| `src/components/pricing/Offers.tsx` | The pricing page: Free scan / Audit $199 / Done-for-you $499/mo / Agencies, the plan helper, then the Monitor band (`#monitor`, copy in `MONITOR` in `content.ts`). Offers live in `OFFERS` in `content.ts`. |
+| `src/lib/monitor/` + `src/app/monitor/` + `src/app/api/monitor/` | **Monitor, $39 a month** (see "Monitor" below). `plans.ts`: one plan per store record, credits, dates, reminder and pause rules. `run.ts`: one month = `runAudit` on the plan's own saved questions, compared with last month (overtakes), saved and emailed (`auditEmail` with `monitor`). `links.ts`: the owner's signed start / paid / cancel links and the customer's plan page link. `/monitor` is the sign-up, `/monitor/<token>` the customer's plan page (history, report links, cancel). |
 | `src/components/pricing/PlanFinder.tsx` | "Not sure which one fits?" under the offers (the pricing hero links to it): up to three questions (`PLAN_FINDER` in `content.ts`), ending on one offer with its own button and why (`PLAN_RESULTS`; `{asks}` is `freeScanAsks()`). Answers are buttons, nothing is sent; focus follows each step. A new offer needs a path here and a result. |
 | `src/components/home/Hero.tsx` | The first screen: "Sample" pill → headline ("Be the business AI recommends.") → the free scan card (above the fold on every screen size) on the left, `HeroPhone` on the right. **No entrance animation**: it is server-rendered and visible at first paint (an old one left phones blank for ~3s until JavaScript loaded); the motion lives in the phone. The handwritten "free, 30 seconds" note uses Caveat, self-hosted in `src/app/fonts/` (OFL) and loaded only by the home page. While a scan is on screen (`data-scan="on"`) the headline and phone step aside and the card takes the hero; each time a scan starts, the hero scrolls the card under the nav unless it is already there. |
 | `src/components/home/HeroPhone.tsx` | The hero picture: an ink phone on a lime sticker card (the card is the frame's two-layer `box-shadow`) asking an AI assistant for a local business, playing a 14s CSS loop: the question typed, the assistant thinking, the answer naming three others one by one and a red alert that yours is missing (`--danger`, the only red on the page), then after the fix: yours named second, lifted and highlighted, a "Named, after the fix" sticker popping out of the screen's left edge with a burst, and Via switching from `scan` to `celebrate` (two stacked Vias, crossfaded in the loop). The resting state of every part is the answer after the fix, sticker and celebrating Via included. Each loop asks for a different trade (`TRADES` in `src/lib/hero-trades.ts`, shared with the home page's share picture: dentist, family lawyer, place to eat, roofer), switched on the screen's `animationiteration` while it is faded out (an event that comes more than 250ms into the loop, as after a background tab, is ignored, so the words never change in view; the answer's rows are keyed by place, not name, so a new trade never restarts their entrance out of step), so the hero never reads as one trade's site. "Before" / "After the fix" (`aria-pressed`) hold one answer; paused off screen; under reduced motion nothing moves and it rests on the first trade's answer after the fix. Every name is made up and it says so. |
@@ -210,6 +211,8 @@ should report zero running animations.
 | `OPENAI_MODEL`, `XAI_MODEL` | Optional overrides, tried first. Otherwise ChatGPT tries `gpt-4.1-mini` → `gpt-4o-mini` → `gpt-4.1` → `gpt-4o`, and Grok `grok-4-fast-non-reasoning` → `grok-3-mini` → `grok-3` → `grok-4`, each inside one 26s budget; if every name is retired the account's own `/models` list is used. **Never put a slow reasoning model first** — `grok-4` first in line was why Grok never answered. When an assistant shows "No response", open `/api/health?check=assistants`: it sends each one real question and says why it failed (no credit, rejected key, retired models, timeout). |
 | `GOOGLE_AI_MODEL` | Optional override. The provider otherwise tries `gemini-flash-latest` then `gemini-flash-lite-latest`; **never pin a dated model here** — Google retires them and a retired model answers a valid key with 404, which reads as a broken key. |
 | `SCAN_MAX_QUESTIONS`, `SCAN_DAILY_LIMIT`, `SCAN_CACHE_TTL_MS` | Cost controls. Defaults 3 / 100 / 24h. |
+| `MONITOR_CRON_SECRET` | **Needed for Monitor reports to go out.** 16+ random characters, set where the site is hosted **and** as a GitHub Actions secret, with the Actions variable `MONITOR_SITE_URL` (the site's address). The `Monitor clock` workflow then calls `/api/monitor/cron` hourly. `/api/health` → `monitor` says whether the clock is ticking. |
+| `MONITOR_PER_RUN` | Optional. Monitor reports run per clock call, default 1 (one audit is forty assistant calls; Gemini's free tier counts per minute). Hourly calls make 24 a day. |
 
 ### The scan has a time budget, not just a cost budget
 
@@ -279,6 +282,32 @@ mailbox. Vercel stays live until the Hostinger copy has passed every check.
   Bing by DNS record. Retire `-tsrf`, `vercel.json` and
   `scripts/vercel-ignore.sh` once nothing links to the old host.
 
+## Monitor (the monthly plan)
+
+Built 18 Dec 2026. Needs the store (Upstash): each plan is a record
+`towntalk:monitor:<id>`, listed in `towntalk:monitor:ids`.
+
+1. **Sign-up** on `/monitor` → `/api/monitor`: plan saved as `pending`, the
+   owner emailed the sign-up with "First payment is in: start Monitor", the
+   customer told a payment link is coming. Nothing is charged.
+2. **Each payment buys one monthly report (a credit).** The owner's link
+   (`/api/monitor/admin`, GET confirms, POST acts, a payment counts once)
+   adds the credit; the first one starts the plan and runs its first report
+   at once. That report's questions are saved, so every later month asks the
+   same ten.
+3. **The clock**, `/api/monitor/cron` (secret in `MONITOR_CRON_SECRET`), runs
+   hourly from GitHub Actions (`.github/workflows/monitor.yml`; Hostinger's
+   cron jobs or cron-job.org work too, nothing is Vercel-only). Each call:
+   pauses plans unpaid 10 days past their date (owner and customer told),
+   emails the owner 5 days before a report to send the payment request (with
+   a "Payment is in" link), and runs the most overdue paid report. A failed
+   run keeps its credit, tells the owner once, and is retried next hour.
+4. **The report** is the audit (all four assistants, ~$0.60) with a monthly
+   frame: an alert when a competitor named in more answers than you wasn't
+   last month, "since last month", month-by-month bars, the PDF, and the
+   plan page link. Next date: the same day next month.
+5. **Cancel**: the customer's plan page, or the owner's cancel link.
+
 ## Re-recording the product tour
 
 `public/media/tour.{mp4,webm}` is Chromium driving the real interface. The
@@ -327,8 +356,10 @@ deceptively fine. Also clear `HTTP(S)_PROXY` from the script's env.
   stay on the site, agreed on a call and billed the same way. Paddle rejected
   the account for those services, so it was removed; Stripe needs a company
   in a supported country (the owner's own, never a client's account).
-- **Monitor ($39/mo) is a waitlist, not a product.** Scheduled scans, history
-  and alerts are not built; the pricing page says "Coming soon".
+- **Monitor ($39/mo) is paid by hand, month by month**, like the audit: the
+  owner sends each Payoneer request and presses "Payment is in". Nothing
+  renews by itself; a card subscription (Stripe) would call `applyPayment`
+  from its webhook instead.
 - **Perplexity and Copilot were removed** from `PROVIDERS` at the owner's
   request — Perplexity had no key, Copilot has no public API at all. The site
   claims four assistants everywhere; keep `content.ts`, `llms.txt`, JSON-LD

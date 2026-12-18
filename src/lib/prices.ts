@@ -14,7 +14,7 @@
 export const AUDIT_USD = 199;
 /** Done-for-you, per month, in US dollars. */
 export const DFY_USD = 499;
-/** Monitor (waitlist only, not built), per month, in US dollars. */
+/** Monitor, the monthly plan (lib/monitor), per month, in US dollars. */
 export const MONITOR_USD = 39;
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;

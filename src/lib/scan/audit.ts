@@ -1,7 +1,7 @@
 import { configuredProviders, PROVIDERS } from "./providers";
 import { foldResults, gradeFor, nameKey, normalizeDomain, pooled, scoreFrom } from "./engine";
 import { analyzeAnswers, mentionsBrand, profileDomain, type AnswerAnalysis, type RawAnswer } from "./reason";
-import type { ScanReport, Tone } from "./types";
+import type { DomainProfile, ScanReport, Tone } from "./types";
 import { tallySources, type SourceTally } from "./sources";
 import { compareWithSite, describeWith, type TruthCheck } from "./truth";
 import { draftKit, finishKit, type FixKit } from "./kit";
@@ -77,7 +77,16 @@ const key = nameKey;
 
 export async function runAudit(
   rawDomain: string,
-  opts: { competitors?: string[]; previous?: AuditPrevious } = {},
+  opts: {
+    competitors?: string[];
+    previous?: AuditPrevious;
+    /**
+     * The business as a previous run saw it (Monitor): the same questions
+     * every month, so month-to-month changes are the answers moving, not the
+     * questions. Skips profiling.
+     */
+    profile?: DomainProfile;
+  } = {},
 ): Promise<AuditReport | { error: string }> {
   const started = Date.now();
   const left = (budget: number) => budget - (Date.now() - started);
@@ -93,7 +102,7 @@ export async function runAudit(
 
   // The business's own homepage: read once, used by the fact-check and the fixes.
   const site = within(fetchSite(domain), 9_000, null);
-  const profile = await profileDomain(domain, AUDIT_QUESTIONS);
+  const profile = opts.profile?.questions.length ? opts.profile : await profileDomain(domain, AUDIT_QUESTIONS);
 
   // Started now, finished while the forty questions are out.
   const truthP: Promise<TruthCheck | null> = within(

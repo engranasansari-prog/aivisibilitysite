@@ -1,4 +1,4 @@
-import { AUDIT_PRICE } from "@/lib/prices";
+import { AUDIT_PRICE, MONITOR_PRICE } from "@/lib/prices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import ArticleShell from "@/components/ArticleShell";
@@ -27,6 +27,11 @@ export default function RefundsPage() {
         <li>
           <strong>AI Visibility Audit ({AUDIT_PRICE}, one time):</strong> ask within {REFUND_DAYS} days of
           paying and we refund the whole {AUDIT_PRICE}.
+        </li>
+        <li>
+          <strong>Monitor ({MONITOR_PRICE} a month):</strong> each monthly payment can be refunded if
+          you ask within {REFUND_DAYS} days of it. Cancel at any time from your plan page, and no
+          more reports or payment links are sent.
         </li>
         <li>
           <strong>Done-for-you (monthly):</strong> each monthly payment can be refunded if you ask

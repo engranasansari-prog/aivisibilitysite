@@ -43,6 +43,11 @@ export default function TermsPage() {
         <li>Prices are in US dollars ($).</li>
         <li>The AI Visibility Audit is a one-time payment and does not renew.</li>
         <li>
+          Monitor is billed monthly, by a payment link we send a few days before each monthly
+          report. It does not renew by itself: a month that isn’t paid pauses it. You can cancel at
+          any time from your plan page.
+        </li>
+        <li>
           Done-for-you is billed monthly, by a payment link we send for each month. You can
           cancel at any time, and cancelling stops all future payments.
         </li>

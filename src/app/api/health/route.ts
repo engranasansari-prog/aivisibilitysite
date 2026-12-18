@@ -3,7 +3,7 @@ import { canonicalOrigin } from "@/lib/canonical";
 import { PROVIDERS, checkAssistants, freeScanProviders, publicNote } from "@/lib/scan/providers";
 import { mailMode, verifyMail } from "@/lib/mail";
 import { PAYMENT_LINK_FROM } from "@/lib/order";
-import { storeWorks } from "@/lib/store";
+import { readRecord, storeWorks } from "@/lib/store";
 import { UMAMI_ID } from "@/lib/analytics";
 import { privateAddress } from "@/lib/scan/web";
 import { stripeMode, stripeOn } from "@/lib/stripe";
@@ -95,6 +95,7 @@ export async function GET(req: Request) {
     "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
     "STRIPE_SECRET_KEY",
     "STRIPE_WEBHOOK_SECRET",
+    "MONITOR_CRON_SECRET",
   ];
   // Other names the same settings may go by: a database made in the Upstash
   // console hands out UPSTASH_*, and any mail host but Gmail uses SMTP_*.
@@ -160,6 +161,26 @@ export async function GET(req: Request) {
       : `Orders are taken on /order, but email isn't working, so you won't hear about them${stored ? " (they are saved under towntalk:orders in Upstash)" : ": they exist only in an hour of logs"}. Fix email first.`,
   };
 
+  // Monitor, the monthly plan (lib/monitor): plans live in the store, and
+  // /api/monitor/cron must be called hourly for reports to go out.
+  const clockSet = (process.env.MONITOR_CRON_SECRET ?? "").trim().length >= 16;
+  const lastClock = stored ? await readRecord<{ at?: string; active?: number; pending?: number; due?: number }>("monitor:cron") : null;
+  const clockAge = lastClock?.at ? Date.now() - Date.parse(lastClock.at) : null;
+  const clockTicking = clockAge != null && clockAge < 3 * 60 * 60 * 1000;
+  const monitor = {
+    page: "/monitor",
+    working: Boolean(stored) && clockSet && clockTicking,
+    lastClock: lastClock?.at ?? null,
+    plans: lastClock ? { active: lastClock.active ?? 0, pending: lastClock.pending ?? 0, due: lastClock.due ?? 0 } : null,
+    note: !stored
+      ? "Off: Monitor keeps its plans in the store. Connect Upstash first."
+      : !clockSet
+        ? "Sign-ups work, but no monthly report will run: set MONITOR_CRON_SECRET (16+ characters) where the site is hosted and in the GitHub repo's Actions secrets, with MONITOR_SITE_URL as an Actions variable."
+        : !clockTicking
+          ? `Sign-ups work, but /api/monitor/cron ${lastClock?.at ? `last ran ${lastClock.at}` : "has never run"}. Check the Monitor clock workflow in GitHub Actions (or your cron job).`
+          : `On. The clock last ran ${lastClock!.at}.${email.working ? "" : " Email is off, so reports run but can't be emailed."}`,
+  };
+
   // Visitor stats (lib/analytics.ts). Baked in at build.
   const analytics = UMAMI_ID
     ? { on: true, note: "Umami counts visits and the scan, report and order steps (cloud.umami.is)." }
@@ -210,6 +231,7 @@ export async function GET(req: Request) {
       email,
       orders,
       store,
+      monitor,
       analytics,
       leadDelivery: [
         ...(email.working ? ["email"] : []),

@@ -34,7 +34,7 @@ const esc = (v: unknown) =>
  * the email carries everything without it, so a PDF problem never holds an
  * audit back.
  */
-async function pdfFor(report: AuditReport, viewUrl: string | null): Promise<{ filename: string; content: Buffer } | null> {
+export async function pdfFor(report: AuditReport, viewUrl: string | null): Promise<{ filename: string; content: Buffer } | null> {
   try {
     const content = await Promise.race([
       renderAuditPdf(report, { viewUrl }),

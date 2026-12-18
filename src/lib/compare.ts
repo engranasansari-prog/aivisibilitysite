@@ -11,7 +11,7 @@
  * Re-check the facts (and the date) before changing a price or a claim here.
  */
 
-import { AUDIT_PRICE, DFY_PRICE } from "@/lib/prices";
+import { AUDIT_PRICE, DFY_PRICE, MONITOR_PRICE } from "@/lib/prices";
 import { BRAND, BRAND_SHORT } from "@/lib/theme";
 
 export const CHECKED = "10 December 2026";
@@ -162,7 +162,7 @@ export const RIVALS: Rival[] = [
       {
         label: "Ongoing tracking",
         them: "Yes, in the Track plan and up, from $31 a month",
-        us: "Not yet (Monitor is coming soon); the audit includes a re-check after 30 days",
+        us: `Monthly: Monitor (${MONITOR_PRICE} a month) asks all four assistants the same ten questions every month and emails what moved`,
       },
       {
         label: "Local SEO software",
@@ -230,7 +230,7 @@ export const RIVALS: Rival[] = [
       {
         label: "Ongoing tracking",
         them: "Yes, daily: it’s the core of the product",
-        us: "Not yet (Monitor is coming soon); the audit includes a re-check after 30 days",
+        us: `Monthly: Monitor (${MONITOR_PRICE} a month) asks all four assistants the same ten questions every month and emails what moved`,
       },
       {
         label: "Built for",

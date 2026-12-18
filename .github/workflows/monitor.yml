@@ -1,0 +1,33 @@
+# Monitor's clock: calls /api/monitor/cron once an hour, which sends the
+# owner's payment reminders and runs the Monitor reports that are due
+# (src/app/api/monitor/cron/route.ts). Works the same whether the site is on
+# Vercel or Hostinger.
+#
+# Set up once, in the repo's Settings → Secrets and variables → Actions:
+#   secret   MONITOR_CRON_SECRET  the same value as on the host (16+ characters)
+#   variable MONITOR_SITE_URL     e.g. https://towntalkai.com (no trailing slash)
+# Until both are set, every run just says so and succeeds.
+name: Monitor clock
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call /api/monitor/cron
+        env:
+          SECRET: ${{ secrets.MONITOR_CRON_SECRET }}
+          SITE: ${{ vars.MONITOR_SITE_URL }}
+        run: |
+          if [ -z "$SECRET" ] || [ -z "$SITE" ]; then
+            echo "MONITOR_CRON_SECRET or MONITOR_SITE_URL isn't set yet; nothing to do."
+            exit 0
+          fi
+          curl -sS --fail-with-body --max-time 90 -H "Authorization: Bearer $SECRET" "$SITE/api/monitor/cron"

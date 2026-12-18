@@ -386,11 +386,51 @@ async function leadStep(name, fn) {
     if (statuses.some((s) => s !== 404)) throw new Error("statuses: " + statuses.join(", "));
     return statuses.join(" · ");
   });
-  await leadStep("pricing: Monitor waitlist accepts an email", async () => {
+  // ── Monitor, the monthly plan ─────────────────────────────────────────
+  await step("pricing: the Monitor button opens its sign-up page", async () => {
     await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
-    await p.locator('input[aria-label="Email for the Monitor waitlist"]').fill("e2e-waitlist@example.com");
-    await p.locator('button:has-text("Join the waitlist")').click();
-    await p.waitForSelector("text=/on the list/i", { timeout: 8000 });
+    const link = p.locator('#monitor a[href="/monitor"]');
+    await link.click();
+    await p.waitForURL("**/monitor", { timeout: 8000 });
+    const text = await p.locator("main").innerText();
+    if (!/\$39/.test(text) || !/Payoneer/.test(text)) throw new Error("the Monitor page doesn't say the price or how paying works");
+    return "pricing → /monitor";
+  });
+  {
+    // The sign-up is caught and answered here: a real one needs the store
+    // (Upstash), which a local run doesn't have.
+    const posts = [];
+    await p.route("**/api/monitor", (route) => {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ ok: true }) });
+    });
+    await step("monitor: a bad website is caught, a good sign-up says what happens next", async () => {
+      await p.goto(BASE + "/monitor?domain=acme-e2e.com", { waitUntil: "networkidle" });
+      if ((await p.locator("#mo-domain").inputValue()) !== "acme-e2e.com") throw new Error("?domain= didn't fill the website");
+      await p.locator("#mo-domain").fill("not a website");
+      await p.locator("#mo-email").fill("e2e-monitor@example.com");
+      await p.locator('button:has-text("Start Monitor")').click();
+      await p.waitForSelector('.co-form [role="alert"]', { timeout: 3000 });
+      if (posts.length) throw new Error("sent anyway");
+      await p.locator("#mo-domain").fill("https://www.Acme-E2E.com/");
+      await p.locator("#mo-competitors").fill("Rival One, Rival Two");
+      await p.locator('button:has-text("Start Monitor")').click();
+      await p.waitForSelector("text=/You’re signed up/i", { timeout: 8000 });
+      const o = posts.at(-1);
+      const want = { email: "e2e-monitor@example.com", domain: "acme-e2e.com", competitors: ["Rival One", "Rival Two"], website: "" };
+      if (JSON.stringify(o) !== JSON.stringify(want)) throw new Error("sign-up sent: " + JSON.stringify(o));
+      return "sign-up posted · next steps shown";
+    });
+    await p.unroute("**/api/monitor");
+  }
+  await step("monitor: the clock refuses a call without the secret", async () => {
+    const r = await p.request.get(BASE + "/api/monitor/cron");
+    if (![401, 503].includes(r.status())) throw new Error("status " + r.status());
+    return String(r.status());
+  });
+  await step("monitor: a made-up plan link explains itself", async () => {
+    await p.goto(BASE + "/monitor/not-a-real-token", { waitUntil: "networkidle" });
+    await p.waitForSelector("text=/expired, or it is incomplete/i", { timeout: 5000 });
   });
   await step("pricing: FAQ expands", async () => {
     if (!p.url().includes("/pricing")) await p.goto(BASE + "/pricing", { waitUntil: "networkidle" });
@@ -880,7 +920,7 @@ async function leadStep(name, fn) {
   // gave every page the home page's title and address, so a shared link to
   // /pricing previewed the home page.
   await step("share pictures: each page has its own title and a 1200x630 picture", async () => {
-    const pages = ["/", "/platform", "/pricing", "/solutions", "/for", "/for/roofers", "/compare", "/compare/otterly", "/tools", "/tools/llms-txt-generator", "/resources", "/resources/glossary", "/resources/how-to-get-cited-by-ai-assistants", "/sample-audit", "/company", "/contact", "/order", "/security", "/privacy", "/terms", "/refunds"];
+    const pages = ["/", "/platform", "/pricing", "/solutions", "/for", "/for/roofers", "/compare", "/compare/otterly", "/tools", "/tools/llms-txt-generator", "/resources", "/resources/glossary", "/resources/how-to-get-cited-by-ai-assistants", "/sample-audit", "/company", "/contact", "/order", "/monitor", "/security", "/privacy", "/terms", "/refunds"];
     const titles = new Map();
     for (const path of pages) {
       const html = await (await p.request.get(BASE + path)).text();
@@ -1000,7 +1040,7 @@ async function leadStep(name, fn) {
   });
   await step("mobile: no horizontal overflow", async () => {
     const over = [];
-    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources", "/resources/glossary", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/thanks", "/sample-audit", "/audit/not-a-real-link", ...(fx?.auditToken && LOCAL ? ["/audit/" + fx.auditToken] : [])]) {
+    for (const r of ["/", "/platform", "/pricing", "/solutions", "/company", "/resources", "/resources/glossary", "/resources/aeo-vs-seo", "/tools", "/tools/ai-crawler-checker", "/for", "/for/dentists", "/compare", "/compare/brightlocal", "/r/not-a-real-link", "/order", "/monitor", "/thanks", "/sample-audit", "/audit/not-a-real-link", ...(fx?.auditToken && LOCAL ? ["/audit/" + fx.auditToken] : [])]) {
       await mp.goto(BASE + r, { waitUntil: "networkidle" });
       const w = await mp.evaluate(() => document.documentElement.scrollWidth);
       if (w > 391) over.push(`${r}=${w}px`);
