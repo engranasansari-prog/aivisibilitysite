@@ -100,9 +100,10 @@ export default function CrawlerResult({ r }: { r: CrawlerReport }) {
       )}
       {walled.length > 0 && (
         <p className="tl-callout tl-callout-warn">
-          Your server answered us normally, but refused us when we asked as {walled.map((w) => w.token).join(", ")} (
+          {r.home.status === null ? "Your server refused us" : "Your server answered us normally, but refused us"} when we asked as{" "}
+          {walled.map((w) => w.token).join(", ")} (
           {walled.map((w) => w.status ?? "no answer").join(", ")}). That pattern usually means a firewall or CDN setting that blocks AI crawlers by
-          name. Some only block crawlers pretending to be them, so check your host’s or CDN’s bot settings before you change anything.
+          name{r.home.status === null ? ", or blocks every visitor it doesn’t recognise as a browser" : ""}. Some only block crawlers pretending to be them, so check your host’s or CDN’s bot settings before you change anything.
         </p>
       )}
 

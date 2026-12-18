@@ -151,7 +151,14 @@ export async function crawlerCheck(domain: string): Promise<CrawlerReport | Tool
   const trainingBots = TRAINING_BOTS.map((b) => botResult(robots, state, b));
   const firewall = PROBES.map((token, i) => {
     const s = probes[i]?.status ?? null;
-    return { token, status: s, refused: homeStatus !== null && homeStatus < 400 && (s === null || REFUSED.has(s)) };
+    // When the homepage opened for us, any refusal of the crawler's name is
+    // the firewall singling it out. When it didn't open for us either, an
+    // explicit refusal (403, 429…) still means a visit under that name was
+    // turned away: the check used to call such a site "open", which told an
+    // owner whose firewall blocks every bot that AI crawlers could read it.
+    const refused =
+      homeStatus !== null && homeStatus < 400 ? s === null || REFUSED.has(s) : s !== null && REFUSED.has(s);
+    return { token, status: s, refused };
   });
   const all = state === "error" ? { allowed: false } : robots ? { allowed: verdictFor(robots, "*", "/").allowed } : { allowed: true };
   const report = { answerBots, firewall, home: { status: homeStatus, noindex, robotsMeta, robotsHeader }, robotsAll: all };

@@ -96,6 +96,7 @@ function toProfile(domain: string, maxQuestions: number, p: Record<string, unkno
 /** Profiling on Gemini: grounded in Google Search, then JSON-only as a fallback. */
 async function profileWithGemini(domain: string, maxQuestions: number): Promise<DomainProfile | null> {
   const prompt = profilePrompt(domain, maxQuestions);
+  const started = Date.now();
   // Search grounding and JSON mode can't be combined on every model, so the
   // grounded call asks for JSON in words and is parsed leniently.
   const grounded = await geminiGenerate({
@@ -110,7 +111,10 @@ async function profileWithGemini(domain: string, maxQuestions: number): Promise<
   });
   const fromSearch = grounded.ok ? toProfile(domain, maxQuestions, parseJsonObject(grounded.text)) : null;
   if (fromSearch) return fromSearch;
-  const plain = await geminiGenerate({ prompt, maxTokens: 3000, json: PROFILE_SCHEMA, timeoutMs: 10_000, budgetMs: 12_000, prefer: "speed" });
+  // Profiling as a whole gets ~22s, so the scan still has time to ask and read.
+  const left = Math.min(12_000, 22_000 - (Date.now() - started));
+  if (left < 3_000) return null;
+  const plain = await geminiGenerate({ prompt, maxTokens: 3000, json: PROFILE_SCHEMA, timeoutMs: Math.min(10_000, left), budgetMs: left, prefer: "speed" });
   return plain.ok ? toProfile(domain, maxQuestions, parseJsonObject(plain.text)) : null;
 }
 const anthropic = () => new Anthropic({ apiKey: cleanKey(process.env.ANTHROPIC_API_KEY) });
@@ -358,15 +362,16 @@ const analysisPrompt = (brand: string, answers: RawAnswer[]) =>
   `Target brand: "${brand}"\n\nAnalyze every answer below and return one finding per answer.\n\n` +
   answers.map((a, i) => `--- ANSWER ${i} (asked: ${a.question}) ---\n${a.text.slice(0, 4000)}`).join("\n\n");
 
-async function analyzeWithGemini(brand: string, answers: RawAnswer[]): Promise<AnswerAnalysis[] | null> {
+async function analyzeWithGemini(brand: string, answers: RawAnswer[], budgetMs = 22_000): Promise<AnswerAnalysis[] | null> {
+  if (budgetMs < 4_000) return null;
   const r = await geminiGenerate({
     system: ANALYSIS_SYSTEM,
     prompt: analysisPrompt(brand, answers),
     maxTokens: 4000,
     json: ANALYSIS_SCHEMA,
     prefer: "speed",
-    timeoutMs: 18_000,
-    budgetMs: 22_000,
+    timeoutMs: Math.min(18_000, budgetMs),
+    budgetMs: Math.min(22_000, budgetMs),
   });
   if (!r.ok) return null;
   const findings = parseJsonObject(r.text)?.findings;
@@ -377,12 +382,12 @@ async function analyzeWithGemini(brand: string, answers: RawAnswer[]): Promise<A
 export async function analyzeAnswers(
   brand: string,
   answers: RawAnswer[],
-  opts: { allowPaid?: boolean } = {},
+  opts: { allowPaid?: boolean; /** Time left for reading the answers; less than ~4s falls back to name-matching. */ budgetMs?: number } = {},
 ): Promise<AnswerAnalysis[]> {
   if (!answers.length) return [];
   const allowPaid = opts.allowPaid ?? true;
   if (hasGemini() && !preferClaude()) {
-    const g = await analyzeWithGemini(brand, answers);
+    const g = await analyzeWithGemini(brand, answers, opts.budgetMs);
     if (g) return g;
   }
   if (!hasKey() || (!allowPaid && !preferClaude())) return fallbackAnalysis(brand, answers);

@@ -305,6 +305,11 @@ export function foldResults(
   });
 }
 
+/** Everything after the limits check: well inside the 60s function, with room for signing and sending. */
+const SCAN_BUDGET_MS = 50_000;
+/** Kept back from asking so the answers can still be read by the model. */
+const ANALYSIS_RESERVE_MS = 12_000;
+
 export async function runScan(
   rawDomain: string,
   opts: { deferred?: boolean } = {},
@@ -346,6 +351,7 @@ export async function runScan(
     return queuedFor(domain, "budget");
   }
   counter.count += 1;
+  const started = Date.now();
 
   // The free scan never touches a paid model, not even as a fallback.
   const profile = await profileDomain(domain, MAX_QUESTIONS, { allowPaid: false });
@@ -361,10 +367,16 @@ export async function runScan(
   // than unbounded so a future twenty-question mode cannot open a hundred
   // sockets at once.
   const jobs = providers.flatMap((p) => profile.questions.map((q) => ({ provider: p, question: q })));
+  //
+  // The whole scan must answer inside one 60s function, which kills an
+  // overrun without a word to the visitor (a live scan on 18 Dec 2026 took
+  // 59.4s). So asking gets what profiling left of SCAN_BUDGET_MS, minus time
+  // kept back for reading the answers.
+  const askBudget = Math.max(6_000, Math.min(26_000, SCAN_BUDGET_MS - (Date.now() - started) - ANALYSIS_RESERVE_MS));
   const asked = await pooled(jobs, Math.min(jobs.length, 24), async ({ provider, question }) => ({
     assistant: provider.id,
     question,
-    result: await provider.ask(question),
+    result: await provider.ask(question, { budgetMs: askBudget }),
   }));
 
   const answers: RawAnswer[] = asked
@@ -375,7 +387,10 @@ export async function runScan(
       text: (a.result as { ok: true; text: string }).text,
     }));
 
-  const analyses = await analyzeAnswers(profile.brand, answers, { allowPaid: false });
+  const analyses = await analyzeAnswers(profile.brand, answers, {
+    allowPaid: false,
+    budgetMs: SCAN_BUDGET_MS - (Date.now() - started),
+  });
 
   const results = foldResults(providers, asked, analyses, { freeScan: true });
   const checked = results.filter((r) => r.status !== "unavailable");
