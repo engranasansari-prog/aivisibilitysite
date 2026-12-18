@@ -22,6 +22,8 @@ export type AskOptions = {
   system?: string;
   /** Let the assistant search the web where it can (Gemini, Claude). Default true. */
   search?: boolean;
+  /** The most time this answer may take, all retries included (Gemini only; the others keep their own 26s). */
+  budgetMs?: number;
 };
 
 /** "www.G2.com" → "g2.com"; works on URLs and on bare hostnames used as titles. */
@@ -395,6 +397,7 @@ const gemini: Provider = {
       prompt: question,
       maxTokens: 1200,
       search: opts?.search !== false,
+      ...(opts?.budgetMs ? { budgetMs: opts.budgetMs } : {}),
     }),
 };
 
@@ -475,7 +478,39 @@ export async function geminiGenerate(req: GeminiRequest): Promise<AskResult> {
   return last;
 }
 
+/**
+ * The floating aliases now point at Gemini 3.x models, which think before
+ * answering unless told not to ("medium" by default). On the free scan that
+ * thinking took Flash past its 18s ceiling with search on, so every question
+ * fell through to a Flash-Lite whose quota was spent, and the scan queued.
+ * Thinking tokens also count against maxOutputTokens, which can leave an
+ * empty or cut-off answer. "minimal" asks for as little as the model allows.
+ * A model that refuses the setting (2.x answers 400) is remembered and asked
+ * again without it.
+ */
+const noThinkingLevel = new Set<string>();
+
+/** A model that just timed out is skipped for a few minutes, like a 429. */
+const TIMEOUT_COOLDOWN_MS = 3 * 60_000;
+
 async function geminiOnce(model: string, req: GeminiRequest): Promise<AskResult & { retryable?: boolean }> {
+  const started = Date.now();
+  const first = await geminiCall(model, req, !noThinkingLevel.has(model));
+  if (!first.ok && first.thinkingRefused) {
+    noThinkingLevel.add(model);
+    const left = (req.timeoutMs ?? TIMEOUT_MS) - (Date.now() - started);
+    if (left > 2_500) return geminiCall(model, { ...req, timeoutMs: left }, false);
+  }
+  // Only a full-length wait counts: a call cut short by its caller's budget says nothing.
+  if (!first.ok && first.timedOut && (req.timeoutMs ?? TIMEOUT_MS) >= 15_000) geminiCooldown.set(model, Date.now() + TIMEOUT_COOLDOWN_MS);
+  return first;
+}
+
+async function geminiCall(
+  model: string,
+  req: GeminiRequest,
+  lowThinking: boolean,
+): Promise<AskResult & { retryable?: boolean; thinkingRefused?: boolean; timedOut?: boolean }> {
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
@@ -486,6 +521,7 @@ async function geminiOnce(model: string, req: GeminiRequest): Promise<AskResult 
         ...(req.search ? { tools: [{ google_search: {} }] } : {}),
         generationConfig: {
           maxOutputTokens: req.maxTokens,
+          ...(lowThinking ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}),
           ...(req.json ? { responseMimeType: "application/json", responseSchema: req.json } : {}),
         },
       }),
@@ -496,7 +532,10 @@ async function geminiOnce(model: string, req: GeminiRequest): Promise<AskResult 
       // 404 = model retired, 429/500/503 = this model is busy or out of
       // free quota for now. All mean "try another model".
       const retryable = [404, 429, 500, 503].includes(res.status);
-      return { ok: false, retryable, note: redact(`Gemini ${model}: HTTP ${res.status} ${body.slice(0, 160)}`) };
+      // Any 400 while the thinking setting was sent: ask once more without it.
+      // (A model may refuse it, or the value, in words we can't predict.)
+      const thinkingRefused = lowThinking && res.status === 400;
+      return { ok: false, retryable, thinkingRefused, note: redact(`Gemini ${model}: HTTP ${res.status} ${body.slice(0, 160)}`) };
     }
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] }; groundingMetadata?: unknown }[];
@@ -510,7 +549,7 @@ async function geminiOnce(model: string, req: GeminiRequest): Promise<AskResult 
   } catch (err) {
     const name = (err as { name?: string })?.name;
     const timedOut = name === "TimeoutError" || name === "AbortError";
-    return { ok: false, retryable: timedOut, note: redact(`Gemini ${model}: ${timedOut ? "timed out" : err instanceof Error ? err.message : "request failed"}`) };
+    return { ok: false, retryable: timedOut, timedOut, note: redact(`Gemini ${model}: ${timedOut ? "timed out" : err instanceof Error ? err.message : "request failed"}`) };
   }
 }
 

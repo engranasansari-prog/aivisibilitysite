@@ -586,6 +586,48 @@ r = await grokP.ask("best pm tool?");
 check("xAI's 400 for a wrong key stops at once", calls.length, 1);
 check("…and says where to make a new key", !r.ok && Boolean(r.hint?.includes("console.x.ai → API Keys")), true);
 
+console.log("\nGemini: thinking kept to a minimum, refused setting dropped, slow models skipped (fetch is simulated)");
+{
+  const savedG = process.env.GOOGLE_AI_API_KEY;
+  process.env.GOOGLE_AI_API_KEY = "test-gemini-key";
+  const g = PROVIDERS.find((p) => p.id === "gemini")!;
+  const gemReply = (text: string) => reply(200, { candidates: [{ content: { parts: [{ text }] } }] });
+  const thinking = (c: Call) => (c.body?.generationConfig as { thinkingConfig?: { thinkingLevel?: string } })?.thinkingConfig?.thinkingLevel;
+
+  mockFetch(() => gemReply("Acme Plumbing is a good choice."));
+  let gr = await g.ask("best plumber?", { search: false });
+  check("Gemini is asked to think as little as it can", thinking(calls[0]), "minimal");
+  check("…and answers", gr.ok, true);
+
+  mockFetch((c) =>
+    c.url.includes("gemini-flash-latest") && thinking(c)
+      ? reply(400, { error: { message: "thinking_level is not supported by this model." } })
+      : gemReply("Fine without it."),
+  );
+  gr = await g.ask("best plumber?", { search: false });
+  check("a model that refuses the setting is asked again without it", gr.ok && calls.length === 2 && !thinking(calls[1]), true);
+  mockFetch(() => gemReply("ok"));
+  await g.ask("again?", { search: false });
+  check("…and is remembered, so the next call skips the refusal", calls.length === 1 && !thinking(calls[0]), true);
+
+  mockFetch((c) => {
+    if (c.url.includes("gemini-flash-latest")) {
+      const e = new Error("The operation was aborted due to timeout");
+      e.name = "TimeoutError";
+      throw e;
+    }
+    return gemReply("Lite answered.");
+  });
+  gr = await g.ask("best plumber?", { search: false });
+  check("a model that times out falls through to the next", gr.ok && gr.text === "Lite answered.", true);
+  mockFetch(() => gemReply("Lite again."));
+  await g.ask("best plumber?", { search: false });
+  check("…and is skipped for a few minutes instead of being waited on again", calls.every((c) => !c.url.includes("gemini-flash-latest:")), true);
+
+  if (savedG === undefined) delete process.env.GOOGLE_AI_API_KEY;
+  else process.env.GOOGLE_AI_API_KEY = savedG;
+}
+
 globalThis.fetch = realFetch;
 for (const [k, v] of [["OPENAI_API_KEY", savedKeys.o], ["XAI_API_KEY", savedKeys.x], ["OPENAI_MODEL", savedKeys.om], ["XAI_MODEL", savedKeys.xm]] as const) {
   if (v === undefined) delete process.env[k];
@@ -920,6 +962,24 @@ Sitemap: https://${SITE}/sitemap.xml
     check("the deciding line is quoted", c.answerBots.find((b) => b.token === "Google-Extended")?.rule, "Disallow: / (line 8)");
     check("no llms.txt (an HTML 404 is not one)", c.llmsTxt.found, false);
     check("3 of 6 open", c.open, 3);
+  }
+
+  {
+    // A site whose firewall turns away anything that isn't a browser: it
+    // refused our homepage fetch and every crawler name. That is not "open".
+    const siteFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const u = new URL(String(input));
+      if (u.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { headers: { "content-type": "text/plain" } });
+      return new Response("Forbidden", { status: 403, headers: { "content-type": "text/html" } });
+    }) as typeof fetch;
+    const walled = await crawlerCheck(SITE);
+    globalThis.fetch = siteFetch;
+    if ("error" in walled) check("crawler check on a walled site ran", walled.error, null);
+    else {
+      check("a site that refuses us and every crawler name isn't called open", walled.assistants.filter((a) => a.status === "open").map((a) => a.name), ["Gemini", "Grok", "Copilot"]);
+      check("…each refused name is reported", walled.firewall.every((f) => f.refused), true);
+    }
   }
 
   const sc = await schemaCheck(SITE);
