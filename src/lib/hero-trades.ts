@@ -5,6 +5,8 @@
  * invented, and wherever these appear they are labelled as an example.
  */
 
+import type { TradeArtName } from "@/components/art/TradeArt";
+
 export type Listing = { name: string; note: string };
 export type Trade = {
   /** The question typed into the assistant. */
@@ -64,3 +66,48 @@ export const TRADES: Trade[] = [
     ],
   },
 ];
+
+/**
+ * One example per trade page (`/for/<slug>`): the phone there asks for that
+ * trade only. Four are the hero's own; the other three are made up the same
+ * way. Every business named is invented.
+ */
+export const TRADE_PHONES: Record<TradeArtName, Trade> = {
+  dentists: TRADES[0],
+  "law-firms": TRADES[1],
+  restaurants: TRADES[2],
+  roofers: TRADES[3],
+  "home-services": {
+    ask: "Best plumber near me?",
+    lead: "Three plumbers near you with great reviews:",
+    you: "Your Company",
+    youNote: "Same-day call-outs, upfront prices",
+    others: [
+      { name: "Fernhill Plumbing & Heat", note: "Open 24/7 for emergencies" },
+      { name: "Bluecastle Pipeworks", note: "Water heaters fitted fast" },
+      { name: "Ottery Brook Plumbing", note: "Licensed and insured" },
+    ],
+  },
+  clinics: {
+    ask: "Best med spa near me?",
+    lead: "Three med spas near you with great reviews:",
+    you: "Your Clinic",
+    youNote: "Nurse injectors, free consultations",
+    others: [
+      { name: "Larkspur Aesthetics", note: "Botox and fillers, evening slots" },
+      { name: "Willowmere Skin Clinic", note: "Laser treatments, clear prices" },
+      { name: "Saffron Hill Med Spa", note: "Gentle with first-timers" },
+    ],
+  },
+  "real-estate": {
+    ask: "Best real estate agent near me?",
+    lead: "Three agents near you with great reviews:",
+    you: "Your Agency",
+    youNote: "Knows the local schools, quick replies",
+    others: [
+      { name: "Hollis & Grey Realty", note: "Lots of recent sales nearby" },
+      { name: "Marlowe Street Homes", note: "First-time buyer friendly" },
+      { name: "Cinderford Property Group", note: "Free home valuations" },
+    ],
+  },
+};

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Via from "@/components/via/Via";
-import { TRADES } from "@/lib/hero-trades";
+import { TRADES, type Trade } from "@/lib/hero-trades";
 
 /**
  * The hero's picture: a phone asking an AI assistant for a local business.
@@ -77,11 +77,15 @@ function Burst() {
   );
 }
 
-export default function HeroPhone() {
+/**
+ * `trades` defaults to the hero's four; a trade page passes its own one, and
+ * the phone then loops that trade's question only.
+ */
+export default function HeroPhone({ trades = TRADES }: { trades?: Trade[] }) {
   const [mode, setMode] = useState<Mode>("play");
   const [offscreen, setOffscreen] = useState(false);
   const [n, setN] = useState(0);
-  const trade = TRADES[n];
+  const trade = trades[n % trades.length];
   // the business the visitor owns, as this trade would call it: "Your practice", "Your firm"…
   const yours = trade.you.charAt(0) + trade.you.slice(1).toLowerCase();
   const ref = useRef<HTMLDivElement | null>(null);
@@ -102,7 +106,11 @@ export default function HeroPhone() {
           <div
             className="hp-screen"
             role="img"
-            aria-label="Example: someone asks an AI assistant for a local business, such as a dentist, a lawyer, a restaurant or a roofer. Before the fix, the answer names three others and leaves yours out. After the fix, yours is named second. The names are made up."
+            aria-label={
+              trades.length === 1
+                ? `Example: someone asks an AI assistant “${trade.ask}” Before the fix, the answer names three others and leaves yours out. After the fix, yours is named second. The names are made up.`
+                : "Example: someone asks an AI assistant for a local business, such as a dentist, a lawyer, a restaurant or a roofer. Before the fix, the answer names three others and leaves yours out. After the fix, yours is named second. The names are made up."
+            }
             onAnimationIteration={(e) => {
               // the screen's own loop, not one of its parts
               if (e.target !== e.currentTarget) return;
@@ -114,7 +122,7 @@ export default function HeroPhone() {
                 .find((a) => (a as CSSAnimation).animationName === "hp-scr");
               const at = loop && typeof loop.currentTime === "number" ? loop.currentTime % LOOP_MS : 0;
               if (at > 250) return;
-              setN((i) => (i + 1) % TRADES.length);
+              if (trades.length > 1) setN((i) => (i + 1) % trades.length);
             }}
           >
             <div className="hp-top" aria-hidden="true">
